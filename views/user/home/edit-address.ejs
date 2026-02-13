@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Edit Address | Z-FOCUS</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<%- include('../../partials/userHeader') %>
+
+<main class="container py-5">
+
+  <!-- HEADER -->
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="/address" class="btn btn-sm btn-outline-secondary rounded-circle">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <h4 class="fw-bold mb-0">Edit Address</h4>
+  </div>
+
+  <div class="glass-card p-4 p-md-5 mx-auto" style="max-width: 760px;">
+
+    <!-- ✅ ACTION + METHOD FIXED -->
+    <form method="POST" action="/edit-address/<%= address._id %>" id="editAddressForm" novalidate>
+
+      <!-- ADDRESS LABEL -->
+      <div class="mb-4">
+        <label class="form-label small text-secondary">Address Label</label>
+        <select name="label" class="form-select glass-input" required>
+          <option value="Home" <%= address.label === 'Home' ? 'selected' : '' %>>Home</option>
+          <option value="Studio" <%= address.label === 'Studio' ? 'selected' : '' %>>Studio</option>
+          <option value="Office" <%= address.label === 'Office' ? 'selected' : '' %>>Office</option>
+          <option value="Other" <%= address.label === 'Other' ? 'selected' : '' %>>Other</option>
+        </select>
+        <div class="invalid-feedback">Please select an address label</div>
+      </div>
+
+      <!-- NAME & PHONE -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label small text-secondary">Full Name</label>
+          <input
+            type="text"
+            name="fullName"
+            class="form-control glass-input"
+            value="<%= address.fullName %>"
+            required
+            minlength="3"
+            maxlength="50"
+            pattern="^[a-zA-Z\s]+$"
+          >
+          <div class="invalid-feedback">Please enter a valid name (3-50 characters, letters only)</div>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label small text-secondary">Phone Number</label>
+          <input
+            type="text"
+            name="phone"
+            class="form-control glass-input"
+            value="<%= address.phone %>"
+            required
+            pattern="^[6-9]\d{9}$"
+            maxlength="10"
+          >
+          <div class="invalid-feedback">Please enter a valid 10-digit phone number</div>
+        </div>
+      </div>
+
+      <!-- STREET -->
+      <div class="mb-4">
+        <label class="form-label small text-secondary">Street Address</label>
+        <input
+          type="text"
+          name="street"
+          class="form-control glass-input"
+          value="<%= address.street %>"
+          required
+          minlength="5"
+          maxlength="100"
+        >
+        <div class="invalid-feedback">Please enter a valid street address (5-100 characters)</div>
+      </div>
+
+      <!-- CITY / STATE / PINCODE -->
+      <div class="row g-3 mb-2">
+        <div class="col-md-4">
+          <label class="form-label small text-secondary">City</label>
+          <input
+            type="text"
+            id="city"
+            name="city"
+            class="form-control glass-input"
+            value="<%= address.city %>"
+            required
+            minlength="2"
+            maxlength="50"
+          >
+          <div class="invalid-feedback">Please enter a valid city name</div>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label small text-secondary">State</label>
+          <input
+            type="text"
+            id="state"
+            name="state"
+            class="form-control glass-input"
+            value="<%= address.state %>"
+            required
+            minlength="2"
+            maxlength="50"
+          >
+          <div class="invalid-feedback">Please enter a valid state name</div>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label small text-secondary">Pincode</label>
+          <input
+            type="text"
+            id="pincode"
+            name="pincode"
+            class="form-control glass-input"
+            maxlength="6"
+            value="<%= address.pincode %>"
+            required
+            pattern="^\d{6}$"
+          >
+          <div class="invalid-feedback">Please enter a valid 6-digit pincode</div>
+        </div>
+      </div>
+
+      <!-- PIN ERROR -->
+      <small id="pinError" class="text-danger d-block mb-4"></small>
+
+      <!-- COUNTRY -->
+      <div class="mb-4">
+        <label class="form-label small text-secondary">Country</label>
+        <input
+          type="text"
+          name="country"
+          class="form-control glass-input"
+          value="India"
+          readonly
+        >
+      </div>
+
+      <!-- DEFAULT -->
+      <div class="form-check form-switch mb-4">
+        <input
+          class="form-check-input"
+          type="checkbox"
+          name="isDefault"
+          <%= address.isDefault ? 'checked' : '' %>
+        >
+        <label class="form-check-label small text-secondary">
+          Set as default address
+        </label>
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="d-flex justify-content-end gap-3 pt-3 border-top border-secondary-subtle">
+        <a href="/address" class="btn btn-outline-secondary px-4">Cancel</a>
+
+        <button type="submit" class="btn btn-danger px-4">
+          <i class="bi bi-save me-2"></i> Update Address
+        </button>
+      </div>
+
+    </form>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>
+
+<script>
+  const pincodeInput = document.getElementById("pincode");
+  const cityInput = document.getElementById("city");
+  const stateInput = document.getElementById("state");
+  const pinError = document.getElementById("pinError");
+  const form = document.getElementById("editAddressForm");
+
+  let controller;
+
+  const validatePin = async () => {
+    const pincode = pincodeInput.value.trim();
+    pinError.textContent = "";
+    cityInput.value = "";
+    stateInput.value = "";
+
+    if (!/^\d{6}$/.test(pincode)) return;
+
+    if (controller) controller.abort();
+    controller = new AbortController();
+
+    try {
+      const res = await fetch(`/validate-pincode/${pincode}`, {
+        signal: controller.signal
+      });
+
+      const data = await res.json();
+
+      if (!data.success) {
+        pinError.textContent = data.message;
+        return;
+      }
+
+      cityInput.value = data.city;
+      stateInput.value = data.state;
+
+    } catch {
+      pinError.textContent = "Unable to validate pincode";
+    }
+  };
+
+  pincodeInput.addEventListener("input", validatePin);
+  pincodeInput.addEventListener("blur", validatePin);
+
+  // Form validation
+  form.addEventListener("submit", function(event) {
+    if (!form.checkValidity()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    
+    // Check if pincode validation returned an error
+    if (pinError.textContent) {
+      event.preventDefault();
+      event.stopPropagation();
+      pincodeInput.classList.add("is-invalid");
+    }
+    
+    form.classList.add("was-validated");
+  });
+
+  // Remove invalid class on input
+  const inputs = form.querySelectorAll("input, select");
+  inputs.forEach(input => {
+    input.addEventListener("input", function() {
+      if (this.checkValidity()) {
+        this.classList.remove("is-invalid");
+      }
+    });
+  });
+</script>
+
+</body>
+</html>

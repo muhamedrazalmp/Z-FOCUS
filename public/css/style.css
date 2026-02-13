@@ -1,0 +1,140 @@
+/* ============================================================
+   Z-FOCUS PREMIUM STYLE GUIDE
+   ============================================================ */
+
+:root {
+    --deep-black: #050505;
+    --charcoal: #0f1218;
+    --gold: #D4AF37;        /* Metallic Gold */
+    --gold-glow: rgba(212, 175, 55, 0.3);
+    --text-white: #ffffff;
+    --text-muted: #a0a0a0;
+    --glass: rgba(255, 255, 255, 0.03);
+    --glass-border: rgba(255, 255, 255, 0.08);
+}
+
+body {
+    background-color: var(--deep-black);
+    color: var(--text-white);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: hidden;
+}
+
+/* 1. DYNAMIC BACKGROUND */
+#bg-moving-layer {
+    position: fixed;
+    top: -10%;
+    left: -10%;
+    width: 120%;
+    height: 120%;
+    background: 
+        linear-gradient(rgba(5, 5, 5, 0.8), rgba(5, 5, 5, 0.8)), 
+        url('/images/wallpaperflare.com_wallpaper.jpg');
+    background-size: cover;
+    background-position: center;
+    z-index: -1;
+    will-change: transform;
+    transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+/* 2. HERO SECTION & FLOATING CAMERA */
+.hero-section {
+    min-height: 95vh;
+    display: flex;
+    align-items: center;
+}
+
+.hero-camera {
+    filter: drop-shadow(0 30px 60px rgba(0,0,0,0.9));
+    animation: float 5s ease-in-out infinite;
+    will-change: transform;
+    z-index: 10;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    50% { transform: translateY(-25px) rotate(1deg); }
+}
+
+/* 3. PREMIUM GLASS CARDS */
+.glass-card {
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    transition: all 0.5s cubic-bezier(0.2, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.glass-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+    transition: 0.5s;
+}
+
+.glass-card:hover {
+    transform: translateY(-12px) scale(1.02);
+    border-color: var(--gold);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 20px var(--gold-glow);
+}
+
+.glass-card:hover::before {
+    left: 100%;
+}
+
+/* 4. TYPOGRAPHY & BUTTONS */
+.text-gold {
+    color: var(--gold) !important;
+    text-shadow: 0 0 15px var(--gold-glow);
+}
+
+.btn-gold {
+    background: var(--gold);
+    color: #000 !important;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border: none;
+    box-shadow: 0 4px 15px var(--gold-glow);
+}
+
+.btn-gold:hover {
+    background: #fff;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px var(--gold-glow);
+}
+
+.btn-outline-light {
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(5px);
+}
+
+/* 5. PRODUCT WRAPPER */
+.product-img-wrapper {
+    position: relative;
+    padding: 20px;
+    background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%);
+}
+
+.product-img-wrapper img {
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.glass-card:hover .product-img-wrapper img {
+    transform: scale(1.15) rotate(-3deg);
+}
+
+/* 6. UTILITIES */
+.ls-1 { letter-spacing: 1px; }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--deep-black); }
+::-webkit-scrollbar-thumb {
+    background: var(--gold);
+    border-radius: 10px;
+}

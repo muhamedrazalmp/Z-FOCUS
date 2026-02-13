@@ -1,0 +1,58 @@
+<style>
+    .navbar-custom {
+        background: rgba(0, 0, 0, 0.193);
+        backdrop-filter: blur(15px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        padding: 15px 0;
+    }
+    .nav-link {
+        color: var(--text-muted) !important;
+        font-weight: 500;
+        transition: all 0.3s;
+        margin: 0 10px;
+    }
+    .nav-link:hover, .nav-link.active {
+        color: var(--vibrant-cyan) !important;
+        text-shadow: 0 0 10px rgba(0, 242, 255, 0.4);
+    }
+    /* Logo Updated to use the Gold Accent Gradient */
+    .navbar-brand .logo-small {
+        background: var(--accent-gradient);
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        box-shadow: 0 0 15px var(--gold-glow);
+        font-weight: 900;
+        color: #ffffff; /* Black text on gold for punch */
+    }
+    :root {
+        --bg-dark: #080a0f;
+        --card-bg: rgba(18, 22, 30, 0.95);
+        --electric-red: #dbdbdb; 
+        --vibrant-cyan: #00f2ff;
+        --text-muted: #8e94a5;
+        --accent-gradient: linear-gradient(135deg, #ffb703, #000000);
+        --gold-glow: rgba(255, 183, 3, 0.4);
+    }
+</style>
+
+<nav class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top">
+    <div class="container">
+       <a class="navbar-brand d-flex align-items-center" href="/">
+            <div class="logo-small me-2">Z</div>
+            <span class="fw-bold text-white fs-4">Z<span style="color: #ffb703;">-FOCUS</span></span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link btn-google px-3 ms-lg-3" href="/signup" style="border-radius: 8px; padding: 6px 15px;">Sign Up</a></li>
+                <li class="nav-item"><a class="nav-link btn-google px-3 ms-lg-3" href="/login" style="border-radius: 8px; padding: 6px 15px;">Log In</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>

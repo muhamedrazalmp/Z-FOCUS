@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof title !== 'undefined' ? title : 'Signup | Z-FOCUS' %></title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <style>
+        :root {
+            --bg-dark: #080a0f;
+            --card-bg: rgba(18, 22, 30, 0.95);
+            --electric-red: #ffb703;
+            --vibrant-cyan: #00f2ff;
+            --text-muted: #8e94a5;
+            --error-red: #ff4d4d;
+            --accent-gradient: linear-gradient(135deg, #ffb703, #000000);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                linear-gradient(rgba(8, 10, 15, 0.8), rgba(8, 10, 15, 0.8)), 
+                url('/images/pexels-lilartsy-1213447.jpg'),
+                radial-gradient(circle at 10% 20%, rgba(255, 0, 60, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 242, 255, 0.05) 0%, transparent 40%);
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            color: #ffffff;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* Logo (same as Login page) */
+        .logo-box {
+            background: var(--accent-gradient);
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(255, 183, 3, 0.4);
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
+            padding: 40px !important;
+        }
+
+        .input-group-custom {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        .input-group-custom i.left-icon {
+            position: absolute;
+            left: 18px;
+            color: var(--vibrant-cyan);
+            font-size: 1.1rem;
+            z-index: 5;
+            text-shadow: 0 0 8px rgba(0, 242, 255, 0.5);
+            pointer-events: none;
+        }
+
+        .input-group-custom .form-control {
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1.5px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            color: white;
+            padding: 14px 50px;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .input-group-custom .form-control:focus {
+            background-color: rgba(255, 255, 255, 0.07);
+            border-color: var(--vibrant-cyan);
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.15);
+            color: white;
+            outline: none;
+        }
+
+        .right-icons {
+            position: absolute;
+            right: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 5;
+        }
+
+        .password-toggle {
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.2s;
+            font-size: 1.1rem;
+        }
+
+        .password-toggle:hover {
+            color: var(--vibrant-cyan);
+        }
+
+        .error-icon {
+            color: var(--error-red);
+            display: none;
+        }
+
+        .is-invalid {
+            border-color: var(--error-red) !important;
+            box-shadow: 0 0 10px rgba(255, 77, 77, 0.2) !important;
+        }
+
+        .is-invalid ~ .right-icons .error-icon {
+            display: block;
+        }
+
+        .invalid-feedback {
+            color: var(--text-muted) !important;
+            font-size: 0.75rem;
+            margin-top: 5px;
+            display: block;
+        }
+
+        .btn-submit {
+            background: linear-gradient(90deg, var(--electric-red), #ffb703);
+            border: none;
+            border-radius: 12px;
+            color: #000;
+            padding: 16px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            box-shadow: 0 8px 20px rgba(255, 183, 3, 0.3);
+            transition: all 0.3s;
+            width: 100%;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 25px rgba(255, 183, 3, 0.5);
+        }
+    </style>
+</head>
+
+<body>
+<%- include('../../partials/header') %>
+
+<main class="container py-5 mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5 text-center">
+
+            <!-- Logo (same position as Login) -->
+            <div class="logo-box">
+                <span class="h3 fw-black m-0 text-dark">Z</span>
+            </div>
+
+            <h1 class="fw-bold text-white mb-2">Create Account</h1>
+            <p class="text-secondary mb-5">
+                Join the <span class="text-white fw-bold">Z-FOCUS</span> community
+            </p>
+
+            <div class="glass-card text-start">
+                <form method="POST" action="/signup" id="signupForm" novalidate>
+                    
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-uppercase opacity-75">Username</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-person-fill left-icon"></i>
+                            <input type="text" name="username" class="form-control" placeholder="Choose a name" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-uppercase opacity-75">Email Address</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-envelope-at-fill left-icon"></i>
+                            <input type="email" name="email" class="form-control" placeholder="name@company.com" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-uppercase opacity-75">Password</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-shield-lock-fill left-icon"></i>
+                            <input type="password" name="password" id="password" class="form-control" placeholder="••••••••" required>
+                            <div class="right-icons">
+                                <i class="bi bi-exclamation-circle-fill error-icon"></i>
+                                <span class="password-toggle" id="togglePassword">
+                                    <i class="bi bi-eye"></i>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="invalid-feedback">8+ chars: uppercase, number & symbol</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-uppercase opacity-75">Confirm Password</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-shield-lock-fill left-icon"></i>
+                            <input type="password" name="confirmPassword" id="confirmPassword" class="form-control" placeholder="••••••••" required>
+                            <div class="right-icons">
+                                <span class="password-toggle" id="toggleConfirmPassword">
+                                    <i class="bi bi-eye"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-uppercase opacity-75">Referral Code</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-rocket-takeoff-fill left-icon"></i>
+                            <input type="text" name="referralCode" class="form-control" placeholder="Optional">
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" id="termsCheck" required>
+                        <label class="form-check-label small text-secondary" for="termsCheck">
+                            I accept the <a href="#" class="text-info text-decoration-none">Terms</a> and
+                            <a href="#" class="text-info text-decoration-none">Privacy Policy</a>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-submit">GET STARTED</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    const setupToggle = (btnId, inputId) => {
+        const btn = document.getElementById(btnId);
+        const input = document.getElementById(inputId);
+        btn.addEventListener('click', () => {
+            const isPw = input.type === 'password';
+            input.type = isPw ? 'text' : 'password';
+            btn.querySelector('i').className = isPw ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+    };
+
+    setupToggle('togglePassword', 'password');
+    setupToggle('toggleConfirmPassword', 'confirmPassword');
+
+    const form = document.getElementById('signupForm');
+    const username = form.querySelector('[name="username"]');
+    const email = form.querySelector('[name="email"]');
+    const passInput = document.getElementById('password');
+    const confirmPass = document.getElementById('confirmPassword');
+    const terms = document.getElementById('termsCheck');
+    const passRE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+    const emailRE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const usernameRE = /^[A-Za-z]+$/;
+
+    const validate = (input, test, msg) => {
+        const parent = input.closest('.input-group-custom') || input.closest('.form-check') || input.parentElement;
+        let feedback = parent.nextElementSibling;
+        if (!feedback?.classList.contains('invalid-feedback')) {
+            feedback = document.createElement('div');
+            feedback.className = 'invalid-feedback';
+            parent.after(feedback);
+        }
+        if (!test) {
+            input.classList.add('is-invalid');
+            feedback.textContent = msg;
+            feedback.style.display = 'block';
+            return false;
+        }
+        input.classList.remove('is-invalid');
+        feedback.style.display = 'none';
+        return true;
+    };
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        
+        let valid = true;
+        valid = validate(username, username.value.trim().length >= 3 && usernameRE.test(username.value), 'Username: letters only, 3+ characters') && valid;
+        valid = validate(email, emailRE.test(email.value), 'Enter a valid email') && valid;
+        valid = validate(passInput, passRE.test(passInput.value), '8+ chars: uppercase, number & symbol') && valid;
+        valid = validate(confirmPass, confirmPass.value === passInput.value, 'Passwords must match') && valid;
+        valid = validate(terms, terms.checked, 'Accept terms to continue') && valid;
+        
+        if (valid) {
+            form.submit();
+        }
+    });
+
+    [username, email, passInput, confirmPass].forEach(input => {
+        input.addEventListener('input', () => {
+            if (input === username) validate(username, username.value.trim().length >= 3 && usernameRE.test(username.value), '');
+            else if (input === email) validate(email, emailRE.test(email.value), '');
+            else if (input === passInput) {
+                validate(passInput, passRE.test(passInput.value), '');
+                if (confirmPass.value) validate(confirmPass, confirmPass.value === passInput.value, '');
+            }
+            else validate(confirmPass, confirmPass.value === passInput.value, '');
+        });
+    });
+</script>
+
+<%- include('../../partials/footer') %>
+</body>
+</html>

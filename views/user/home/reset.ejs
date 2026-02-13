@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Security Settings | Z-FOCUS' %></title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* Makes the eye icon look clickable */
+    .input-group-text {
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<%- include('../../partials/userHeader') %>
+
+<main class="container py-5">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="/profile" class="btn btn-sm btn-dark rounded-circle">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <h3 class="mb-0 fw-bold">Security Settings</h3>
+  </div>
+
+  <!-- ✅ FLASH MESSAGE (ONLY ADDITION) -->
+  <% if (error && error.length) { %>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <%= error %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  <% } %>
+
+  <% if (success && success.length) { %>
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      <%= success %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  <% } %>
+  <!-- ✅ END FLASH MESSAGE -->
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="glass-card p-4">
+        <h5 class="fw-bold mb-4">
+          <i class="bi bi-lock me-2 text-success"></i>
+          Change Password
+        </h5>
+
+        <form action="/change" method="POST" id="passwordForm">
+          <div class="mb-3">
+            <label class="form-label text-secondary">Current Password</label>
+            <div class="input-group">
+              <input type="password" name="currentPassword"
+                class="form-control bg-transparent text-light border-secondary">
+              <span class="input-group-text bg-transparent border-secondary text-secondary toggle-password">
+                <i class="bi bi-eye"></i>
+              </span>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label text-secondary">New Password</label>
+            <div class="input-group">
+              <input type="password" name="newPassword" id="newPassword"
+                class="form-control bg-transparent text-light border-secondary">
+              <span class="input-group-text bg-transparent border-secondary text-secondary toggle-password">
+                <i class="bi bi-eye"></i>
+              </span>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label text-secondary">Confirm New Password</label>
+            <div class="input-group">
+              <input type="password" name="confirmPassword" id="confirmPassword"
+                class="form-control bg-transparent text-light border-secondary">
+              <span class="input-group-text bg-transparent border-secondary text-secondary toggle-password">
+                <i class="bi bi-eye"></i>
+              </span>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-3">
+            <a href="/profile" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-danger px-4">Update Password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="glass-card p-4">
+        <h6 class="fw-bold mb-3">
+          <i class="bi bi-shield-check me-2 text-info"></i>
+          Security Tips
+        </h6>
+        <ul class="list-unstyled small text-secondary mb-0">
+          <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Use at least 12 characters</li>
+          <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Include uppercase and lowercase</li>
+          <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Add numbers and symbols</li>
+          <li><i class="bi bi-exclamation-circle-fill text-warning me-2"></i>Avoid personal info</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  setTimeout(function() {
+    document.querySelectorAll('.alert').forEach(alert => {
+      const bsAlert = new bootstrap.Alert(alert);
+      bsAlert.close();
+    });
+  }, 5000);
+  // Toggle password visibility
+  document.querySelectorAll('.toggle-password').forEach(button => {
+    button.addEventListener('click', function () {
+      const input = this.parentElement.querySelector('input');
+      const icon = this.querySelector('i');
+      
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('bi-eye', 'bi-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.replace('bi-eye-slash', 'bi-eye');
+      }
+    });
+  });
+
+  // Get form elements
+  const form = document.getElementById('passwordForm');
+  const currentPassword = document.querySelector('input[name="currentPassword"]');
+  const newPassword = document.getElementById('newPassword');
+  const confirmPassword = document.getElementById('confirmPassword');
+
+  // Password strength indicator
+  newPassword.addEventListener('input', function() {
+    const password = this.value;
+    let strength = 0;
+    
+    if (password.length >= 12) strength += 25;
+    if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength += 25;
+    if (/\d/.test(password)) strength += 25;
+    if (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) strength += 25;
+
+    // Remove existing indicator
+    let indicator = this.parentElement.parentElement.querySelector('.password-strength');
+    if (indicator) indicator.remove();
+
+    if (password.length > 0) {
+      const color = strength < 50 ? 'danger' : strength < 75 ? 'warning' : 'success';
+      const text = strength < 50 ? 'Weak' : strength < 75 ? 'Medium' : 'Strong';
+      
+      indicator = document.createElement('div');
+      indicator.className = 'password-strength mt-2';
+      indicator.innerHTML = `
+        <div class="progress" style="height: 5px;">
+          <div class="progress-bar bg-${color}" style="width: ${strength}%"></div>
+        </div>
+        <small class="text-${color}">${text} password</small>
+      `;
+      this.parentElement.parentElement.appendChild(indicator);
+    }
+  });
+
+  // Form validation
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    // Clear errors
+    document.querySelectorAll('.invalid-feedback').forEach(el => el.remove());
+    document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+
+    let isValid = true;
+
+    // ✅ Validate current password
+    if (!currentPassword.value || currentPassword.value.trim() === '') {
+      showError(currentPassword, 'Current password is required');
+      isValid = false;
+    }
+
+    // Validate new password
+    const password = newPassword.value;
+    if (!password || password.trim() === '') {
+      showError(newPassword, 'New password is required');
+      isValid = false;
+    } else if (password.length < 8) {
+      showError(newPassword, 'Password must be at least 8 characters');
+      isValid = false;
+    } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?])/.test(password)) {
+      showError(newPassword, 'Include uppercase, lowercase, number & special character');
+      isValid = false;
+    }
+
+    // Validate confirm password
+    if (!confirmPassword.value || confirmPassword.value.trim() === '') {
+      showError(confirmPassword, 'Please confirm your new password');
+      isValid = false;
+    } else if (confirmPassword.value !== newPassword.value) {
+      showError(confirmPassword, 'Passwords do not match');
+      isValid = false;
+    }
+
+    if (isValid) this.submit();
+  });
+
+  // Show error helper
+  function showError(input, message) {
+    input.classList.add('is-invalid');
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'invalid-feedback d-block';
+    errorDiv.textContent = message;
+    input.parentElement.parentElement.appendChild(errorDiv);
+  }
+
+  // ✅ AUTO-DISMISS FLASH MESSAGES AFTER 5 SECONDS
+  setTimeout(function() {
+    const alerts = document.querySelectorAll('.alert');
+    alerts.forEach(alert => {
+      const bsAlert = new bootstrap.Alert(alert);
+      bsAlert.close();
+    });
+  }, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title><%= typeof title !== 'undefined' ? title : 'My Profile | Z-FOCUS' %></title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/style.css">
+
+   <style>
+    /* Global scaling boost */
+    body {
+      font-size: 1.15rem; /* Increases base text size by 15% */
+      line-height: 1.6;
+    }
+    .glass-card {
+      padding: 2.5rem !important; /* Larger internal spacing for cards */
+      border-radius: 15px;
+    }
+    .profile-avatar i {
+      font-size: 5rem; /* Larger profile icon */
+    }
+    .stat-icon {
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      border-radius: 10px;
+    }
+    .btn {
+      padding: 0.75rem 1.25rem; /* Larger buttons */
+      font-size: 1.1rem;
+    }
+    .badge {
+      font-size: 0.95rem;
+      padding: 0.6em 1em;
+    }
+  </style>
+</head>
+<body>
+
+<%- include('../../partials/userHeader') %>
+
+<main class="container py-5">
+  <div class="row g-4">
+
+    <div class="col-lg-4">
+      <div class="glass-card h-100 text-center">
+        
+        <div class="profile-avatar-container mb-4">
+          <% if (user && user.avatar) { %>
+            <img 
+              src="/uploads/<%= user.avatar %>" 
+              alt="Profile" 
+              loading="lazy" 
+              style="width:120px; height:120px; border-radius:50%; object-fit:cover;"
+            >
+          <% } else if (user && user.fullname) { %>
+            <span class="text-secondary fs-1 fw-bold"><%= user.fullname.charAt(0).toUpperCase() %></span>
+          <% } else { %>
+            <i class="bi bi-person-circle text-secondary" style="font-size: 5rem;"></i>
+          <% } %>
+        </div>
+
+
+        <h2 class="fw-bold mb-1"><%= (user && user.username) ? user.username : 'User Name' %></h2>
+        <p class="text-secondary mb-4">Member of Z-FOCUS</p>
+
+        <div class="d-grid gap-3">
+          <a href="/edit" class="btn btn-dark">
+            <i class="bi bi-pencil-square me-2"></i> Edit Profile
+          </a>
+          <a href="/change" class="btn btn-outline-secondary">
+            <i class="bi bi-lock me-2"></i> Change Password
+          </a>
+          <a href="/address" class="btn btn-outline-info text-info">
+            <i class="bi bi-geo-alt me-2"></i> My Addresses
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+
+      <div class="glass-card mb-4">
+        <h4 class="fw-bold mb-4 border-bottom pb-2">Personal Information</h4>
+        
+        <div class="row mb-3">
+          <div class="col-sm-4 info-label">Full Name:</div>
+          <div class="col-sm-8 info-value"><%= (user && user.username) ? user.username : 'Not set' %></div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-sm-4 info-label">Email Address:</div>
+          <div class="col-sm-8 info-value"><%= (user && user.email) ? user.email : 'Not set' %></div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-sm-4 info-label">Phone Number:</div>
+          <div class="col-sm-8 info-value"><%= (user && user.phone) ? user.phone : 'Not updated' %></div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-sm-4 info-label">Bio:</div>
+          <div class="col-sm-8 info-value"><%= (user && user.bio) ? user.bio : 'Not updated' %></div>
+        </div>
+      </div>
+
+
+      <div class="glass-card mb-4">
+        <h5 class="fw-bold mb-3">Default Shipping Address</h5>
+        <p class="text-secondary mb-0">
+          <strong>Home</strong><br>
+          221B Baker Street, New York, NY 10001<br>
+          United States
+        </p>
+      </div>
+
+      <div class="glass-card">
+        <h5 class="fw-bold mb-3">Social Connections</h5>
+        <div class="d-flex gap-4">
+          <a href="#" class="text-info fs-3"><i class="bi bi-instagram"></i></a>
+          <a href="#" class="text-info fs-3"><i class="bi bi-facebook"></i></a>
+          <a href="#" class="text-info fs-3"><i class="bi bi-twitter-x"></i></a>
+          <a href="#" class="text-info fs-3"><i class="bi bi-globe"></i></a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>
+
+<script src="/js/userHeader.js"></script>
+
+</body>
+</html>

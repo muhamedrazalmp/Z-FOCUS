@@ -1,0 +1,86 @@
+import express from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import 'dotenv/config';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+
+app.get('/',(req,res)=>{
+    res.render('user/home/land.ejs')
+})
+
+app.get('/signup',(req,res)=>{
+    res.render('user/Auth/signup.ejs');
+})
+
+app.get('/otp',(req,res)=>{
+    res.render('user/Auth/signup-verify.ejs');
+})
+
+app.get('/login',(req,res)=>{
+    res.render('user/Auth/login.ejs');
+})
+
+app.get('/forgot',(req,res)=>{
+    res.render('user/Auth/forgot.ejs');
+})
+
+app.get('/forgot-otp',(req,res)=>{
+    res.render('user/Auth/forgot-verify.ejs');
+})
+
+app.get('/reset',(req,res)=>{
+    res.render('user/Auth/reset-password.ejs');
+})
+
+app.get('/profile',(req,res)=>{
+    res.render('user/home/profile.ejs');
+})
+
+app.get('/profile-reset',(req,res)=>{
+    res.render('user/home/reset.ejs');
+})
+
+app.get('/profile-edit', (req, res) => {
+  res.render('user/home/edit', {
+    title: 'Edit Profile | Z-FOCUS',
+    user: req.user || {}
+  });
+});
+
+app.get('/email',(req,res)=>{
+    res.render('user/home/email-verif.ejs');
+})
+
+app.get('/address',(req,res)=>{
+    res.render('user/home/address.ejs');
+})
+
+app.get('/address-add',(req,res)=>{
+    res.render('user/home/add-address.ejs');
+})
+
+app.get('/address-edit',(req,res)=>{
+    res.render('user/home/edit-address.ejs');
+})
+
+app.listen(3000,()=>{
+    console.log(`server running on http://localhost:3000`);
+})
+
+
+
+
+
+
+
+
+

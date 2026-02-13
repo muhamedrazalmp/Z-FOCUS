@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Z-FOCUS</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <style>
+        :root {
+            --bg-dark: #080a0f;
+            --card-bg: rgba(18, 22, 30, 0.95);
+            --electric-red: #dbdbdb; /* Kept your Gold/Yellow preference here */
+            --vibrant-cyan: #00f2ff;
+            --text-muted: #8e94a5;
+            --accent-gradient: linear-gradient(135deg, #ffb703, #000000);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                linear-gradient(rgba(8, 10, 15, 0.8), rgba(8, 10, 15, 0.8)), 
+                url('/images/pexels-lilartsy-1213447.jpg'),
+                radial-gradient(circle at 10% 20%, rgba(255, 0, 60, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 242, 255, 0.05) 0%, transparent 40%);
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            color: #ffffff;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* Logo with Glow */
+        .logo-box {
+            background: var(--accent-gradient);
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(255, 183, 3, 0.4);
+        }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
+            padding: 40px !important;
+        }
+
+        /* Custom Input Styling */
+        .input-group-custom {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-group-custom i {
+            position: absolute;
+            left: 18px;
+            color: var(--vibrant-cyan);
+            z-index: 5;
+            text-shadow: 0 0 8px rgba(0, 242, 255, 0.5);
+        }
+
+        .input-group-custom .form-control {
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1.5px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            color: white;
+            padding: 14px 45px 14px 50px; /* Space for eye icon on right */
+            transition: all 0.3s ease;
+        }
+
+        .input-group-custom .form-control:focus {
+            background-color: rgba(255, 255, 255, 0.07);
+            border-color: var(--vibrant-cyan);
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.15);
+            color: white;
+        }
+
+        /* Password Toggle Positioning */
+        #togglePassword {
+            position: absolute;
+            right: 15px;
+            z-index: 10;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        #togglePassword:hover { color: white; }
+
+        /* Buttons */
+        .btn-google {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            border-radius: 12px;
+            padding: 12px;
+            transition: all 0.2s;
+        }
+        .btn-google:hover { background: rgba(255, 255, 255, 0.1); color: white; }
+
+        .btn-submit {
+            background: var(--accent-gradient);
+            border: none;
+            border-radius: 12px;
+            color: #c9c3c3; /* Black text on gold for better legibility */
+            padding: 16px;
+            font-weight: 800;
+            text-transform: uppercase;
+            box-shadow: 0 8px 20px rgba(255, 183, 3, 0.3);
+            transition: all 0.3s;
+        }
+        .btn-submit:hover {
+            transform: scale(1.02);
+            box-shadow: 0 12px 25px rgba(255, 183, 3, 0.5);
+        }
+
+        .or-separator {
+            background-color: #12161e;
+            color: var(--text-muted);
+            padding: 0 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .text-gold { color: #ffffff; }
+    </style>
+</head>
+<body>
+
+<%- include('../../partials/header') %>
+
+<main class="container py-5 mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5 text-center">
+            
+            <div class="logo-box mb-4">
+                <span class="h3 fw-black m-0 text-dark">Z</span>
+            </div>
+
+            <h1 class="fw-bold display-6 text-white mb-2">Welcome Back</h1>
+            <p class="text-secondary mb-5">Sign in to your <span class="text-white fw-bold">Z-FOCUS</span> account</p>
+
+            <div class="glass-card text-start">
+                
+                <div id="flashMessages">
+                    <% if (error && error.length > 0) { %>
+                        <div class="alert alert-danger alert-dismissible fade show bg-danger bg-opacity-10 border-danger text-danger mb-4" role="alert">
+                            <%= error %>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+                        </div>
+                    <% } %>
+                    <% if (success && success.length > 0) { %>
+                        <div class="alert alert-success alert-dismissible fade show bg-success bg-opacity-10 border-success text-success mb-4" role="alert">
+                            <%= success %>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+                        </div>
+                    <% } %>
+                </div>
+
+                <div class="d-grid gap-2 mb-4">
+                    <a href="/google" class="btn btn-google">
+                        <i class="bi bi-google me-2 text-danger"></i> Continue with Google
+                    </a>
+                </div>
+
+                <div class="text-center position-relative mb-4">
+                    <hr class="border-secondary opacity-25">
+                    <span class="or-separator small position-absolute top-50 start-50 translate-middle">
+                        OR USE EMAIL
+                    </span>
+                </div>
+
+               <form id="loginForm" method="POST" action="/login" novalidate>
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-uppercase opacity-75">Email Address</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-envelope-at-fill"></i>
+                            <input type="email" name="email" id="email" class="form-control" placeholder="name@example.com" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between mb-2">
+                            <label class="form-label small fw-bold text-uppercase opacity-75">Password</label>
+                            <a href="/forgot-password" class="small text-gold text-decoration-none fw-bold">Forgot?</a>
+                        </div>
+                        <div class="input-group-custom">
+                            <i class="bi bi-shield-lock-fill"></i>
+                            <input type="password" name="password" id="password" class="form-control" placeholder="••••••••" required>
+                            <i class="bi bi-eye" id="togglePassword"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4 mt-3">
+                        <input class="form-check-input" type="checkbox" id="remember" name="remember">
+                        <label class="form-check-label small text-secondary" for="remember">
+                            Remember me for 30 days
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-submit w-100" id="loginBtn">
+                        Sign In <i class="bi bi-arrow-right ms-2"></i>
+                    </button>
+                </form>
+
+                <p class="text-center mt-5 mb-0 text-secondary small">
+                    Don't have an account? 
+                    <a href="/signup" class="text-gold fw-bold text-decoration-none ms-1">Create Account</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<%- include('../../partials/footer') %>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+// Password toggle
+const togglePassword = document.getElementById('togglePassword');
+const passwordInput = document.getElementById('password');
+
+togglePassword.addEventListener('click', function() {
+    const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+    passwordInput.setAttribute('type', type);
+    this.classList.toggle('bi-eye');
+    this.classList.toggle('bi-eye-slash');
+});
+
+// Form submission logic
+const loginForm = document.getElementById('loginForm');
+const loginBtn = document.getElementById('loginBtn');
+
+loginForm.addEventListener('submit', function(e) {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    
+    if (!email || !password) {
+        e.preventDefault();
+        showMessage('Please fill in all fields', 'danger');
+        return;
+    }
+    
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        e.preventDefault();
+        showMessage('Please enter a valid email', 'danger');
+        return;
+    }
+    
+    loginBtn.disabled = true;
+    loginBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Authenticating...';
+});
+
+function showMessage(message, type) {
+    const flashDiv = document.getElementById('flashMessages');
+    flashDiv.innerHTML = `
+        <div class="alert alert-${type} alert-dismissible fade show bg-${type} bg-opacity-10 border-${type} text-${type} mb-4" role="alert">
+            ${message}
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+}
+</script>
+
+</body>
+</html>
