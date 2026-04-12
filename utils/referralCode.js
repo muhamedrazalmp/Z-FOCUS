@@ -1,4 +1,4 @@
-import  User from '../models/userschema';
+import  User from '../models/userschema.js';
 
 export async function generateRefCode(name){
 

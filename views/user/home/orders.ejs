@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders | Z-FOCUS</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        :root {
+            --bg-dark: #05070a;
+            --gold: #D4AF37;
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .orders-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .page-header {
+            margin-bottom: 40px;
+        }
+
+        .page-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--gold), #ff8203);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .page-subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.1rem;
+        }
+
+        .filter-section {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-dropdown {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-radius: 10px;
+            padding: 10px 15px;
+            min-width: 150px;
+        }
+
+        .filter-dropdown:focus {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-color: var(--gold);
+            outline: none;
+        }
+
+        .search-box {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 10px 15px;
+            color: #fff;
+            flex: 1;
+            max-width: 400px;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 10px var(--gold-glow);
+        }
+
+        .order-card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .order-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--gold);
+            box-shadow: 0 10px 30px var(--gold-glow);
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .order-id {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--gold);
+        }
+
+        .order-date {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+        }
+
+        .status-badge {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-pending { background: rgba(255, 183, 3, 0.2); color: var(--gold); }
+        .status-processing { background: rgba(0, 123, 255, 0.2); color: #007bff; }
+        .status-shipped { background: rgba(0, 123, 255, 0.2); color: #007bff; }
+        .status-delivered { background: rgba(40, 167, 69, 0.2); color: #28a745; }
+        .status-cancelled { background: rgba(220, 53, 69, 0.2); color: #dc3545; }
+        .status-returned { background: rgba(255, 130, 3, 0.2); color: #ff8203; }
+
+        .order-items {
+            margin-bottom: 25px;
+        }
+
+        .order-item {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .order-item:last-child {
+            border-bottom: none;
+        }
+
+        .item-image {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .item-details {
+            flex: 1;
+        }
+
+        .item-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 1.1rem;
+        }
+
+        .item-meta {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+            margin-bottom: 3px;
+        }
+
+        .item-price {
+            font-weight: 700;
+            color: var(--gold);
+            font-size: 1.1rem;
+        }
+
+        .order-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .order-total {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--gold);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-action {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: transparent;
+            color: #fff;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-action:hover {
+            background: var(--gold);
+            color: #000;
+            border-color: var(--gold);
+            transform: translateY(-2px);
+        }
+
+        .btn-action.btn-danger:hover {
+            background: #dc3545;
+            border-color: #dc3545;
+            color: #fff;
+        }
+
+        .empty-orders {
+            text-align: center;
+            padding: 80px 20px;
+        }
+
+        .empty-icon {
+            font-size: 5rem;
+            color: rgba(255, 255, 255, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .empty-title {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .empty-message {
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 30px;
+        }
+
+        .btn-shop {
+            background: linear-gradient(135deg, var(--gold), #ff8203);
+            color: #000;
+            padding: 15px 30px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-shop:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px var(--gold-glow);
+        }
+
+        .timeline-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+        }
+
+        .timeline-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--gold);
+            margin-bottom: 15px;
+        }
+
+        .timeline-steps {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+
+        .timeline-steps::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.2);
+            z-index: 1;
+        }
+
+        .timeline-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .step-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+        }
+
+        .step-icon.completed {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: #000;
+        }
+
+        .step-icon.active {
+            background: #007bff;
+            border-color: #007bff;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .step-label {
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.6);
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .filter-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .search-box {
+                max-width: 100%;
+            }
+
+            .order-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .action-buttons {
+                justify-content: flex-start;
+            }
+
+            .timeline-steps {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .timeline-steps::before {
+                width: 2px;
+                height: 100%;
+                top: 0;
+                left: 50%;
+                transform: translateX(-50%);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<%- include('../../partials/userHeader') %>
+
+<div class="orders-container">
+    <div class="page-header">
+        <h1 class="page-title">My Orders</h1>
+        <p class="page-subtitle">Track and manage your orders</p>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-section">
+        <div class="filter-row">
+            <input type="text" class="search-box" placeholder="Search by order ID or product..." id="searchInput">
+            <select class="filter-dropdown" id="statusFilter">
+                <option value="">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="processing">Processing</option>
+                <option value="shipped">Shipped</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="returned">Returned</option>
+            </select>
+            <select class="filter-dropdown" id="dateFilter">
+                <option value="">All Time</option>
+                <option value="week">This Week</option>
+                <option value="month">This Month</option>
+                <option value="year">This Year</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Orders List -->
+    <div class="orders-list">
+        <% if (orders && orders.length > 0) { %>
+            <% orders.forEach(order => { %>
+                <div class="order-card">
+                    <div class="order-header">
+                        <div>
+                            <div class="order-id">#<%= order.orderId %></div>
+                            <div class="order-date"><%= new Date(order.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) %></div>
+                        </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="status-badge status-<%= order.status.toLowerCase() %>"><%= order.status %></span>
+                            <button class="btn-action" onclick="toggleDetails('<%= order._id %>')">
+                                <i class="bi bi-chevron-down" id="chevron-<%= order._id %>"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="order-items" id="items-<%= order._id %>" style="display: none;">
+                        <% if (order.items && order.items.length > 0) { %>
+                            <% order.items.forEach(item => { %>
+                                <div class="order-item">
+                                    <% if (item.product && item.product.images && item.product.images.length > 0) { %>
+                                        <img src="/uploads/<%= item.product.images[0] %>" class="item-image" alt="<%= item.product.name %>">
+                                    <% } else { %>
+                                        <div class="item-image d-flex align-items-center justify-content-center bg-secondary">
+                                            <i class="bi bi-image text-muted"></i>
+                                        </div>
+                                    <% } %>
+                                    <div class="item-details">
+                                        <div class="item-name"><%= item.product ? item.product.name : 'Unknown Product' %></div>
+                                        <div class="item-meta">Quantity: <%= item.quantity %></div>
+                                        <div class="item-meta"><%= item.status || 'Active' %></div>
+                                    </div>
+                                    <div class="item-price">₹<%= (item.price * item.quantity).toLocaleString() %></div>
+                                </div>
+                            <% }) %>
+                        <% } %>
+                    </div>
+
+                    <!-- Order Timeline -->
+                    <div class="timeline-section" id="timeline-<%= order._id %>" style="display: none;">
+                        <div class="timeline-title">Order Timeline</div>
+                        <div class="timeline-steps">
+                            <div class="timeline-step">
+                                <div class="step-icon completed">
+                                    <i class="bi bi-check"></i>
+                                </div>
+                                <div class="step-label">Order Placed</div>
+                            </div>
+                            <div class="timeline-step">
+                                <div class="step-icon <%= order.status === 'Processing' || order.status === 'Shipped' || order.status === 'Delivered' ? 'completed' : '' %>">
+                                    <%= order.status === 'Processing' || order.status === 'Shipped' || order.status === 'Delivered' ? '<i class="bi bi-check"></i>' : '2' %>
+                                </div>
+                                <div class="step-label">Processing</div>
+                            </div>
+                            <div class="timeline-step">
+                                <div class="step-icon <%= order.status === 'Shipped' || order.status === 'Delivered' ? 'completed' : '' %>">
+                                    <%= order.status === 'Shipped' || order.status === 'Delivered' ? '<i class="bi bi-check"></i>' : '3' %>
+                                </div>
+                                <div class="step-label">Shipped</div>
+                            </div>
+                            <div class="timeline-step">
+                                <div class="step-icon <%= order.status === 'Delivered' ? 'completed' : order.status === 'Shipped' ? 'active' : '' %>">
+                                    <%= order.status === 'Delivered' ? '<i class="bi bi-check"></i>' : '4' %>
+                                </div>
+                                <div class="step-label">Delivered</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="order-footer">
+                        <div class="order-total">₹<%= order.totalAmount.toLocaleString() %></div>
+                        <div class="action-buttons">
+                            <button class="btn-action" onclick="viewOrder('<%= order._id %>')">
+                                <i class="bi bi-eye"></i> View Details
+                            </button>
+                            <% if (order.address) { %>
+                                <button class="btn-action" onclick="trackOrder('<%= order._id %>')">
+                                    <i class="bi bi-truck"></i> Track
+                                </button>
+                            <% } %>
+                            <button class="btn-action" onclick="downloadInvoice('<%= order._id %>')">
+                                <i class="bi bi-download"></i> Invoice
+                            </button>
+                            <% if (['Pending', 'Processing'].includes(order.status)) { %>
+                                <button class="btn-action btn-danger" onclick="cancelOrder('<%= order._id %>')">
+                                    <i class="bi bi-x-circle"></i> Cancel
+                                </button>
+                            <% } %>
+                            <% if (order.status === 'Delivered') { %>
+                                <button class="btn-action" onclick="returnOrder('<%= order._id %>')">
+                                    <i class="bi bi-arrow-return-left"></i> Return
+                                </button>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
+            <% }) %>
+        <% } else { %>
+            <div class="empty-orders">
+                <div class="empty-icon">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <h2 class="empty-title">No Orders Yet</h2>
+                <p class="empty-message">You haven't placed any orders yet. Start shopping to see your orders here!</p>
+                <a href="/shop" class="btn-shop">
+                    <i class="bi bi-bag"></i>
+                    Start Shopping
+                </a>
+            </div>
+        <% } %>
+    </div>
+
+    <!-- Pagination -->
+    <% if (orders && orders.length > 0) { %>
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                <li class="page-item disabled">
+                    <a class="page-link" href="#" tabindex="-1">Previous</a>
+                </li>
+                <li class="page-item active">
+                    <a class="page-link" href="#">1</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="#">2</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="#">Next</a>
+                </li>
+            </ul>
+        </nav>
+    <% } %>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+// Search functionality
+document.getElementById('searchInput').addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const orderCards = document.querySelectorAll('.order-card');
+    
+    orderCards.forEach(card => {
+        const orderId = card.querySelector('.order-id').textContent.toLowerCase();
+        const itemNames = card.querySelectorAll('.item-name');
+        let hasMatch = orderId.includes(searchTerm);
+        
+        if (!hasMatch) {
+            itemNames.forEach(name => {
+                if (name.textContent.toLowerCase().includes(searchTerm)) {
+                    hasMatch = true;
+                }
+            });
+        }
+        
+        card.style.display = hasMatch ? 'block' : 'none';
+    });
+});
+
+// Status filter
+document.getElementById('statusFilter').addEventListener('change', function(e) {
+    const statusFilter = e.target.value;
+    const orderCards = document.querySelectorAll('.order-card');
+    
+    orderCards.forEach(card => {
+        const statusBadge = card.querySelector('.status-badge');
+        const orderStatus = statusBadge.textContent.toLowerCase();
+        
+        if (statusFilter === '' || orderStatus === statusFilter) {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+});
+
+// Toggle order details
+function toggleDetails(orderId) {
+    const itemsSection = document.getElementById('items-' + orderId);
+    const timelineSection = document.getElementById('timeline-' + orderId);
+    const chevron = document.getElementById('chevron-' + orderId);
+    
+    if (itemsSection.style.display === 'none') {
+        itemsSection.style.display = 'block';
+        timelineSection.style.display = 'block';
+        chevron.classList.remove('bi-chevron-down');
+        chevron.classList.add('bi-chevron-up');
+    } else {
+        itemsSection.style.display = 'none';
+        timelineSection.style.display = 'none';
+        chevron.classList.remove('bi-chevron-up');
+        chevron.classList.add('bi-chevron-down');
+    }
+}
+
+// View order details
+function viewOrder(orderId) {
+    window.location.href = `/orders/${orderId}`;
+}
+
+// Track order
+function trackOrder(orderId) {
+    Swal.fire({
+        title: 'Track Order',
+        html: `
+            <div class="text-start">
+                <p><strong>Tracking Number:</strong> ZF${Math.random().toString(36).substr(2, 9).toUpperCase()}</p>
+                <p><strong>Current Status:</strong> In Transit</p>
+                <p><strong>Estimated Delivery:</strong> ${new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toLocaleDateString()}</p>
+                <div class="mt-3">
+                    <small class="text-muted">For detailed tracking, check your email or contact support.</small>
+                </div>
+            </div>
+        `,
+        icon: 'info',
+        confirmButtonColor: '#D4AF37'
+    });
+}
+
+// Download invoice
+function downloadInvoice(orderId) {
+    window.open(`/orders/${orderId}/invoice`, '_blank');
+}
+
+// Cancel order
+function cancelOrder(orderId) {
+    Swal.fire({
+        title: 'Cancel Order',
+        text: 'Are you sure you want to cancel this order? This action cannot be undone.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes, cancel it!'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(`/orders/${orderId}/cancel`, {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        title: 'Cancelled!',
+                        text: 'Your order has been cancelled successfully',
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                    location.reload();
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to cancel order', 'error');
+                }
+            })
+            .catch(error => {
+                Swal.fire('Error', 'Something went wrong', 'error');
+            });
+        }
+    });
+}
+
+// Return order
+function returnOrder(orderId) {
+    Swal.fire({
+        title: 'Return Order',
+        html: `
+            <div class="text-start">
+                <div class="mb-3">
+                    <label class="form-label">Return Reason</label>
+                    <select id="returnReason" class="form-select">
+                        <option value="">Select a reason</option>
+                        <option value="defective">Defective Product</option>
+                        <option value="wrong-item">Wrong Item Delivered</option>
+                        <option value="not-as-described">Not as Described</option>
+                        <option value="no-longer-needed">No Longer Needed</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Additional Comments</label>
+                    <textarea id="returnComments" class="form-control" rows="3" placeholder="Please provide more details..."></textarea>
+                </div>
+            </div>
+        `,
+        showCancelButton: true,
+        confirmButtonColor: '#D4AF37',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Submit Return Request',
+        preConfirm: () => {
+            const reason = document.getElementById('returnReason').value;
+            const comments = document.getElementById('returnComments').value;
+            
+            if (!reason) {
+                Swal.showValidationMessage('Please select a return reason');
+                return false;
+            }
+            
+            return { reason, comments };
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const { reason, comments } = result.value;
+            
+            fetch(`/orders/${orderId}/return`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ reason, comments })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        title: 'Return Requested!',
+                        text: 'Your return request has been submitted successfully',
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                    location.reload();
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to submit return request', 'error');
+                }
+            })
+            .catch(error => {
+                Swal.fire('Error', 'Something went wrong', 'error');
+            });
+        }
+    });
+}
+</script>
+
+</body>
+</html>

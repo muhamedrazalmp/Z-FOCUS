@@ -1,41 +1,72 @@
-import User from '../../models/userschema.js'
+import User from '../../models/userschema.js';
 import generateOtp from '../../utils/generateOtp.js';
-import { UserOtp } from '../../models/userschema.js';
-import { sendOtpEmail } from '../../utils/sendOtpEmail.js';
-import * as service from '../../service/user/auth.service.js'
-import handleError from '../../utils/handleError.js';
 import addressModel from '../../models/Address.js';
-import fetch from "node-fetch";
+import fetch from 'node-fetch';
 import bcrypt from 'bcrypt';
 import checkPincode from '../../utils/checkPincode.js';
 import Address from '../../models/Address.js';
+import Product from '../../models/products.js';
+import Category from '../../models/category.js';
+import mongoose from 'mongoose';
+import Cart from '../../models/cart.js';
+import Wishlist from '../../models/wishlist.js';
+import Order from '../../models/Order.js';
+import * as service from '../../service/user/auth.service.js';
+import UserOtp from '../../models/UserOtp.js';
 
-
-export const getProfilePage = async (req, res) => {
+const getHomePage = async (req, res) => {
   try {
-    const userId = req.session.user?.id;
+    const userId = req.session.user?.id || req.user?._id;
     
-    let user;
+    if (!userId) {
+      return res.redirect('/login');
+    }
 
+    const user = await User.findById(userId);
+    
+    if (!user || user.isBlocked) {
+      delete req.session.user;      
+      res.clearCookie('connect.sid');
+      return res.redirect('/login');
+    }
+
+    res.render('user/home/land', {
+      user: user,
+      username: user.username || user.fullname,
+      email: user.email,
+      isLoggedIn: true
+    });
+  } catch (error) {
+    console.error('Home page error:', error);
+    res.render('user/error/pageNotfound');
+  }
+};
+
+const getProfilePage = async (req, res, next) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    
     if (!userId) {
       return res.redirect('/login');
     }
    
     // Support both Passport (Google) and session auth
+    let user;
     if (req.user) {
       user = req.user;
     } else if (req.session.user) {
       user = await User.findById(userId);
     }
     
-    if (!user) {
-      req.flash('error', 'Please login first');
+    if (!user || user.isBlocked) {
+      delete req.session.user;      
+      res.clearCookie('connect.sid');
       return res.redirect('/login');
     }
 
     res.render('user/home/profile', {
       user: user,
-      username: user.username,
+      username: user.username || user.fullname,
       email: user.email
     });
   } catch (error) {
@@ -44,21 +75,26 @@ export const getProfilePage = async (req, res) => {
   }
 };
 
-
-export const getEditProfile = async (req,res) => {
-    try{
-        const user = await User.findById(req.session.user.id);
+const getEditProfile = async (req, res) => {
+    try {
+        const userId = req.session.user?.id || req.user?._id;
+        
+        if (!userId) {
+            return res.redirect('/login');
+        }
+        
+        const user = await User.findById(userId);
 
         res.render('user/home/edit', {
           user
         })
-    }catch(error){
+    } catch (error) {
+        console.error('Edit profile page error:', error);
         res.render('user/error/pageNotfound');
     }
 }
 
-
-export const editProfile = async (req, res) => {
+const editProfile = async (req, res) => {
   try {
 
     let userId = req.session.user.id || (req.user && req.user.id);
@@ -102,7 +138,7 @@ export const editProfile = async (req, res) => {
       await service.createOtp(user._id,newEmail);
 
       req.flash('success', `OTP sent to ${email}. Please verify to update your profile.`);
-      return res.render('user/Home/email-verify');
+      return res.render('user/home/email-verify');
     }
 
     if (phone) {
@@ -132,20 +168,15 @@ export const editProfile = async (req, res) => {
   }
 };
 
-
-
-export const loadVerify = async (req,res) => {
+const loadVerify = async (req,res) => {
   try{
-    res.render('/user/Home/email-verify');
+    res.render('user/home/email-verify');
   }catch(error){
       res.render('user/error/pageNotfound');
   }
 }
 
-
-
-
-export const verifyProfileOtp = async (req, res) => {
+const verifyProfileOtp = async (req, res) => {
   try {
     const { otp } = req.body;
     console.log("users",req.session.user);
@@ -163,8 +194,7 @@ export const verifyProfileOtp = async (req, res) => {
   }
 };
 
-
-export const verifyProfileEmail = async (req,res) => {
+const verifyProfileEmail = async (req,res) => {
   try{
     
     const{ otp } = req.body;
@@ -202,7 +232,37 @@ export const verifyProfileEmail = async (req,res) => {
   }
 }
 
-export const loadchangePassword = async (req,res) => {
+const resentOtp = async (req,res) => {
+  try{
+
+    const userId = req.session.userId;
+
+    if(!userId){
+      req.flash('error',"session expired. Please login again.");
+      return res.redirect('/profile');
+    }
+
+    const user = await User.findById(userId);
+
+    if (!user || !user.pendingEmail) {
+      req.flash('error', 'No pending email change request found.');
+      return res.redirect('/edit');
+    }
+
+    const result = await service.resendOtpForUser(
+      userId,
+      user.pendingEmail,
+      user.username
+    );
+    
+    req.flash('success', 'OTP resent successfully');
+    res.redirect('/verify-profile-otp');
+  }catch(error){
+
+  }
+}
+
+const loadchangePassword = async (req,res) => {
     try{
         res.render('user/home/reset');
     }catch(error){
@@ -210,11 +270,16 @@ export const loadchangePassword = async (req,res) => {
     }
 }
 
-export const changePassword = async (req,res) => {
-  try{
+const changePassword = async (req, res) => {
+  try {
 
     const { currentPassword, newPassword, confirmPassword } = req.body;
-    const userId = req.session.user.id;
+    const userId = req.session.user?.id || req.user?._id;
+
+    if (!userId) {
+      req.flash('error', 'Please login first');
+      return res.redirect('/login');
+    }
 
     if (!currentPassword || !newPassword || !confirmPassword) {
       req.flash('error', 'All fields are required');
@@ -256,16 +321,16 @@ export const changePassword = async (req,res) => {
     });
 
     req.flash('success', 'Password changed successfully!');
-    res.redirect('/login');
+    res.redirect('/profile');
 
-  }catch(error){
+  } catch (error) {
     console.error('Change password error:', error);
     req.flash('error', 'An error occurred while changing password. Please try again.');
     res.redirect('/change');
   }
 }
 
-export const loadAddress = async (req,res) => {
+const loadAddress = async (req,res) => {
     try{
 
       const userId = req.session.user?.id || req.user?._id;
@@ -274,6 +339,8 @@ export const loadAddress = async (req,res) => {
         res.redirect('/login');
       }
 
+      const {from } = req.query;
+
       const address =  await addressModel.find({user:userId})
       
        const addresses = await addressModel
@@ -281,7 +348,8 @@ export const loadAddress = async (req,res) => {
       .sort({ isDefault: -1, createdAt: -1 });
 
       res.render('user/home/address', {
-        addresses
+        addresses,
+        from: from || ''
       });
 
     }catch(error){
@@ -291,15 +359,17 @@ export const loadAddress = async (req,res) => {
 }
 
 
-export const loadAddaddress = async (req,res) => {
-  try{
-    res.render('user/home/add-address');
-  }catch(error){
-     res.render('user/error/pageNotfound');
+const loadAddaddress = async (req, res) => {
+  try {
+    const { from } = req.query;  
+    res.render('user/home/add-address', { from: from || '' });  
+  } catch (error) {
+    console.log(error);
+    res.render('user/error/pageNotfound');
   }
-}
+};
 
-export const validatePincode = async (req, res) => {
+const validatePincode = async (req, res) => {
   try {
     const { pincode } = req.params;
 
@@ -332,9 +402,9 @@ export const validatePincode = async (req, res) => {
   }
 };
 
-export const addAddress = async (req, res) => {
+const addAddress = async (req, res) => {
   try {
-    const {label, fullName, phone, street, city, state, pincode, country, isDefault} = req.body;
+    const {label, fullName, phone, street, city, state, pincode, country, isDefault , from} = req.body;
 
     if (!fullName || !phone || !street || !city || !state || !pincode || !country || !label) {
       req.flash('error', 'All fields are required');
@@ -346,7 +416,8 @@ export const addAddress = async (req, res) => {
       req.flash('error', 'Invalid pincode format');
       return res.redirect('/add-address');
     }
-    const pincodeData = await checkPincode(pincode);   
+    const pincodeData = await checkPincode(pincode);  
+     
     if (!pincodeData) {
       req.flash("error", "Invalid or non-existent pincode");
       return res.redirect("/add-address");
@@ -391,7 +462,12 @@ export const addAddress = async (req, res) => {
     });
 
     req.flash('success', 'Address added successfully');
-    res.redirect('/address');
+    if (from === "checkout") {
+      return res.redirect("/checkout");
+    }
+
+    res.redirect("/address");
+
   } catch (error) {
     console.error('Add address error:', error);
     req.flash('error', 'Failed to add address');
@@ -399,31 +475,38 @@ export const addAddress = async (req, res) => {
   }
 };
 
-export const loadEditAddress = async (req,res) => {
-  try{ 
-    const {id} = req.params;
+const loadEditAddress = async (req,res) => {
+   try{
     const userId = req.session.user?.id || req.user?._id;
-    
-    const address = await Address.findOne({
-      _id: id,
-      user: userId
-    });
 
-    if(!address){
-      return redirect('/address');
+    if(!userId){
+      return res.redirect('/login');
     }
 
-    res.render('user/home/edit-address',{ address })
+    const { from } = req.query; 
+    const { id } = req.params;
+
+    const address = await Address.findOne({ _id: id, user: userId });
+
+    if (!address) {
+      return res.redirect('/address');
+    }
+
+    res.render('user/home/edit-address', {
+      address,
+      from: from || ''
+    });
 
   }catch(error){
-    console.log(error)
+    console.log(error);
     res.render('user/error/pageNotfound');
   }
 }
 
-export const editAddress = async (req, res) => {
+const editAddress = async (req, res) => {
   try {
     const { id } = req.params;
+    const { from } = req.body; 
     const { label, fullName, phone, street, pincode, isDefault } = req.body;
 
     const userId = req.session.user?.id || req.user?._id;
@@ -440,7 +523,6 @@ export const editAddress = async (req, res) => {
       return res.redirect(`/edit-address/${id}`);
     }
 
-    // 🔥 ALWAYS validate pincode on backend
     const pincodeData = await checkPincode(pincode);
     if (!pincodeData) {
       req.flash("error", "Invalid or non-existent pincode");
@@ -465,8 +547,13 @@ export const editAddress = async (req, res) => {
     address.isDefault = !!isDefault;
 
     await address.save();
-    res.redirect("/address");
+    
+    if (from === "checkout") {
+      return res.redirect("/checkout");
+    }
 
+    res.redirect("/address");
+    
   } catch (error) {
     console.error("Edit address error:", error);
     res.redirect("/address");
@@ -474,48 +561,1360 @@ export const editAddress = async (req, res) => {
 };
 
 
-export const deleteAddress = async (req,res) => {
-  try{
-
-    const {id} = req.params;
-
+const deleteAddress = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { from } = req.query;          // ?from=checkout  ← keeps redirect
+ 
     const userId = req.session.user?.id || req.user?._id;
-    if(!userId){
-      return res.redirect('/login');
+    if (!userId) return res.redirect('/login');
+ 
+    const address = await Address.findOne({ _id: id, user: userId });
+ 
+    if (!address) {
+      req.flash('error', 'Address not found');
+      return res.redirect(from === 'checkout' ? '/checkout' : '/address');
     }
-
-    const address = await Address.findOne({
-      _id: id,
-      user: userId
-    })
-
-    if(!address){
-      req.flash("error", "Address not found");
-      return res.redirect("/address");
-    }
-
+ 
     const wasDefault = address.isDefault;
-
     await Address.deleteOne({ _id: id });
-
+ 
     if (wasDefault) {
-      const anotherAddress = await Address.findOne({ user: userId });
-      if (anotherAddress) {
-        anotherAddress.isDefault = true;
-        await anotherAddress.save();
+      const another = await Address.findOne({ user: userId });
+      if (another) {
+        another.isDefault = true;
+        await another.save();
+      }
+    }
+ 
+    req.flash('success', 'Address deleted');
+    return res.redirect(from === 'checkout' ? '/checkout' : '/address');
+ 
+  } catch (error) {
+    console.error('Delete address error:', error);
+    res.redirect('/address');
+  }
+};
+
+const loadShopPage = async (req, res) => {
+
+  const page = parseInt(req.query.page) || 1;
+  const limit = 4;
+  const skip = (page - 1) * limit;
+
+  const categories = await Category.find({ isDeleted: false });
+
+  const totalProducts = await Product.countDocuments({
+    isDeleted: false,
+    isActive: true
+  });
+
+  const products = await Product.find({
+    isDeleted: false,
+    isActive: true
+  })
+  .populate("category")
+  .skip(skip)
+  .limit(limit);
+
+  // Transform products to match template expectations
+  const transformedProducts = products.map(product => {
+    const firstVariant = product.variants && product.variants.length > 0 ? product.variants[0] : null;
+    return {
+      ...product.toObject(),
+      salePrice: firstVariant ? firstVariant.price : 0,
+      regularPrice: firstVariant ? firstVariant.mrp : 0,
+      offerPrice: firstVariant && firstVariant.mrp > firstVariant.price,
+      defaultVariantId: firstVariant ? firstVariant._id : null
+    };
+  });
+
+  const totalPages = Math.ceil(totalProducts / limit);
+  
+
+  res.render("user/home/shop", {
+      products: transformedProducts,
+      categories,
+      selectedCategories: [],
+      selectedPrices: [],
+      selectedSort: null,
+      searchQuery:  "",
+      currentPage: page,
+      totalPages,
+      totalProducts
+  });
+};
+
+const filterShopProducts = async (req, res) => {
+  try {
+
+
+    const page = parseInt(req.query.page) || 1;
+    const limit = 2;
+
+    const { sort, category, price, search } = req.query;
+
+    const categories = await Category.find({ isDeleted: false });
+
+    let query = {
+      isDeleted: false,
+      isActive: true
+    };
+
+    // CATEGORY FILTER
+    if (category) {
+
+      const catArray = Array.isArray(category) ? category : [category];
+
+      query.category = {
+        $in: catArray.map(id => new mongoose.Types.ObjectId(id))
+      };
+
+    }
+
+    // SEARCH FILTER
+    if (search && search.trim() !== "") {
+
+      query.name = {
+        $regex: search.trim(),
+        $options: "i"
+      };
+
+    }
+
+    let products = await Product
+      .find(query)
+      .populate("category");
+
+    // PRICE FILTER
+    if (price) {
+
+      const priceArray = Array.isArray(price) ? price : [price];
+
+      products = products.filter(p => {
+
+        const productPrice = p.variants?.[0]?.price || 0;
+
+        return priceArray.some(range => {
+
+          if (range === "0-10,000") return productPrice <= 10000;
+
+          if (range === "10,001-50,000")
+            return productPrice > 10001 && productPrice <= 50000;
+
+          if (range === "50,001-2,00,000")
+            return productPrice > 50001 && productPrice <= 200000;
+
+          if (range === "2,00,001-above")
+            return productPrice > 200001;
+
+          return false;
+
+        });
+
+      });
+
+    }
+
+    // SORTING
+    const getPrice = (p) => p.variants?.[0]?.price || 0;
+
+    if (sort === "priceLowHigh")
+      products.sort((a, b) => getPrice(a) - getPrice(b));
+
+    if (sort === "priceHighLow")
+      products.sort((a, b) => getPrice(b) - getPrice(a));
+
+    if (sort === "aToZ")
+      products.sort((a, b) => a.name.localeCompare(b.name));
+
+    if (sort === "zToA")
+      products.sort((a, b) => b.name.localeCompare(a.name));
+
+    if (sort === "newest")
+      products.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    const selectedCategories =
+      category ? (Array.isArray(category) ? category : [category]) : [];
+
+    const selectedPrices =
+      price ? (Array.isArray(price) ? price : [price]) : [];
+
+      const totalProducts = products.length;
+      const totalPages = Math.ceil(totalProducts / limit);
+
+      const paginatedProducts = products.slice((page - 1) * limit, page * limit);
+
+      // Transform products to match template expectations
+      const transformedProducts = paginatedProducts.map(product => {
+        const firstVariant = product.variants && product.variants.length > 0 ? product.variants[0] : null;
+        return {
+          ...product.toObject(),
+          salePrice: firstVariant ? firstVariant.price : 0,
+          regularPrice: firstVariant ? firstVariant.mrp : 0,
+          offerPrice: firstVariant && firstVariant.mrp > firstVariant.price
+        };
+      });
+
+    res.render("user/home/shop", {
+      products: transformedProducts,
+      categories,
+      selectedCategories,
+      selectedPrices,
+      selectedSort: sort || null,
+      searchQuery: search || "",
+      currentPage: page,
+      totalPages,
+      totalProducts
+    });
+
+  } catch (error) {
+
+    console.log("Filter Shop Error:", error);
+
+    res.render("user/error/pageNotfound");
+
+  }
+};
+
+const loadProductDetails = async (req, res) => {
+  try {
+     const userId = req.session.user?.id || req.user?._id;
+    const productId = req.params.id;
+
+    // First, get the product without populating reviews
+    const product = await Product.findOne({
+      _id: productId,
+      isDeleted: false,
+      isActive: true,
+      isBlocked: false
+    }).populate("category")
+      .lean();
+
+    if (!product) {
+      return res.redirect("/shop");
+    }
+
+    // Then populate reviews separately if there are any
+    if (product.reviews && product.reviews.length > 0) {
+      const populatedProduct = await Product.populate(product, {
+        path: "reviews.user",
+        model: "User" // Explicitly specify the model name
+      });
+      product.reviews = populatedProduct.reviews;
+    }
+
+    // Calculate discount if exists
+    if (product.discount && product.discount > 0) {
+      product.variants = product.variants.map(variant => ({
+        ...variant,
+        discountedPrice: variant.price - (variant.price * product.discount / 100)
+      }));
+    }
+
+    let isWishlisted = false;
+    if (userId) {
+      const wishlist = await Wishlist.findOne({ user: userId });
+      isWishlisted = wishlist?.products?.includes(productId) || false;
+    }
+
+    const relatedProducts = await Product.find({
+      category: product.category._id,
+      _id: { $ne: product._id },
+      isDeleted: false,
+      isActive: true
+    }).limit(4).lean();
+
+    res.render("user/home/product-details", {
+      product,
+      relatedProducts,
+      isWishlisted,
+      user: req.session.user || null
+    });
+
+  } catch (error) {
+    console.log("Error in loadProductDetails:", error);
+    res.status(500).render("user/error/pageNotfound");
+  }
+};
+
+const addToCart = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const productId = req.params.productId;
+    const quantity = parseInt(req.body?.quantity) || 1;
+    const variantId = req.body?.variantId;
+
+    const MAX_LIMIT = 10;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Please login to add items to cart",
+        redirect: "/login"
+      });
+    }
+
+    const product = await Product.findById(productId);
+
+    if (!product) {
+      return res.json({ success: false, message: "Product not found" });
+    }
+
+    if (product.isBlocked || !product.isActive) {
+      return res.json({
+        success: false,
+        message: "Product is currently unavailable"
+      });
+    }
+
+    const selectedVariant = product.variants.find(
+      v => v._id.toString() === variantId
+    );
+
+    if (!selectedVariant) {
+      return res.json({ success: false, message: "Variant not found" });
+    }
+
+    const stock = selectedVariant.stock;
+
+    if (stock <= 0) {
+      return res.json({
+        success: false,
+        message: "This variant is out of stock"
+      });
+    }
+
+    if (quantity > stock) {
+      return res.json({
+        success: false,
+        message: `Only ${stock} items available in stock`
+      });
+    }
+
+    if (quantity > MAX_LIMIT) {
+      return res.json({
+        success: false,
+        message: `Maximum ${MAX_LIMIT} units allowed per order`
+      });
+    }
+
+    let userCart = await Cart.findOne({ user: userId });
+
+    if (!userCart) {
+      userCart = new Cart({
+        user: userId,
+        items: [{
+          product: productId,
+          variant: variantId,
+          quantity: quantity
+          // REMOVED: price field - not in schema
+        }]
+      });
+    } else {
+      const existingItemIndex = userCart.items.findIndex(
+        item => 
+          item.product && 
+          item.product.toString() === productId &&
+          item.variant && 
+          item.variant.toString() === variantId
+      );
+
+      if (existingItemIndex !== -1) {
+        const currentQty = userCart.items[existingItemIndex].quantity;
+        const newQty = currentQty + quantity;
+
+        if (newQty > MAX_LIMIT) {
+          return res.json({
+            success: false,
+            message: `Maximum ${MAX_LIMIT} units allowed per order`
+          });
+        }
+
+        if (newQty > stock) {
+          return res.json({
+            success: false,
+            message: `Only ${stock} items available in stock`
+          });
+        }
+
+        userCart.items[existingItemIndex].quantity = newQty;
+      } else {
+        userCart.items.push({
+          product: productId,
+          variant: variantId,
+          quantity: quantity
+          // REMOVED: price field - not in schema
+        });
       }
     }
 
-    req.flash("success", "Address deleted successfully");
-    res.redirect("/address");
+    await userCart.save();
+
+    // Remove from wishlist if exists
+    await Wishlist.findOneAndUpdate(
+      { user: userId },
+      { $pull: { products: productId } }
+    );
+
+    res.json({ 
+      success: true, 
+      message: "Product added to cart successfully",
+      cartCount: userCart.items.length 
+    });
+
+  } catch (error) {
+    console.log("Error in addToCart:", error);
+    res.status(500).json({ 
+      success: false, 
+      message: "Failed to add product to cart. Please try again." 
+    });
+  }
+};
+
+const getCartPage = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+
+    let userCart = await Cart.findOne({ user: userId })
+      .populate({
+        path: "items.product",
+        populate: { path: "category" }
+      });
+
+    
+    if (!userCart) {
+      return res.render("user/home/cart", {
+        cart: {
+          items: [],
+          subtotal: 0,
+          totalMrp: 0,
+          couponDiscount: 0,
+          shipping: 0
+        }
+      });
+    }
+
+    userCart.items = userCart.items.filter(item => {
+      const product = item.product;
+
+      return (
+        product &&
+        product.isActive &&
+        !product.isDeleted &&
+        !product.isBlocked && 
+        product.variants?.some(v => v._id.toString() === item.variant.toString() && v.stock > 0)
+      );
+    });
+
+    
+    await userCart.save();
+
+    
+    let subtotal = 0;
+    let totalMrp = 0;
+    let shipping = 0;
+    let couponDiscount = 0;
+
+    
+    const items = userCart.items.map(item => {
+      const product = item.product;
+
+      const variant = product.variants.find(
+        v => v._id.toString() === item.variant.toString()
+      );
+
+      if(!variant) return null;
+
+      
+      const price = variant.price || 0;
+      const mrp = variant.mrp || price;
+
+      const image = product.images?.length
+        ? product.images[0]
+        : "no-image.png";
+
+      subtotal += price * item.quantity;
+      totalMrp += mrp * item.quantity;
+
+      return {
+        id: product._id,
+        variantId: variant._id,  
+        name: product.name,
+        price,
+        mrp,
+        image,
+        quantity: item.quantity,
+        variant: variant.name,
+        stock: variant.stock 
+      };
+    }).filter(Boolean); 
+
+    
+    res.render("user/home/cart", {
+      cart: {
+        items,
+        subtotal,
+        totalMrp,
+        couponDiscount,
+        shipping
+      }
+    });
+
+  } catch (error) {
+    console.log(error);
+    res.render("user/error/pageNotfound");
+  }
+};
+
+
+const updateCartQuantity = async (req,res) => {
+  try{
+
+    const userId = req.session.user?.id || req.user?._id;
+  
+    const { productId, variantId, change } = req.body;
+
+    const cart = await Cart.findOne({ user: userId });
+
+    if(!cart){
+      return res.json({ success:false });
+    }
+
+    
+    const item = cart.items.find(
+      i => i.product.toString() === productId &&
+           i.variant.toString() === variantId
+    );
+
+    if(!item){
+      return res.json({ success:false });
+    }
+
+    const product = await Product.findById(productId);
+
+    const variant = product.variants.find(
+      v => v._id.toString() === item.variant.toString()
+    );
+
+    if (!variant) return res.json({ success: false, message: "Variant not found" });
+
+    const stock = variant.stock;
+
+    let MAX_LIMIT = 3;
+    const newQty = item.quantity + change;
+
+    if(newQty > MAX_LIMIT){
+      return res.json({
+          success: false,
+          message: `You can only purchase ${MAX_LIMIT} units of this product`
+        });    
+    }
+
+    if(newQty < 1){
+      item.quantity = 1;
+    }
+
+    else if(newQty > stock){
+      return res.json({
+        success:false,
+        message:`Only ${stock} items available`
+      });
+    }
+
+    else{
+      item.quantity = newQty;
+    }
+
+    await cart.save();
+
+    res.json({
+      success:true,
+      quantity:item.quantity
+    });
 
   }catch(error){
-
-    console.error("Delete address error:", error);
-    req.flash("error", "Failed to delete address");
-    res.redirect("/address");
-
+    console.log(error);
+    res.json({ success:false });
   }
 }
 
+const removeCart = async (req, res) => {
+    try {
+        
+        const { productId } = req.params;
+        const { variantId } = req.query;
 
+        console.log("=== removeCart hit ===");
+        console.log("full session:", JSON.stringify(req.session));
+        console.log("params:", req.params);
+        console.log("query:", req.query);
+        
+        const userId = req.session.user?.id || req.user?._id;
+        console.log("userId:", userId);
+        console.log("productId:", req.params.productId);
+        console.log("variantId:", req.query.variantId);
+
+        await Cart.findOneAndUpdate(
+            { user: userId },
+            {
+                $pull: {
+                    items: {
+                        product: new mongoose.Types.ObjectId(productId),
+                        variant: new mongoose.Types.ObjectId(variantId)
+                    }
+                }
+            }
+        );
+
+        return res.json({ success: true });
+
+    } catch (error) {
+        console.error("removeCart error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error" });
+    }
+};
+
+const getWishlistPage = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+
+    const wishlist = await Wishlist.findOne({ user: userId })
+      .populate({
+        path: "products",
+        populate: { path: "category" }
+      });
+
+    if (!wishlist || wishlist.products.length === 0) {
+      return res.render("user/home/wishlist", { products: [] });
+    }
+
+    // Filter valid products (like cart logic)
+    const validProducts = wishlist.products.filter(product => {
+      return (
+        product &&
+        product.isActive &&
+        !product.isDeleted &&
+        !product.isBlocked
+      );
+    });
+
+    res.render("user/home/wishlist", {
+      products: validProducts
+    });
+
+  } catch (error) {
+    console.log(error);
+    res.render("user/error/pageNotfound");
+  }
+};
+
+const toggleWishlist = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const productId = req.params.productId;
+
+    let wishlist = await Wishlist.findOne({ user: userId });
+
+    if (!wishlist) {
+      wishlist = new Wishlist({
+        user: userId,
+        products: [productId]
+      });
+      await wishlist.save();
+      return res.json({ success: true, added: true });
+    }
+
+    const index = wishlist.products.indexOf(productId);
+
+    if (index > -1) {
+      wishlist.products.splice(index, 1);
+      await wishlist.save();
+      return res.json({ success: true, removed: true });
+    } else {
+      wishlist.products.push(productId);
+      await wishlist.save();
+      return res.json({ success: true, added: true });
+    }
+
+  } catch (error) {
+    console.log(error);
+    res.json({ success: false, message: "Error updating wishlist" });
+  }
+};
+
+const clearWishlist = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+
+    await Wishlist.findOneAndUpdate(
+      { user: userId },
+      { $set: { products: [] } }
+    );
+
+    res.json({ success: true });
+
+  } catch (error) {
+    console.log(error);
+    res.json({ success: false });
+  }
+};
+
+const addAllToCart = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+
+    const wishlist = await Wishlist.findOne({ user: userId })
+      .populate("products");
+
+    if (!wishlist || wishlist.products.length === 0) {
+      return res.json({ success: false, message: "Wishlist is empty" });
+    }
+
+    let cart = await Cart.findOne({ user: userId });
+
+    if (!cart) {
+      cart = new Cart({ user: userId, items: [] });
+    }
+
+    let count = 0;
+
+    for (const product of wishlist.products) {
+      if (!product.variants || product.variants.length === 0) continue;
+
+      const variant = product.variants[0];
+
+      cart.items.push({
+        product: product._id,
+        variant: variant._id,
+        quantity: 1
+      });
+
+      count++;
+    }
+
+    await cart.save();
+
+    res.json({ success: true, count });
+
+  } catch (error) {
+    console.log(error);
+    res.json({ success: false });
+  }
+};
+
+
+const loadcheckout = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+ 
+    if (!userId) {
+      return res.redirect("/login");
+    }
+ 
+    const addresses = await Address
+      .find({ user: userId })
+      .sort({ isDefault: -1, createdAt: -1 });
+ 
+    const cart = await Cart.findOne({ user: userId })
+      .populate("items.product");
+ 
+    let cartTotalMrp = 0;
+    let formattedItems = [];
+    let couponDiscount = 0;
+    let appliedCouponCode = null;
+    let shippingCost = 0;
+    
+    // Get any applied coupon from session
+    if (req.session.appliedCoupon) {
+      appliedCouponCode = req.session.appliedCoupon.code;
+      couponDiscount = req.session.appliedCoupon.discount || 0;
+    }
+ 
+    if (cart && cart.items.length > 0) {
+      formattedItems = cart.items
+        .map(item => {
+          const product = item.product;
+          if (!product) return null;
+
+          const variant = product.variants.find(
+            v => v._id.toString() === item.variant.toString()
+          );
+
+          if (!variant) return null;
+
+          const price = variant.price || 0;
+          const quantity = item.quantity;
+          const total = price * quantity;
+          cartTotalMrp += total;
+          
+          // Get stock from variant
+          const stock = variant.stock || 0;
+          
+          // Get variant name/size/color
+          let variantName = "";
+          if (variant.size) variantName += variant.size;
+          if (variant.color) variantName += variantName ? `, ${variant.color}` : variant.color;
+          if (!variantName) variantName = "Default";
+ 
+          return {
+            id: product._id,
+            productId: product._id,
+            variantId: variant._id,
+            name: product.name,
+            image: product.images?.length ? product.images[0] : "no-image.png",
+            variant: variantName,
+            quantity,
+            price,
+            total,
+            stock: stock,
+            unitPrice: price
+          };
+        }).filter(Boolean);
+    }
+    
+    // Calculate subtotal after discount
+    let cartSubtotalAfterDiscount = cartTotalMrp - couponDiscount;
+    if (cartSubtotalAfterDiscount < 0) cartSubtotalAfterDiscount = 0;
+    
+    // Calculate shipping (free over $50 or based on your logic)
+    if (cartSubtotalAfterDiscount > 0 && cartSubtotalAfterDiscount < 50) {
+      shippingCost = 10;
+    } else {
+      shippingCost = 0;
+    }
+    
+    // Calculate final payable amount (including GST 18%)
+    const gstAmount = cartSubtotalAfterDiscount * 0.18;
+    const finalPayable = cartSubtotalAfterDiscount + gstAmount + shippingCost;
+ 
+    res.render("user/home/checkoutPage", {
+      addresses,
+      items: formattedItems,
+      cartTotalMrp: cartTotalMrp,
+      couponDiscount: couponDiscount,
+      cartSubtotalAfterDiscount: cartSubtotalAfterDiscount,
+      shippingCost: shippingCost,
+      finalPayable: finalPayable,
+      appliedCouponCode: appliedCouponCode,
+      cartTotal: cartTotalMrp // For backward compatibility
+    });
+ 
+  } catch (error) {
+    console.error("loadcheckout error:", error);
+    res.render("user/error/pageNotfound");
+  }
+};
+
+
+const placeOrder = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    console.log("=== placeOrder hit ===");
+    console.log("userId:", userId);
+    console.log("body:", req.body);
+
+    const { selectedAddress, paymentMethod, appliedCoupon } = req.body;
+    let couponDiscount = 0;
+    let appliedCouponCode = null;
+
+    if (!selectedAddress) {
+      console.log("No address");
+      req.flash("error", "Please select a shipping address");
+      return res.redirect("/checkout");
+    }
+    if (!paymentMethod) {
+      console.log("No payment method");
+      req.flash("error", "Please select a payment method");
+      return res.redirect("/checkout");
+    }
+
+    const address = await Address.findOne({ _id: selectedAddress, user: userId });
+    console.log("address found:", address);
+    if (!address) {
+      req.flash("error", "Invalid address selected");
+      return res.redirect("/checkout");
+    }
+
+    const cart = await Cart.findOne({ user: userId }).populate("items.product");
+    console.log("cart found:", cart);
+    console.log("cart items:", cart?.items?.length);
+    if (!cart || cart.items.length === 0) {
+      req.flash("error", "Your cart is empty");
+      return res.redirect("/cart");
+    }
+
+    // Check if coupon is applied from checkout page
+    if (appliedCoupon) {
+      const coupon = await Coupon.findOne({ 
+        code: appliedCoupon, 
+        isActive: true,
+        expiresAt: { $gt: new Date() }
+      });
+      if (coupon) {
+        // Check if user already used this coupon
+        const alreadyUsed = await Order.findOne({ 
+          user: userId, 
+          appliedCoupon: coupon.code 
+        });
+        if (!alreadyUsed) {
+          appliedCouponCode = coupon.code;
+          couponDiscount = coupon.discountType === 'percentage' 
+          ? (subtotal * coupon.discountValue / 100)
+          : coupon.discountValue;
+          // Limit discount to cart total
+          couponDiscount = Math.min(couponDiscount, cartTotalMrp);
+        }
+      }
+    }
+
+    // Calculate totals properly
+    let subtotal = 0;
+    const orderItems = [];
+    
+    for (const item of cart.items) {
+      const product = item.product;
+      // Get the specific variant from the cart item
+      const variant = product.variants.find(
+        v => v._id.toString() === item.variant.toString()
+      );
+
+      if (!variant) {
+        req.flash("error", "Product variant not found");
+        return res.redirect("/cart");
+      }
+      
+      console.log("processing item:", product?.name, "variant:", variant?.name, "stock:", variant?.stock, "qty:", item.quantity);
+
+      if (!product || product.isDeleted || !product.isActive) {
+        console.log("Product unavailable:", product?.name);
+        req.flash("error", `"${product?.name || "A product"}" is no longer available`);
+        return res.redirect("/cart");
+      }
+
+      const stock = variant?.stock ?? 0;
+      if (item.quantity > stock) {
+        console.log("Stock insufficient:", product.name, stock);
+        req.flash("error", `Only ${stock} unit(s) of "${product.name}" available`);
+        return res.redirect("/cart");
+      }
+
+      const price = variant?.price || 0;
+      const itemTotal = price * item.quantity;
+      subtotal += itemTotal;
+      
+      orderItems.push({ 
+        product: product._id, 
+        quantity: item.quantity, 
+        price,
+        variantName: variant?.name || 'Default',
+        variantId: variant._id
+      });
+    }
+
+    // Apply coupon discount to subtotal
+    const subtotalAfterDiscount = subtotal - couponDiscount;
+    const gstAmount = subtotalAfterDiscount * 0.18;
+    const shippingCost = subtotalAfterDiscount > 500 ? 0 : 40;
+    const totalAmount = subtotalAfterDiscount + gstAmount + shippingCost;
+
+    console.log("subtotal:", subtotal);
+    console.log("couponDiscount:", couponDiscount);
+    console.log("subtotalAfterDiscount:", subtotalAfterDiscount);
+    console.log("gstAmount:", gstAmount);
+    console.log("shippingCost:", shippingCost);
+    console.log("totalAmount:", totalAmount);
+    console.log("orderItems:", orderItems.length);
+
+    if (paymentMethod === "cod" && totalAmount > 1000000) {
+      console.log("COD limit exceeded");
+      req.flash("error", "COD not available above ₹10,000");
+      return res.redirect("/checkout");
+    }
+
+    console.log("Creating order...");
+    
+    // Generate order ID manually (in case pre-save doesn't work)
+    const orderCount = await Order.countDocuments();
+    const orderId = `ZF-${String(orderCount + 1).padStart(6, '0')}`;
+    
+    const newOrder = new Order({
+      user: userId,
+      orderId: orderId,
+      items: orderItems.map(item => ({
+        product: item.product,
+        quantity: item.quantity,
+        price: item.price,
+        status: 'Active'
+      })),
+      address: selectedAddress,
+      paymentMethod,
+      totalAmount: totalAmount,
+      status: paymentMethod === 'cod' ? 'Pending' : 'Pending',
+      appliedCoupon: appliedCouponCode,
+      couponDiscount: couponDiscount,
+      subtotal: subtotal,
+      gstAmount: gstAmount,
+      shippingCost: shippingCost
+    });
+
+    await newOrder.save();
+    console.log("Order saved:", newOrder._id, "Order ID:", newOrder.orderId);
+
+    // Update stock for each item with specific variant
+    for (let i = 0; i < cart.items.length; i++) {
+      const item = cart.items[i];
+
+      await Product.updateOne(
+        { _id: item.product._id, "variants._id": item.variant },
+        { $inc: { "variants.$.stock": -item.quantity } }
+      );
+      
+      for (let i = 0; i < cart.items.length; i++) {
+        const item = cart.items[i];
+
+        await Product.updateOne(
+          { _id: item.product._id, "variants._id": item.variant },
+          { $inc: { "variants.$.stock": -item.quantity } }
+        );
+      }
+    }
+    console.log("Stock decremented");
+
+    await Cart.findOneAndDelete({ user: userId });
+    console.log("Cart cleared");
+    
+
+    return res.redirect(`/order-success/${newOrder._id}`);
+
+  } catch (error) {
+    console.error("placeOrder CATCH error:", error);
+    req.flash("error", "Something went wrong.");
+    return res.redirect("/checkout");
+  }
+};
+ 
+const orderSuccess = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { id } = req.params;
+ 
+    const order = await Order.findOne({ _id: id, user: userId })
+      .populate("address")
+      .populate("items.product");
+ 
+    if (!order) return res.redirect("/orders");
+ 
+    res.render("user/home/order-success", { order });
+ 
+  } catch (error) {
+    console.error("orderSuccess error:", error);
+    res.render("user/error/pageNotfound");
+  }
+};
+ 
+ 
+const orderFailed = async (req, res) => {
+  try {
+    const message = req.flash("error")?.[0] || "Something went wrong with your order.";
+    res.render("user/home/order-failed", { message });
+  } catch (error) {
+    console.error("orderFailed error:", error);
+    res.render("user/error/pageNotfound");
+  }
+};
+ 
+ 
+const getOrders = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const search = req.query.search?.trim() || "";
+    const page   = parseInt(req.query.page) || 1;
+    const limit  = 6;
+ 
+    const matchQuery = { user: new mongoose.Types.ObjectId(userId) };
+ 
+    if (search) {
+      matchQuery.orderId = { $regex: search, $options: "i" };
+    }
+ 
+    const total  = await Order.countDocuments(matchQuery);
+    const orders = await Order.find(matchQuery)
+      .populate("items.product")
+      .populate("address")
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit);
+ 
+    res.render("user/home/orders", {
+      orders,
+      search,
+      currentPage : page,
+      totalPages  : Math.ceil(total / limit)
+    });
+ 
+  } catch (error) {
+    console.error("getOrders error:", error);
+    res.render("user/error/pageNotfound");
+  }
+};
+ 
+ 
+const getOrderDetail = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { id } = req.params;
+ 
+    const order = await Order.findOne({ _id: id, user: userId })
+      .populate("items.product")
+      .populate("address");
+ 
+    if (!order) return res.redirect("/orders");
+ 
+    res.render("user/home/order-detail", { order });
+ 
+  } catch (error) {
+    console.error("getOrderDetail error:", error);
+    res.render("user/error/pageNotfound");
+  }
+};
+ 
+ 
+const cancelOrder = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    const order = await Order.findOne({ _id: id, user: userId });
+    if (!order) return res.redirect("/orders");
+
+    if (!["Pending", "Processing"].includes(order.status)) {
+      return res.redirect(`/orders/${id}`);
+    }
+
+    for (const item of order.items) {
+      if (item.status !== "Cancelled") {
+        await Product.findByIdAndUpdate(item.product, {
+          $inc: { "variants.0.stock": item.quantity }
+        });
+        item.status = "Cancelled";
+        item.cancellationReason = reason || "";
+      }
+    }
+
+    order.status = "Cancelled";
+    order.cancellationReason = reason || "";
+    await order.save();
+
+    
+    return res.redirect(`/orders/${id}`);
+
+  } catch (error) {
+    console.error("cancelOrder error:", error);
+    res.redirect("/orders");
+  }
+};
+ 
+const cancelItem = async (req, res) => {
+  try {
+    const userId                = req.session.user?.id || req.user?._id;
+    const { id }                = req.params;
+    const { productId, reason } = req.body;   
+ 
+    const order = await Order.findOne({ _id: id, user: userId });
+    if (!order) return res.status(404).json({ success: false, message: "Order not found" });
+ 
+    if (!["Pending", "Processing"].includes(order.status)) {
+      return res.status(400).json({ success: false, message: "Items cannot be cancelled at this stage" });
+    }
+ 
+    const item = order.items.find(i => i.product.toString() === productId);
+    if (!item) return res.status(404).json({ success: false, message: "Item not found" });
+ 
+    if (item.status === "Cancelled") {
+      return res.status(400).json({ success: false, message: "Item already cancelled" });
+    }
+
+    await Product.findByIdAndUpdate(productId, {
+      $inc: { "variants.0.stock": item.quantity }
+    });
+ 
+    item.status             = "Cancelled";
+    item.cancellationReason = reason || "";
+ 
+    const allCancelled = order.items.every(i => i.status === "Cancelled");
+    if (allCancelled) {
+      order.status             = "Cancelled";
+      order.cancellationReason = "All items cancelled";
+    }
+ 
+    await order.save();
+    return res.json({ success: true, message: "Item cancelled successfully" });
+ 
+  } catch (error) {
+    console.error("cancelItem error:", error);
+    return res.status(500).json({ success: false, message: "Something went wrong" });
+  }
+};
+ 
+ 
+const returnOrder = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    if (!reason || !reason.trim()) {
+      return res.redirect(`/orders/${id}`);
+    }
+
+    const order = await Order.findOne({ _id: id, user: userId });
+    if (!order) return res.redirect("/orders");
+
+    if (order.status !== "Delivered") {
+      return res.redirect(`/orders/${id}`);
+    }
+
+    order.status = "Return Requested";
+    order.returnReason = reason.trim();
+
+    await order.save();
+    
+    return res.redirect(`/orders/${id}`);
+
+  } catch (error) {
+    console.error("returnOrder error:", error);
+    res.redirect("/orders");
+  }
+};
+ 
+const downloadInvoice = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { id } = req.params;
+ 
+    const order = await Order.findOne({ _id: id, user: userId })
+      .populate("items.product")
+      .populate("address")
+      .populate("user");
+ 
+    if (!order) return res.redirect("/orders");
+ 
+    const PDFDocument = (await import("pdfkit")).default;
+    const doc = new PDFDocument({ margin: 50, size: "A4" });
+ 
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="ZFocus-Invoice-${order._id}.pdf"`);
+    doc.pipe(res);
+ 
+    // Header
+    doc.fontSize(22).font("Helvetica-Bold").fillColor("#000").text("Z-FOCUS", 50, 50);
+    doc.fontSize(10).font("Helvetica").fillColor("#555").text("Premium Camera Equipment", 50, 76);
+    doc.moveTo(50, 95).lineTo(545, 95).strokeColor("#ccc").stroke();
+ 
+    // Invoice meta
+    doc.fontSize(18).font("Helvetica-Bold").fillColor("#000").text("INVOICE", 50, 110);
+    doc.fontSize(10).font("Helvetica").fillColor("#444")
+      .text(`Order ID : ${order.orderId}`, 50, 138)
+      .text(`Date     : ${new Date(order.createdAt).toLocaleDateString("en-IN", { day:"numeric", month:"long", year:"numeric" })}`, 50, 153)
+      .text(`Status   : ${order.status}`, 50, 168)
+      .text(`Payment  : ${order.paymentMethod.toUpperCase()}`, 50, 183);
+ 
+    // Ship To
+    doc.fontSize(11).font("Helvetica-Bold").fillColor("#b8960c").text("Ship To", 350, 138);
+    if (order.address) {
+      doc.fontSize(10).font("Helvetica").fillColor("#333")
+        .text(order.address.fullName, 350, 155)
+        .text(order.address.street, 350, 170)
+        .text(`${order.address.city}, ${order.address.state} – ${order.address.pincode}`, 350, 185)
+        .text(order.address.phone, 350, 200);
+    }
+ 
+    // Table header
+    const tableTop = 230;
+    doc.moveTo(50, tableTop - 5).lineTo(545, tableTop - 5).strokeColor("#aaa").stroke();
+    doc.fontSize(10).font("Helvetica-Bold").fillColor("#b8960c")
+      .text("Product", 50, tableTop)
+      .text("Qty", 360, tableTop, { width: 60, align: "center" })
+      .text("Price", 420, tableTop, { width: 70, align: "right" })
+      .text("Total", 490, tableTop, { width: 55, align: "right" });
+    doc.moveTo(50, tableTop + 18).lineTo(545, tableTop + 18).strokeColor("#aaa").stroke();
+ 
+    // Table rows
+    let y = tableTop + 28;
+    for (const item of order.items) {
+      const name  = item.product?.name || "Product";
+      const price = item.price;
+      const total = price * item.quantity;
+ 
+      doc.fontSize(10).font("Helvetica").fillColor("#222")
+        .text(name, 50, y, { width: 300 })
+        .text(String(item.quantity), 360, y, { width: 60, align: "center" })
+        .text(`Rs.${price.toLocaleString("en-IN")}`, 420, y, { width: 70, align: "right" })
+        .text(`Rs.${total.toLocaleString("en-IN")}`, 490, y, { width: 55, align: "right" });
+ 
+      y += 22;
+    }
+ 
+    doc.moveTo(50, y + 5).lineTo(545, y + 5).strokeColor("#aaa").stroke();
+ 
+    // Total
+    y += 18;
+    doc.fontSize(11).font("Helvetica-Bold").fillColor("#b8960c")
+      .text("Total Amount", 360, y)
+      .text(`Rs.${order.totalAmount.toLocaleString("en-IN")}`, 490, y, { width: 55, align: "right" });
+ 
+    // Footer
+    doc.fontSize(9).font("Helvetica").fillColor("#888")
+      .text("Thank you for shopping with Z-FOCUS.", 50, 750, { align: "center" })
+      .text("support@zfocus.com  |  www.zfocus.com", 50, 763, { align: "center" });
+ 
+    doc.end();
+ 
+  } catch (error) {
+    console.error("downloadInvoice error:", error);
+    res.redirect("/orders");
+  }
+};
+
+export {
+  getHomePage,
+  getProfilePage,
+  getEditProfile,
+  editProfile,
+  loadVerify,
+  verifyProfileOtp,
+  verifyProfileEmail,
+  resentOtp,
+  loadchangePassword,
+  changePassword,
+  loadAddress,
+  loadAddaddress,
+  validatePincode,
+  addAddress,
+  loadEditAddress,
+  editAddress,
+  deleteAddress,
+  loadShopPage,
+  filterShopProducts,
+  loadProductDetails,
+  addToCart,
+  getCartPage,
+  updateCartQuantity,
+  removeCart,
+  getWishlistPage,
+  clearWishlist,
+  toggleWishlist,
+  addAllToCart,
+  loadcheckout,
+  placeOrder,
+  orderSuccess,
+  orderFailed,
+  getOrders,
+  getOrderDetail,
+  cancelOrder,
+  cancelItem,
+  returnOrder,
+  downloadInvoice
+};

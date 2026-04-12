@@ -77,8 +77,8 @@
         box-shadow: 0 0 15px rgba(255, 77, 77, 0.2);
     }
 
-    /* Profile Link Glow */
-    .profile-link i {
+    /* Profile, Wishlist, and Cart Glow */
+    .profile-link i, .wishlist-link i, .cart-link i {
         color: var(--vibrant-cyan);
         text-shadow: 0 0 8px rgba(0, 242, 255, 0.6);
     }
@@ -105,7 +105,13 @@
                 </li>
             </ul>
 
-            <div class="d-flex align-items-center gap-4">
+            <div class="d-flex align-items-center gap-3">
+                <a href="/wishlist" class="nav-link nav-link-custom wishlist-link d-flex align-items-center p-0">
+                    <i class="bi bi-heart fs-5"></i>
+                </a>
+                <a href="/cart" class="nav-link nav-link-custom cart-link d-flex align-items-center p-0">
+                    <i class="bi bi-cart3 fs-5"></i>
+                </a>
                 <a href="/profile" class="nav-link nav-link-custom profile-link d-flex align-items-center p-0">
                     <i class="bi bi-person-circle fs-5 me-2"></i>
                     <span>Profile</span>

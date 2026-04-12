@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout | Z-FOCUS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        /* ============================================================
+           Z-FOCUS PREMIUM STYLE GUIDE INTEGRATION (SAME AS CART)
+           ============================================================ */
+        :root {
+            --deep-black: #050505;
+            --charcoal: #0f1218;
+            --gold: #D4AF37;        /* Metallic Gold */
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --text-white: #ffffff;
+            --text-muted: #a0a0a0;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            background-color: var(--deep-black);
+            color: var(--text-white);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* DYNAMIC BACKGROUND (same as cart) */
+        #bg-moving-layer {
+            position: fixed;
+            top: -10%;
+            left: -10%;
+            width: 120%;
+            height: 120%;
+            background: 
+                linear-gradient(rgba(5, 5, 5, 0.8), rgba(5, 5, 5, 0.8)), 
+                url('/images/wallpaperflare.com_wallpaper.jpg');
+            background-size: cover;
+            background-position: center;
+            z-index: -1;
+            will-change: transform;
+            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .checkout-container {
+            margin-top: 100px;
+            padding-bottom: 100px;
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-white);
+        }
+
+        .text-gold {
+            color: var(--gold) !important;
+        }
+
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            transition: all 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+        }
+
+        .address-card, .payment-option {
+            border: 1px solid var(--glass-border);
+            transition: all 0.25s ease;
+            cursor: pointer;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+        }
+
+        .address-card:hover, .payment-option:hover {
+            transform: translateY(-3px);
+            border-color: var(--gold);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 15px var(--gold-glow);
+        }
+
+        .address-card.selected, .payment-option.selected {
+            border-color: var(--gold);
+            box-shadow: 0 0 15px var(--gold-glow);
+            background: rgba(212, 175, 55, 0.05);
+        }
+
+        .payment-radio {
+            display: none;
+        }
+
+        .coupon-input {
+            background: rgba(255,255,255,0.05) !important;
+            border: 1px solid var(--glass-border) !important;
+            color: white !important;
+            border-radius: 10px;
+        }
+
+        .coupon-input:focus {
+            box-shadow: 0 0 0 0.25rem var(--gold-glow);
+            border-color: var(--gold);
+        }
+
+        .btn-gold {
+            background: var(--gold);
+            color: #000 !important;
+            font-weight: 700;
+            border: none;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px var(--gold-glow);
+        }
+
+        .btn-gold:hover {
+            background: #fff;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px var(--gold-glow);
+            color: #000;
+        }
+
+        .btn-outline-light {
+            border-color: var(--glass-border);
+            color: var(--text-muted);
+        }
+
+        .btn-outline-light:hover {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: #000;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.8rem;
+            color: var(--text-white);
+        }
+
+        /* PRODUCT ITEMS STYLING - EXACT SAME DETAILS AS CART */
+        .product-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            background: transparent;
+        }
+
+        .product-item:last-child {
+            border-bottom: none;
+        }
+
+        .product-image {
+            width: 70px;
+            height: 70px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .product-info {
+            flex: 1;
+        }
+
+        .product-name {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.2rem;
+            color: var(--text-white);
+        }
+
+        .product-variant {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .product-quantity {
+            font-size: 0.8rem;
+            color: var(--gold);
+            font-weight: 500;
+        }
+
+        .product-price {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--gold);
+        }
+
+        .stock-badge {
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 20px;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--deep-black); }
+        ::-webkit-scrollbar-thumb {
+            background: var(--gold);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="bg-moving-layer"></div>
+
+<%- include('../../partials/userHeader') %>
+
+<main class="container checkout-container">
+<form action="/place-order" method="POST" id="checkoutForm">
+
+<h1 class="display-5 fw-bold mb-5 text-gold">Checkout</h1>
+
+<div class="row g-5">
+
+    <!-- LEFT COLUMN: Address + Order Items (with full cart details) + Payment -->
+    <div class="col-lg-8">
+
+        <!-- SHIPPING ADDRESS SECTION (unchanged functionality) -->
+        <section class="mb-5">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="section-title m-0">Shipping <span class="text-gold">Address</span></h3>
+                <a href="/address?from=checkout" class="btn btn-outline-light btn-sm rounded-pill px-3">
+                    <i class="bi bi-geo-alt"></i> Manage Address
+                </a>
+            </div>
+
+            <div class="row g-3">
+                <% if (addresses && addresses.length > 0) { %>
+                    <% addresses.forEach((addr) => { %>
+                    <div class="col-md-6">
+                        <label class="w-100 h-100">
+                            <input 
+                                type="radio" 
+                                name="selectedAddress" 
+                                value="<%= addr._id %>" 
+                                class="payment-radio"
+                                <%= addr.isDefault ? 'checked' : '' %>
+                                required
+                            >
+                            <div class="glass-card p-4 address-card h-100 d-flex flex-column justify-content-between">
+                                <div>
+                                    <h6 class="fw-bold mb-1"><%= addr.fullName %></h6>
+                                    <p class="text-secondary small mb-1"><%= addr.street %>, <%= addr.city %></p>
+                                    <p class="text-secondary small mb-2"><%= addr.state %> - <%= addr.pincode %></p>
+                                    <p class="small text-gold mb-2"><i class="bi bi-telephone me-2"></i><%= addr.phone %></p>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                    <% }) %>
+                <% } else { %>
+                    <div class="col-12 text-center py-5 glass-card">
+                        <p>No addresses found</p>
+                        <a href="/address?from=checkout" class="btn btn-gold mt-3">Add Address</a>
+                    </div>
+                <% } %>
+            </div>
+        </section>
+
+        <!-- ORDER ITEMS SECTION: EXACT SAME PRODUCT DETAILS AS CART (including image, variant, stock status, quantity, price) -->
+        <section class="mb-5">
+            <h3 class="section-title">Order <span class="text-gold">Items</span></h3>
+            <div class="glass-card p-4">
+                <div class="product-details">
+                    <% if (items && items.length > 0) { %>
+                        <% items.forEach((item) => { %>
+                            <div class="product-item">
+                                <!-- Product Image (same as cart) -->
+                                <img src="/uploads/<%= item.image %>" 
+                                    alt="<%= item.name %>" 
+                                    class="product-image">
+                                
+                                <div class="product-info">
+                                    <!-- Product Name (same) -->
+                                    <div class="product-name"><%= item.name %></div>
+                                    <!-- Variant info (same as cart's variant display) -->
+                                    <% if (item.variant) { %>
+                                        <div class="product-variant"><%= item.variant %></div>
+                                    <% } %>
+                                    <!-- Stock status indicator (mirroring cart logic) -->
+                                    <div class="mt-1">
+                                        <% if (item.stock <= 0) { %>
+                                            <span class="badge bg-danger stock-badge">Out of Stock</span>
+                                        <% } else if (item.stock < 5) { %>
+                                            <span class="text-warning stock-badge" style="font-size: 0.7rem;">
+                                                Only <%= item.stock %> left!
+                                            </span>
+                                        <% } else { %>
+                                            <span class="text-success stock-badge" style="font-size: 0.7rem;">
+                                                In Stock (<%= item.stock %>)
+                                            </span>
+                                        <% } %>
+                                    </div>
+                                    <!-- Quantity display (same as cart) -->
+                                    <div class="product-quantity mt-2">Quantity: <strong><%= item.quantity %></strong></div>
+                                </div>
+                                <!-- Price per item total (same formatting as cart) -->
+                                <div class="product-price">
+                                    ₹<%= (item.price * item.quantity).toLocaleString() %>
+                                </div>
+                            </div>
+                        <% }) %>
+                    <% } else { %>
+                        <div class="text-center py-3">
+                            <p class="text-secondary">No items in cart</p>
+                            <a href="/shop" class="btn btn-gold mt-2">Continue Shopping</a>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAYMENT METHOD SECTION (exactly same as original checkout, untouched) -->
+        <section>
+            <h3 class="section-title">Payment <span class="text-gold">Method</span></h3>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="w-100">
+                        <input type="radio" name="paymentMethod" value="card" disabled>
+                        <div class="glass-card p-4 text-center payment-option h-100">
+                            <i class="bi bi-credit-card fs-2 mb-2 d-block"></i>
+                            <span class="fw-bold d-block">Card</span>
+                            <small class="text-secondary">Visa / Master</small>
+                        </div>
+                    </label>
+                </div>
+                <div class="col-md-4">
+                    <label class="w-100">
+                        <input type="radio" name="paymentMethod" value="cod" class="payment-radio" checked="checked" required>
+                        <div class="glass-card p-4 text-center payment-option h-100">
+                            <i class="bi bi-cash-stack fs-2 mb-2 d-block"></i>
+                            <span class="fw-bold d-block">COD</span>
+                            <small class="text-secondary">Cash on Delivery</small>
+                        </div>
+                    </label>
+                </div>
+                <div class="col-md-4">
+                    <label class="w-100">
+                        <input type="radio" name="paymentMethod" value="razorpay" disabled>
+                        <div class="glass-card p-4 text-center payment-option h-100">
+                            <i class="bi bi-lightning-charge fs-2 mb-2 d-block"></i>
+                            <span class="fw-bold d-block">Razorpay</span>
+                            <small class="text-secondary">Online / UPI</small>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- RIGHT COLUMN: ORDER SUMMARY (completely preserving original functionality and style, but integrating cart totals exactly) -->
+    <div class="col-lg-4">
+        <div class="glass-card p-4 sticky-top" style="top: 100px; z-index: 1;">
+            <h4 class="fw-bold mb-4">Order <span class="text-gold">Summary</span></h4>
+
+            <!-- Coupon section (same as cart's coupon look & feel) -->
+            <div class="mb-4">
+                <label class="small text-secondary mb-2">Have a coupon?</label>
+                <div class="input-group">
+                    <input type="text" id="couponCodeInput" class="form-control coupon-input" placeholder="Coupon Code">
+                    <button class="btn btn-gold px-3" type="button" id="applyCouponBtn">Apply</button>
+                </div>
+                <p class="small mt-2 text-secondary">
+                    Try <span class="text-gold fw-bold">Z-FOCUS10</span> for extra savings
+                </p>
+            </div>
+
+            <hr class="border-secondary opacity-25">
+
+            <!-- Dynamic pricing based on cart data passed from backend (mirroring cart summary) -->
+            <div class="summary-row mt-4">
+                <span class="text-secondary">Total MRP</span>
+                <span>₹<%= cartTotalMrp ? cartTotalMrp.toLocaleString() : '0' %></span>
+            </div>
+
+            <div class="summary-row">
+                <span class="text-secondary">Coupon Discount</span>
+                <span class="text-success" id="discountDisplay">-₹<%= (couponDiscount || 0).toLocaleString() %></span>
+            </div>
+
+            <div class="summary-row">
+                <span class="text-secondary">GST (18%)</span>
+                <span id="gstDisplay">₹<%= ((cartSubtotalAfterDiscount || (cartTotalMrp || 0)) * 0.18).toLocaleString() %></span>
+            </div>
+
+            <div class="summary-row">
+                <span class="text-secondary">Shipping</span>
+                <span class="<%= shippingCost ? '' : 'text-success' %>" id="shippingDisplay">
+                    <%= shippingCost ? "₹" + shippingCost.toLocaleString() : "FREE" %>
+                </span>
+            </div>
+
+            <hr class="border-secondary opacity-25 my-4">
+
+            <div class="summary-row mb-4">
+                <h5 class="fw-bold">Payable Amount</h5>
+                <h5 class="fw-bold text-gold" id="payableAmount">₹<%= finalPayable.toLocaleString() %></h5>
+            </div>
+
+            <button type="submit" class="btn btn-gold w-100 py-3 rounded-pill mb-3 fw-bold fs-5">
+                Confirm Order <i class="bi bi-arrow-right ms-2"></i>
+            </button>
+
+            <div class="text-center opacity-50 small">
+                <i class="bi bi-shield-lock me-1"></i> SSL SECURE CHECKOUT
+            </div>
+        </div>
+    </div>
+</div>
+</form>
+</main>
+
+<%- include('../../partials/footer') %>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // ============================================
+    // PARALLAX BACKGROUND (same as cart page)
+    // ============================================
+    document.addEventListener('mousemove', (e) => {
+        const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
+        const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
+        const layer = document.getElementById('bg-moving-layer');
+        if (layer) {
+            layer.style.transform = `translate(${moveX}px, ${moveY}px) scale(1.1)`;
+        }
+    });
+
+    // ============================================
+    // ADDRESS & PAYMENT UI (original functionality untouched)
+    // ============================================
+    document.addEventListener("DOMContentLoaded", () => {
+        // Address selection highlight
+        const addressRadios = document.querySelectorAll('input[name="selectedAddress"]');
+        function updateSelectedAddress() {
+            document.querySelectorAll('.address-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            const checkedRadio = document.querySelector('input[name="selectedAddress"]:checked');
+            if (checkedRadio) {
+                const parentLabel = checkedRadio.closest('label');
+                if (parentLabel) {
+                    const addrCard = parentLabel.querySelector('.address-card');
+                    if (addrCard) addrCard.classList.add('selected');
+                }
+            }
+        }
+        updateSelectedAddress();
+        addressRadios.forEach(radio => radio.addEventListener('change', updateSelectedAddress));
+
+        // Payment method selection highlight
+        const paymentRadios = document.querySelectorAll('input[name="paymentMethod"]');
+        function updatePaymentSelection() {
+            document.querySelectorAll('.payment-option').forEach(opt => opt.classList.remove('selected'));
+            const checked = document.querySelector('input[name="paymentMethod"]:checked');
+            if (checked) {
+                const parentLabel = checked.closest('label');
+                if (parentLabel) {
+                    const paymentOpt = parentLabel.querySelector('.payment-option');
+                    if (paymentOpt) paymentOpt.classList.add('selected');
+                }
+            }
+        }
+        updatePaymentSelection();
+        paymentRadios.forEach(radio => radio.addEventListener('change', updatePaymentSelection));
+    });
+
+    // ============================================
+    // COUPON APPLICATION LOGIC (matching cart behavior, updates summary dynamically)
+    // ============================================
+    let currentCouponDiscount = <%= couponDiscount || 0 %>;
+    let currentCartTotalMrp = <%= cartTotalMrp || 0 %>;
+    let currentSubtotalAfterDiscount = <%= cartSubtotalAfterDiscount || cartTotalMrp || 0 %>;
+    let currentShipping = <%= shippingCost || 0 %>;
+    let activeCouponCode = '<%= appliedCouponCode || "" %>';
+
+    function updateOrderSummary() {
+        // Calculate GST (18% on subtotal after discount)
+        const gstAmount = currentSubtotalAfterDiscount * 0.18;
+        const totalPayable = currentSubtotalAfterDiscount + gstAmount + currentShipping;
+        
+        document.getElementById('discountDisplay').innerHTML = `-₹${currentCouponDiscount.toLocaleString()}`;
+        document.getElementById('gstDisplay').innerHTML = `₹${gstAmount.toLocaleString()}`;
+        document.getElementById('payableAmount').innerHTML = `₹${totalPayable.toLocaleString()}`;
+        
+        // Update shipping display text
+        const shippingSpan = document.getElementById('shippingDisplay');
+        if (shippingSpan) {
+            if (currentShipping > 0) {
+                shippingSpan.innerHTML = `$${currentShipping.toLocaleString()}`;
+                shippingSpan.classList.remove('text-success');
+            } else {
+                shippingSpan.innerHTML = `FREE`;
+                shippingSpan.classList.add('text-success');
+            }
+        }
+    }
+
+    document.getElementById('applyCouponBtn')?.addEventListener('click', async () => {
+        const couponInput = document.getElementById('couponCodeInput');
+        const code = couponInput.value.trim();
+        if (!code) {
+            Swal.fire({ icon: 'warning', title: 'Empty Code', text: 'Please enter a coupon code', background: '#0f1218', color: '#fff' });
+            return;
+        }
+        
+        try {
+            const response = await fetch('/apply-coupon', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ couponCode: code })
+            });
+            const data = await response.json();
+            if (data.success) {
+                // Update pricing based on server response
+                currentCouponDiscount = data.couponDiscount || 0;
+                currentSubtotalAfterDiscount = data.subtotalAfterDiscount || currentCartTotalMrp;
+                currentShipping = data.shippingCost || 0;
+                activeCouponCode = code;
+                updateOrderSummary();
+                Swal.fire({ icon: 'success', title: 'Coupon Applied', text: `Discount $${currentCouponDiscount} applied!`, background: '#0f1218', color: '#fff', timer: 1500, showConfirmButton: false });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Invalid Coupon', text: data.message || 'Coupon code not valid', background: '#0f1218', color: '#fff' });
+            }
+        } catch (err) {
+            console.error(err);
+            Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to apply coupon', background: '#0f1218', color: '#fff' });
+        }
+    });
+
+    // ============================================
+    // FORM VALIDATION (preserved original behavior)
+    // ============================================
+    document.getElementById("checkoutForm")?.addEventListener("submit", function (e) {
+        const address = document.querySelector('input[name="selectedAddress"]:checked');
+        const payment = document.querySelector('input[name="paymentMethod"]:checked');
+        if (!address) {
+            e.preventDefault();
+            Swal.fire({ icon: "error", title: "Missing Address", text: "Please select a shipping address", background: "#0f1218", color: "#fff" });
+            return;
+        }
+        if (!payment) {
+            e.preventDefault();
+            Swal.fire({ icon: "error", title: "Payment Method", text: "Please select a payment method", background: "#0f1218", color: "#fff" });
+            return;
+        }
+        
+        // Optional: If you want to include applied coupon in hidden field (optional for backend)
+        if (activeCouponCode) {
+            let hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'appliedCoupon';
+            hiddenInput.value = activeCouponCode;
+            this.appendChild(hiddenInput);
+        }
+    });
+
+    // Initial summary setup based on server-side data (ensures consistency)
+    if (typeof finalPayable === 'undefined') {
+        // client-side fallback if variables not injected (but they are from template)
+        updateOrderSummary();
+    } else {
+        updateOrderSummary();
+    }
+</script>
+
+<!-- Ensure backend passes the following variables exactly as cart data:
+     - items: array with product details (name, image, variant, stock, quantity, price)
+     - addresses: array of address objects
+     - cartTotalMrp: total MRP of items in cart
+     - couponDiscount: discount amount
+     - cartSubtotalAfterDiscount: subtotal after coupon
+     - shippingCost: shipping fee (0 for free)
+     - finalPayable: final amount including gst+shipping
+     This checkout page preserves the same product display, including variant, stock status, quantity, and pricing details.
+-->
+</body>
+</html>

@@ -1,31 +1,67 @@
 import { ensureAuth } from '../middlewares/auth.js';
-import { addAddress, changePassword, deleteAddress, editAddress, editProfile, getEditProfile, getProfilePage, loadAddaddress, loadAddress, loadchangePassword, loadEditAddress, loadVerify, validatePincode, verifyProfileEmail } from  '../controllers/user/userController.js'
+import * as userController from '../controllers/user/userController.js';
 import { upload } from "../config/multer.js";
-import router from './authRouter.js';
+import express from 'express';
 
-router.get('/profile',getProfilePage);
+const userRouter = express.Router();
 
-router.get('/edit',ensureAuth,getEditProfile);
-router.post('/edit', ensureAuth, upload.single('avatar'), editProfile);
-router.get('/verify-profile-otp',loadVerify);
-router.post("/verify-profile-otp", verifyProfileEmail);
+userRouter.get('/', userController.getHomePage);
 
-router.get('/change',ensureAuth,loadchangePassword);
-router.post('/change',ensureAuth,changePassword);
+userRouter.get('/profile', userController.getProfilePage);
 
-router.get('/address',ensureAuth,loadAddress)
+userRouter.get('/edit', ensureAuth, userController.getEditProfile);
+userRouter.post('/edit', ensureAuth, upload.single('avatar'), userController.editProfile);
+userRouter.get('/verify-profile-otp', userController.loadVerify);
+userRouter.post("/verify-profile-otp", userController.verifyProfileEmail);
+userRouter.post("/resend-profile-otp", userController.resentOtp);
 
-router.get('/add-address',ensureAuth,loadAddaddress);
-router.post('/add-address',ensureAuth,addAddress);
+userRouter.get('/change', ensureAuth, userController.loadchangePassword);
+userRouter.post('/change', ensureAuth, userController.changePassword);
 
-router.get('/edit-address/:id',ensureAuth,loadEditAddress);
-router.post('/edit-address/:id',ensureAuth,editAddress)
-router.post('/delete-address/:id', ensureAuth, deleteAddress);
+userRouter.get('/address', ensureAuth, userController.loadAddress)
+
+userRouter.get('/add-address', ensureAuth, userController.loadAddaddress);
+userRouter.post('/add-address', ensureAuth, userController.addAddress);
+
+userRouter.get('/edit-address/:id', ensureAuth, userController.loadEditAddress);
+userRouter.post('/edit-address/:id', ensureAuth, userController.editAddress)
+userRouter.post('/delete-address/:id', ensureAuth, userController.deleteAddress);
+
+userRouter.get('/validate-pincode/:pincode', ensureAuth, userController.validatePincode);
+
+// SHOP ROUTES
+userRouter.get('/shop/filter', ensureAuth, userController.filterShopProducts)
+userRouter.get('/shop', ensureAuth, userController.loadShopPage);
+
+// PRODUCT ROUTES
+userRouter.get('/product/:id', ensureAuth, userController.loadProductDetails);
+
+//WISHLIST
+userRouter.get("/wishlist", ensureAuth, userController.getWishlistPage);
+userRouter.post("/wishlist/toggle/:productId", ensureAuth, userController.toggleWishlist);
+userRouter.post("/wishlist/clear", ensureAuth, userController.clearWishlist);
+userRouter.post("/wishlist/add-all-to-cart", ensureAuth, userController.addAllToCart);
 
 
-router.get('/validate-pincode/:pincode', ensureAuth, validatePincode);
+// CART ROUTES
+userRouter.get('/cart', ensureAuth, userController.getCartPage);
+userRouter.post('/add-to-cart/:productId', ensureAuth, userController.addToCart);
+userRouter.post('/remove-from-cart/:productId', ensureAuth, userController.removeCart)
+userRouter.post('/update-cart-qty', ensureAuth, userController.updateCartQuantity);
 
+// CHECKOUT ROUTES
+userRouter.get('/checkout', ensureAuth, userController.loadcheckout);
+userRouter.post('/place-order', ensureAuth, userController.placeOrder);  
 
+// ORDER ROUTES
+userRouter.get('/order-success/:id', ensureAuth, userController.orderSuccess);
+userRouter.get('/order-failed', ensureAuth, userController.orderFailed);   
+userRouter.get('/orders', ensureAuth, userController.getOrders);
+userRouter.get('/orders/:id', ensureAuth, userController.getOrderDetail);
+ 
+userRouter.post('/orders/:id/cancel', ensureAuth, userController.cancelOrder);
+userRouter.post('/orders/:id/cancel-item', ensureAuth, userController.cancelItem);
+userRouter.post('/orders/:id/return', ensureAuth, userController.returnOrder);
+userRouter.get('/orders/:id/invoice', ensureAuth, userController.downloadInvoice);
 
-
-export default router
+export default userRouter;

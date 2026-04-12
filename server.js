@@ -5,19 +5,19 @@ import passport from './config/passport.js';
 import flash from 'connect-flash';
 import dotenv from 'dotenv';
 import path from 'path';
+import { ensureAuth, setLoginState } from './middlewares/auth.js';
 import { fileURLToPath } from 'url';
-import { ensureAuth, setLoginState , } from './middlewares/auth.js';
 
 import connectDB from './config/db.js';
 import authRouter from './routes/authRouter.js';
 import userRouter from './routes/userRouter.js';
 import adminRouter from './routes/admin/adminRouter.js';
 
-
-connectDB();
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+
+connectDB();
 
 const app = express();
 

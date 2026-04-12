@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
-import  User, { UserOtp } from '../../models/userschema.js';
+import User from '../../models/userschema.js';
+import UserOtp from '../../models/UserOtp.js';
 import { sendOtpEmail } from '../../utils/sendOtpEmail.js';
 import generateOtp from '../../utils/generateOtp.js';
 

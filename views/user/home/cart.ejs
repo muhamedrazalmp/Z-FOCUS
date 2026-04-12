@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart | Z-FOCUS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        /* ============================================================
+           Z-FOCUS PREMIUM STYLE GUIDE INTEGRATION
+           ============================================================ */
+        :root {
+            --deep-black: #050505;
+            --charcoal: #0f1218;
+            --gold: #D4AF37;        /* Metallic Gold */
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --text-white: #ffffff;
+            --text-muted: #a0a0a0;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            background-color: var(--deep-black);
+            color: var(--text-white);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* DYNAMIC BACKGROUND */
+        #bg-moving-layer {
+            position: fixed;
+            top: -10%;
+            left: -10%;
+            width: 120%;
+            height: 120%;
+            background: 
+                linear-gradient(rgba(5, 5, 5, 0.8), rgba(5, 5, 5, 0.8)), 
+                url('/images/wallpaperflare.com_wallpaper.jpg');
+            background-size: cover;
+            background-position: center;
+            z-index: -1;
+            will-change: transform;
+            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .cart-page-wrapper {
+            max-width: 1180px;
+        }
+
+        .cart-header-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--gold);
+            text-shadow: 0 0 15px var(--gold-glow);
+            letter-spacing: 1px;
+        }
+
+        /* PREMIUM GLASS CARDS FOR ITEMS */
+        .cart-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 16px;
+            transition: all 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+        }
+
+        .cart-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--gold);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 15px var(--gold-glow);
+        }
+
+        .cart-card img {
+            border-radius: 12px;
+            width: 100px;
+            height: 80px;
+            object-fit: cover;
+            border: 1px solid var(--glass-border);
+        }
+
+        .cart-card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-white);
+        }
+
+        .qty-pill {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(255,255,255,0.05);
+            border-radius: 999px;
+            border: 1px solid var(--glass-border);
+            padding: 4px 12px;
+        }
+
+        .qty-pill button {
+            border: none;
+            background: transparent;
+            color: var(--gold);
+            transition: transform 0.2s;
+        }
+
+        .qty-pill button:hover { transform: scale(1.2); }
+
+        .cart-card-price {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--gold);
+        }
+
+        /* UPDATED DELETE BUTTON STYLE */
+        .btn-delete-item {
+            color: var(--gold) !important;
+            transition: all 0.3s ease;
+            opacity: 0.8;
+        }
+
+        .btn-delete-item:hover {
+            color: #fff !important;
+            transform: scale(1.2);
+            filter: drop-shadow(0 0 5px var(--gold-glow));
+            opacity: 1;
+        }
+
+        /* SUMMARY CARD STYLE */
+        .summary-card {
+            background: var(--glass);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 25px;
+        }
+
+        .coupon-input {
+            background: rgba(0,0,0,0.3) !important;
+            border: 1px solid var(--glass-border) !important;
+            color: #fff !important;
+            border-radius: 10px;
+        }
+
+        .btn-apply {
+            background: transparent;
+            color: var(--gold);
+            border: 1px solid var(--gold);
+            border-radius: 10px;
+            transition: 0.3s;
+        }
+
+        .btn-apply:hover {
+            background: var(--gold);
+            color: #000;
+        }
+
+        .summary-total-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--gold);
+            text-shadow: 0 0 10px var(--gold-glow);
+        }
+
+        .btn-checkout {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            padding: 12px 0;
+            border-radius: 14px;
+            border: none;
+            background: var(--gold);
+            color: #000 !important;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px var(--gold-glow);
+            transition: all 0.3s;
+        }
+
+        .btn-checkout:hover {
+            background: #fff;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px var(--gold-glow);
+        }
+
+        .continue-link {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            transition: 0.3s;
+        }
+
+        .continue-link:hover { color: var(--gold); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--deep-black); }
+        ::-webkit-scrollbar-thumb {
+            background: var(--gold);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="bg-moving-layer"></div>
+
+    <%- include('../../partials/userHeader') %>
+
+    <div class="container cart-page-wrapper py-5" style="position: relative; z-index: 1;">
+        <nav class="mb-2">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/" class="text-muted text-decoration-none">Home</a></li>
+                <li class="breadcrumb-item active text-muted" aria-current="page">Shopping Cart</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex flex-column mb-4">
+            <h1 class="cart-header-title">Shopping Cart</h1>
+            <span class="text-muted"><%= cart.items.length %> items selected</span>
+        </div>
+
+        <div class="row gx-4 gy-4">
+            <div class="col-lg-8">
+                <% if (cart.items.length > 0) { %>
+                   <% cart.items.forEach(item => { %>
+                        <div class="cart-card">
+                            <img src="/uploads/<%= item.image %>" alt="<%= item.name %>">
+
+                            <div class="flex-grow-1">
+                                <div class="d-flex flex-column">
+                                    <span class="cart-card-title"><%= item.name %></span>
+                                    <span class="small text-muted"><%= item.variant %></span>
+                                    
+                                    <div class="mt-1">
+                                        <% if (item.stock <= 0) { %>
+                                            <span class="badge bg-danger">Out of Stock</span>
+                                        <% } else if (item.stock < 5) { %>
+                                            <span class="text-warning" style="font-size: 0.8rem;">
+                                                Only <%= item.stock %> left!
+                                            </span>
+                                        <% } else { %>
+                                            <span class="text-success" style="font-size: 0.8rem;">
+                                                In Stock (<%= item.stock %>)
+                                            </span>
+                                        <% } %>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex align-items-center mt-3">
+                                    <span class="small text-muted me-2">Quantity</span>
+                                    <div class="qty-pill">
+                                        <button type="button" onclick="updateQty('<%= item.id %>', -1)">
+                                            <i class="bi bi-dash-lg"></i>
+                                        </button>
+                                        <span class="mx-3 fw-bold"><%= item.quantity %></span>
+                                        <button type="button" 
+                                                onclick="<%= item.quantity >= item.stock ? "Swal.fire({icon:'error', title:'Out of stock', background:'#0f1218', color:'#fff'})" : "updateQty('" + item.id + "', 1)" %>">
+                                            <i class="bi bi-plus-lg"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-column align-items-end justify-content-between h-100">
+                                <span class="cart-card-price"><%= item.price.toLocaleString() %></span>
+                                <button class="btn p-0 btn-delete-item" type="button"
+                                      onclick="removeItem('<%= item.id %>', '<%= item.variantId %>')">
+                                    <i class="bi bi-trash3 fs-5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                    <div class="summary-card text-center py-5">
+                        <i class="bi bi-cart-x display-4 text-muted mb-3"></i>
+                        <p class="fs-5">Your cart is currently empty.</p>
+                        <a href="/shop" class="btn-checkout mt-3" style="max-width: 250px; margin: 0 auto; text-decoration: none;">Start Shopping</a>
+                    </div>
+                <% } %>
+
+                <a href="/shop" class="continue-link mt-4 d-inline-block text-decoration-none">
+                    <i class="bi bi-arrow-left me-2"></i>Continue Shopping
+                </a>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="summary-card sticky-top" style="top: 100px;">
+                    <h5 class="fw-bold mb-4" style="letter-spacing: 1px;">Order Summary</h5>
+
+                    <form action="/apply-coupon" method="POST" class="mb-4">
+                        <div class="input-group">
+                            <input type="text" name="couponCode" class="form-control coupon-input" placeholder="Coupon Code">
+                            <button class="btn btn-apply px-3" type="submit">Apply</button>
+                        </div>
+                        <p class="mt-2 mb-0" style="font-size:0.75rem; color: var(--text-muted);">
+                            Use <span class="text-gold fw-bold">Z-FOCUS10</span> for extra savings
+                        </p>
+                    </form>
+
+                    <div class="summary-row d-flex justify-content-between mb-2">
+                        <span style="color: #fff;">Total MRP</span>
+                        <span style="color: #fff;">₹<%= cart.totalMrp.toLocaleString() %></span>
+                    </div>
+
+                    <div class="summary-row d-flex justify-content-between mb-2">
+                        <span style="color: #fff;">Coupon Discount</span>
+                        <span class="text-success">-₹<%= (cart.couponDiscount || 0).toLocaleString() %></span>
+                    </div>
+
+                    <div class="summary-row d-flex justify-content-between mb-2">
+                        <span style="color: #fff;">GST (18%)</span>
+                        <span style="color: #fff;">₹<%= ((cart.subtotal - (cart.couponDiscount || 0)) * 0.18).toLocaleString() %></span>
+                    </div>
+
+                    <div class="summary-row d-flex justify-content-between mb-3">
+                        <span style="color: #fff;">Shipping</span>
+                        <span class="<%= cart.shipping ? '' : 'text-success' %>" style="<%= cart.shipping ? 'color: #fff;' : '' %>">
+                            <%= cart.shipping ? "₹" + cart.shipping.toLocaleString() : "FREE" %>
+                        </span>
+                    </div>
+
+                    <hr class="border-secondary opacity-25">
+
+                    <div class="d-flex justify-content-between align-items-center my-4">
+                        <span class="fw-bold">Total Amount</span>
+                        <span class="summary-total-value">
+                            ₹<%= ((cart.subtotal - (cart.couponDiscount || 0)) * 1.18 + (cart.shipping || 0)).toLocaleString() %>
+                        </span>
+                    </div>
+
+                    <a href="/checkout" class="btn-checkout text-decoration-none">
+                        Proceed to Checkout
+                    </a>
+
+                    <div class="text-center mt-3" style="font-size: 0.7rem; color: var(--text-muted);">
+                        <i class="bi bi-patch-check-fill text-gold me-1"></i> SSL SECURE CHECKOUT
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%- include('../../partials/footer') %>
+
+    <script>
+        // Parallax background effect
+        document.addEventListener('mousemove', (e) => {
+            const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
+            const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
+            const layer = document.getElementById('bg-moving-layer');
+            if (layer) {
+                layer.style.transform = `translate(${moveX}px, ${moveY}px) scale(1.1)`;
+            }
+        });
+
+        async function removeItem(productId, variantId) {
+            Swal.fire({
+                title: "Remove item?",
+                text: "This product will be taken out of your cart.",
+                icon: "warning",
+                background: "#0f1218",
+                color: "#fff",
+                showCancelButton: true,
+                confirmButtonText: "Remove",
+                confirmButtonColor: "#D4AF37",
+                cancelButtonColor: "#333",
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    try {
+                        const response = await fetch(`/remove-from-cart/${productId}?variantId=${encodeURIComponent(variantId)}`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            }
+                        });
+                        
+                        if (response.redirected) {
+                            window.location.href = response.url;
+                        } else {
+                            const data = await response.json();
+                            if (data.success) {
+                                location.reload();
+                            } else {
+                                Swal.fire({
+                                    icon: "error",
+                                    title: "Error",
+                                    text: data.message || "Failed to remove item",
+                                    background: "#0f1218",
+                                    color: "#fff"
+                                });
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error removing item:', error);
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error",
+                            text: "An error occurred while removing the item",
+                            background: "#0f1218",
+                            color: "#fff"
+                        });
+                    }
+                }
+            });
+        }
+    
+    
+        async function updateQty(productId, change) {
+            try {
+                const res = await fetch("/update-cart-qty", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ productId, change })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    location.reload();
+                } else {
+                    Swal.fire({ icon: "error", title: "Limit reached", background: "#0f1218", color: "#fff" });
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+    </script>
+</body>
+</html>

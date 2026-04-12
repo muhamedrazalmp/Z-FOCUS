@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Category | Z-FOCUS Admin</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        :root {
+            --bg-dark: #080a0f;
+            --card-bg: rgba(18, 22, 30, 0.75);
+            --gold-primary: #ffb703;
+            --gold-glow: rgba(255, 183, 3, 0.4);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            min-height: 100vh;
+            width: 250px;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 40px;
+            min-height: 100vh;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            margin: 4px 12px;
+        }
+
+        .sidebar-link:hover, .sidebar-link.active {
+            background: linear-gradient(135deg, #ffb703, #ff8203);
+            color: #000;
+            font-weight: 600;
+        }
+
+        .sidebar-link i {
+            margin-right: 12px;
+            font-size: 1.1rem;
+        }
+
+        .page-header {
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ffb703, #ff8203);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .form-container {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--gold-primary);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .form-control {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-color: var(--gold-primary);
+            outline: none;
+            box-shadow: 0 0 10px var(--gold-glow);
+        }
+
+        .form-select {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 1rem;
+        }
+
+        .form-select:focus {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-color: var(--gold-primary);
+            outline: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ffb703, #ff8203);
+            color: #000;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px var(--gold-glow);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--gold-primary);
+            color: var(--gold-primary);
+        }
+
+        .image-upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .image-upload-area:hover {
+            border-color: var(--gold-primary);
+            background: rgba(255, 183, 3, 0.05);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: var(--gold-primary);
+            margin-bottom: 10px;
+        }
+
+        .upload-text {
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 10px;
+        }
+
+        .image-preview {
+            width: 150px;
+            height: 150px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 2px solid var(--gold-primary);
+            margin-top: 20px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="p-4">
+        <h3 class="text-gold fw-bold">Z-FOCUS</h3>
+        <p class="small text-muted">Admin Panel</p>
+    </div>
+    
+    <nav class="mt-4">
+        <a href="/admin/dashboard" class="sidebar-link">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="/admin/orders" class="sidebar-link">
+            <i class="bi bi-box-seam"></i> Orders
+        </a>
+        <a href="/admin/customers" class="sidebar-link">
+            <i class="bi bi-people"></i> Customers
+        </a>
+        <a href="/admin/products" class="sidebar-link">
+            <i class="bi bi-box"></i> Products
+        </a>
+        <a href="/admin/categories" class="sidebar-link active">
+            <i class="bi bi-tags"></i> Categories
+        </a>
+        <a href="/admin/analytics" class="sidebar-link">
+            <i class="bi bi-graph-up"></i> Analytics
+        </a>
+        <a href="/admin/settings" class="sidebar-link">
+            <i class="bi bi-gear"></i> Settings
+        </a>
+    </nav>
+
+    <div class="mt-auto p-4">
+        <a href="/admin/logout" class="sidebar-link text-danger">
+            <i class="bi bi-box-arrow-right"></i> Logout
+        </a>
+    </div>
+</div>
+
+<div class="main-content">
+    <div class="page-header">
+        <h1 class="page-title">Add Category</h1>
+        <a href="/admin/categories" class="btn-secondary">
+            <i class="bi bi-arrow-left me-2"></i> Back to Categories
+        </a>
+    </div>
+
+    <div class="form-container">
+        <form id="addCategoryForm" enctype="multipart/form-data">
+            <!-- Basic Information -->
+            <div class="form-section">
+                <h3 class="section-title">Category Information</h3>
+                
+                <div class="form-group">
+                    <label class="form-label">Category Name *</label>
+                    <input type="text" class="form-control" name="name" required placeholder="e.g., Cameras, Lenses, Accessories">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-control" name="description" rows="4" placeholder="Brief description of the category..."></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Parent Category</label>
+                        <select class="form-select" name="parentCategory">
+                            <option value="">None (Top Level)</option>
+                            <% categories.forEach(cat => { %>
+                                <option value="<%= cat._id %>"><%= cat.name %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Sort Order</label>
+                        <input type="number" class="form-control" name="sortOrder" min="0" value="0" placeholder="0 = highest priority">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category Image -->
+            <div class="form-section">
+                <h3 class="section-title">Category Image</h3>
+                
+                <div class="image-upload-area" onclick="document.getElementById('categoryImage').click()">
+                    <div class="upload-icon">
+                        <i class="bi bi-cloud-upload"></i>
+                    </div>
+                    <div class="upload-text">
+                        Click to upload category image<br>
+                        <small>JPG, PNG, GIF (Max 2MB)</small>
+                    </div>
+                </div>
+                
+                <input type="file" id="categoryImage" name="categoryImage" accept="image/*" style="display: none;">
+                
+                <div id="imagePreviewContainer" style="text-align: center; display: none;">
+                    <img id="imagePreview" class="image-preview" alt="Category image preview">
+                </div>
+            </div>
+
+            <!-- SEO Settings -->
+            <div class="form-section">
+                <h3 class="section-title">SEO Settings</h3>
+                
+                <div class="form-group">
+                    <label class="form-label">Meta Title</label>
+                    <input type="text" class="form-control" name="metaTitle" placeholder="SEO title for this category">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Meta Description</label>
+                    <textarea class="form-control" name="metaDescription" rows="3" placeholder="SEO description for search engines..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Meta Keywords</label>
+                    <input type="text" class="form-control" name="metaKeywords" placeholder="camera, photography, equipment (comma separated)">
+                </div>
+            </div>
+
+            <!-- Display Settings -->
+            <div class="form-section">
+                <h3 class="section-title">Display Settings</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" name="status">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Featured Category</label>
+                        <select class="form-select" name="featured">
+                            <option value="no">No</option>
+                            <option value="yes">Yes</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Display in Navigation</label>
+                    <select class="form-select" name="displayInNav">
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Submit Buttons -->
+            <div class="d-flex gap-3 mt-4">
+                <button type="submit" class="btn-primary">
+                    <i class="bi bi-tags me-2"></i> Add Category
+                </button>
+                <a href="/admin/categories" class="btn-secondary">
+                    <i class="bi bi-x-circle me-2"></i> Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+// Image upload preview
+document.getElementById('categoryImage').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    
+    if (file && file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const preview = document.getElementById('imagePreview');
+            const container = document.getElementById('imagePreviewContainer');
+            
+            preview.src = event.target.result;
+            container.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Form submission
+document.getElementById('addCategoryForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    
+    Swal.fire({
+        title: 'Adding Category',
+        text: 'Please wait while we add the new category...',
+        allowOutsideClick: false,
+        didOpen: () => {
+            Swal.showLoading();
+        }
+    });
+    
+    try {
+        const response = await fetch('/admin/categories/add', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            Swal.fire({
+                title: 'Success!',
+                text: 'Category added successfully',
+                icon: 'success',
+                timer: 1500,
+                showConfirmButton: false
+            });
+            
+            setTimeout(() => {
+                window.location.href = '/admin/categories';
+            }, 1500);
+        } else {
+            Swal.fire('Error', result.message || 'Failed to add category', 'error');
+        }
+    } catch (error) {
+        Swal.fire('Error', 'Something went wrong', 'error');
+    }
+});
+</script>
+
+</body>
+</html>

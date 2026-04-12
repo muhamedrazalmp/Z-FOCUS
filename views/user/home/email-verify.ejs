@@ -150,7 +150,21 @@
                     <strong class="text-white">john@example.com</strong>
                 </p>
 
-                <form action="/signup-verify" method="POST" id="otpForm">
+                <form action="/verify-profile-otp" method="POST" id="otpForm">
+                    <% if (error && error.length) { %>
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <%= error[0] %>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    <% } %>
+
+                    <% if (success && success.length) { %>
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <%= success[0] %>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    <% } %>
+
                     <div class="mb-4">
                         <input
                             type="text"
@@ -180,7 +194,7 @@
                     </p>
 
                     
-                <form action="/resend-otp" method="POST">
+                <form action="/resend-profile-otp" method="POST">
                     <button id="resendBtn" type="submit" class="btn btn-link-custom btn-sm">
                         Resend Verification Code
                     </button>

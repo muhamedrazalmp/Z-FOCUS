@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wishlist | Z-FOCUS</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        :root {
+            --bg-dark: #05070a;
+            --gold: #D4AF37;
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .wishlist-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .page-header {
+            margin-bottom: 40px;
+        }
+
+        .page-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--gold), #ff8203);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .page-subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.1rem;
+        }
+
+        .wishlist-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+        }
+
+        .wishlist-count {
+            font-size: 1.2rem;
+            color: var(--gold);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn-action {
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: transparent;
+            color: #fff;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-action:hover {
+            background: var(--gold);
+            color: #000;
+            border-color: var(--gold);
+            transform: translateY(-2px);
+        }
+
+        .btn-action.btn-danger:hover {
+            background: #dc3545;
+            border-color: #dc3545;
+            color: #fff;
+        }
+
+        .wishlist-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .product-card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--gold);
+            box-shadow: 0 10px 30px var(--gold-glow);
+        }
+
+        .product-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        .product-info {
+            flex: 1;
+        }
+
+        .product-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+
+        .product-category {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+
+        .product-price {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--gold);
+            margin-bottom: 15px;
+        }
+
+        .product-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: transparent;
+            color: #fff;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            flex: 1;
+            text-align: center;
+        }
+
+        .btn-small:hover {
+            background: var(--gold);
+            color: #000;
+            border-color: var(--gold);
+        }
+
+        .btn-small.btn-danger:hover {
+            background: #dc3545;
+            border-color: #dc3545;
+            color: #fff;
+        }
+
+        .empty-wishlist {
+            text-align: center;
+            padding: 80px 20px;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+        }
+
+        .empty-icon {
+            font-size: 5rem;
+            color: rgba(255, 255, 255, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .empty-title {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .empty-message {
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 30px;
+        }
+
+        .btn-shop {
+            background: linear-gradient(135deg, var(--gold), #ff8203);
+            color: #000;
+            padding: 15px 30px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-shop:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px var(--gold-glow);
+        }
+
+        .product-rating {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .rating-stars {
+            color: var(--gold);
+            font-size: 0.9rem;
+        }
+
+        .rating-text {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 768px) {
+            .wishlist-header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+
+            .action-buttons {
+                justify-content: center;
+            }
+
+            .wishlist-grid {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<%- include('../../partials/userHeader') %>
+
+<div class="wishlist-container">
+    <div class="page-header">
+        <h1 class="page-title">My Wishlist</h1>
+        <p class="page-subtitle">Save your favorite products for later</p>
+    </div>
+
+    <div class="wishlist-header">
+        <div class="wishlist-count">
+            <%= products.length %> items in wishlist
+        </div>
+        <div class="action-buttons">
+            <button class="btn-action" onclick="addAllToCart()">
+                <i class="bi bi-cart-plus"></i> Add All to Cart
+            </button>
+            <button class="btn-action btn-danger" onclick="clearWishlist()">
+                <i class="bi bi-trash"></i> Clear Wishlist
+            </button>
+        </div>
+    </div>
+
+    <div class="wishlist-content">
+        <% if (products && products.length > 0) { %>
+            <div class="wishlist-grid">
+                <% products.forEach(product => { %>
+                    <div class="product-card">
+                        <% if (product.images && product.images.length > 0) { %>
+                            <img src="/uploads/<%= product.images[0] %>" class="product-image" alt="<%= product.name %>">
+                        <% } else { %>
+                            <div class="product-image d-flex align-items-center justify-content-center bg-secondary">
+                                <i class="bi bi-image display-4 text-muted"></i>
+                            </div>
+                        <% } %>
+                        
+                        <div class="product-info">
+                            <h3 class="product-name"><%= product.name %></h3>
+                            <p class="product-category">
+                                <%= product.category ? product.category.name : 'Uncategorized' %>
+                            </p>
+                            
+                            <div class="product-rating">
+                                <div class="rating-stars">
+                                    <%= '★'.repeat(Math.floor(product.rating || 0)) %>
+                                    <%= '☆'.repeat(5 - Math.floor(product.rating || 0)) %>
+                                </div>
+                                <span class="rating-text">(<%= product.reviewCount || 0 %> reviews)</span>
+                            </div>
+                            
+                            <div class="product-price">
+                                <% if (product.variants && product.variants.length > 0) { %>
+                                    ₹<%= product.variants[0].price.toLocaleString() %>
+                                <% } else { %>
+                                    Price not available
+                                <% } %>
+                            </div>
+                        </div>
+                        
+                        <div class="product-actions">
+                            <button class="btn-small" onclick="addToCart('<%= product._id %>')">
+                                <i class="bi bi-cart-plus"></i> Add to Cart
+                            </button>
+                            <button class="btn-small btn-danger" onclick="removeFromWishlist('<%= product._id %>')">
+                                <i class="bi bi-heart"></i> Remove
+                            </button>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+        <% } else { %>
+            <div class="empty-wishlist">
+                <div class="empty-icon">
+                    <i class="bi bi-heart"></i>
+                </div>
+                <h2 class="empty-title">Your wishlist is empty</h2>
+                <p class="empty-message">Start adding products you love to your wishlist!</p>
+                <a href="/shop" class="btn-shop">
+                    <i class="bi bi-bag"></i>
+                    Start Shopping
+                </a>
+            </div>
+        <% } %>
+    </div>
+</div>
+
+<%- include('../../partials/adminFooter') %>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+// Add to Cart
+function addToCart(productId) {
+    Swal.fire({
+        title: 'Add to Cart',
+        text: 'Do you want to add this product to your cart?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#D4AF37',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Add to Cart'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(`/add-to-cart/${productId}`, {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        title: 'Added!',
+                        text: 'Product added to cart successfully',
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                    // Optionally remove from wishlist after adding to cart
+                    removeFromWishlist(productId);
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to add to cart', 'error');
+                }
+            })
+            .catch(error => {
+                Swal.fire('Error', 'Something went wrong', 'error');
+            });
+        }
+    });
+}
+
+// Remove from Wishlist
+function removeFromWishlist(productId) {
+    Swal.fire({
+        title: 'Remove from Wishlist',
+        text: 'Are you sure you want to remove this item from your wishlist?',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Remove'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(`/wishlist/toggle/${productId}`, {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        title: 'Removed!',
+                        text: 'Item removed from wishlist',
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                    location.reload();
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to remove from wishlist', 'error');
+                }
+            })
+            .catch(error => {
+                Swal.fire('Error', 'Something went wrong', 'error');
+            });
+        }
+    });
+}
+
+// Add All to Cart
+function addAllToCart() {
+    Swal.fire({
+        title: 'Add All to Cart',
+        text: 'Do you want to add all items from your wishlist to cart?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#D4AF37',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Add All to Cart'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch('/wishlist/add-all-to-cart', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        title: 'Added!',
+                        text: `${data.count} items added to cart successfully`,
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                    setTimeout(() => {
+                        window.location.href = '/cart';
+                    }, 1500);
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to add items to cart', 'error');
+                }
+            })
+            .catch(error => {
+                Swal.fire('Error', 'Something went wrong', 'error');
+            });
+        }
+    });
+}
+
+// Clear Wishlist
+function clearWishlist() {
+    Swal.fire({
+        title: 'Clear Wishlist',
+        text: 'Are you sure you want to clear your entire wishlist?',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Clear Wishlist'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch('/wishlist/clear', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        title: 'Cleared!',
+                        text: 'Your wishlist has been cleared',
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                    location.reload();
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to clear wishlist', 'error');
+                }
+            })
+            .catch(error => {
+                Swal.fire('Error', 'Something went wrong', 'error');
+            });
+        }
+    });
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products | Z-FOCUS Admin</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+        :root {
+            --deep-black: #03050B;
+            --gold: #E5B63E;
+            --gold-glow: rgba(229, 182, 62, 0.35);
+            --glass: rgba(20, 25, 40, 0.65);
+            --glass-border: rgba(255, 215, 120, 0.15);
+            --text-muted: #B8C5E2;
+            --card-bg: rgba(8, 12, 20, 0.75);
+        }
+
+        * {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body { 
+            background-color: #010101; 
+            color: #F0F3FA; 
+            font-weight: 400;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        #bg-moving-layer {
+            position: fixed;
+            top: -15%; left: -15%;
+            width: 130%; height: 130%;
+            background: radial-gradient(circle at 30% 20%, rgba(5, 5, 15, 0.95), #000000),
+                        url('https://images.unsplash.com/photo-1533090161767-e6ffed986c88?q=80&w=2069&auto=format');
+            background-size: cover;
+            background-blend-mode: overlay;
+            filter: brightness(0.3) contrast(1.2);
+            z-index: -2;
+        }
+
+        .bg-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: radial-gradient(ellipse at 70% 40%, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.85) 100%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* MAIN LAYOUT - BIGGER & BOLDER */
+        .main-content { 
+            margin-left: 280px; 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            position: relative;
+            padding: 0 2rem 2rem 2rem;
+        }
+
+        /* HEADER SECTION - MASSIVE TYPOGRAPHY */
+        .header-section { 
+            padding: 50px 30px 20px 30px;
+            border-bottom: 2px solid rgba(229, 182, 62, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .header-section h4 {
+            font-size: 3.2rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #FFFFFF 30%, var(--gold) 80%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .header-section p {
+            font-size: 1.2rem;
+            letter-spacing: 0.3px;
+            color: #A8B9E8;
+        }
+
+        /* GIANT BUTTONS */
+        .btn-add { 
+            background: var(--gold); 
+            color: #0a0c15; 
+            border: none; 
+            padding: 14px 32px; 
+            border-radius: 60px; 
+            font-weight: 700; 
+            font-size: 1.05rem; 
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1); 
+            box-shadow: 0 10px 25px -5px var(--gold-glow);
+        }
+        .btn-add:hover { 
+            background: #FFE082; 
+            transform: scale(1.02) translateY(-3px); 
+            box-shadow: 0 20px 35px -8px var(--gold-glow);
+            color: #000;
+        }
+
+        .btn-export {
+            background: rgba(255,255,240,0.05);
+            backdrop-filter: blur(12px);
+            border: 1.5px solid rgba(229, 182, 62, 0.5);
+            color: #F5E7C8;
+            padding: 14px 32px;
+            border-radius: 60px;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: 0.25s;
+        }
+        .btn-export:hover {
+            background: rgba(229, 182, 62, 0.2);
+            border-color: var(--gold);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        /* SEARCH BAR - EXTRA LARGE */
+        .filter-bar { 
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            padding: 20px 30px; 
+            border-radius: 40px; 
+            margin: 20px 30px 30px 30px; 
+            display: flex; 
+            align-items: center; 
+            gap: 25px; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+        }
+
+        .search-container input { 
+            background: rgba(0, 0, 0, 0.5); 
+            border: 1.5px solid rgba(229, 182, 62, 0.4); 
+            color: #fff; 
+            border-radius: 60px; 
+            padding: 14px 24px; 
+            width: 480px; 
+            font-size: 1.1rem; 
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .search-container input:focus {
+            border-color: var(--gold);
+            outline: none;
+            box-shadow: 0 0 20px var(--gold-glow);
+            background: #0a0e1a;
+        }
+
+        .filter-btn {
+            background: rgba(229, 182, 62, 0.1);
+            border: 1px solid rgba(229, 182, 62, 0.4);
+            padding: 12px 28px;
+            border-radius: 50px;
+            color: #E5C687;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        .filter-count {
+            font-size: 1.1rem;
+            font-weight: 500;
+            padding-left: 20px;
+            border-left: 2px solid rgba(229,182,62,0.3);
+        }
+
+        /* TABLE - BIG SPACIOUS LAYOUT */
+        .table-container { 
+            background: var(--card-bg);
+            backdrop-filter: blur(24px);
+            border: 1px solid var(--glass-border);
+            border-radius: 32px; 
+            margin: 0 30px 40px; 
+            overflow-x: auto;
+            box-shadow: 0 20px 40px -12px black;
+        }
+
+        .table { 
+            margin-bottom: 0; 
+            background: transparent !important; 
+            font-size: 1rem;
+        }
+        
+        .table thead th { 
+            background: rgba(0, 0, 0, 0.6) !important;
+            border-bottom: 2px solid var(--gold); 
+            padding: 22px 28px; 
+            font-weight: 700; 
+            font-size: 1rem;
+            color: var(--gold); 
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+        }
+
+        .table tbody td { 
+            border-bottom: 1px solid rgba(255,215,120,0.1); 
+            padding: 24px 28px; 
+            vertical-align: middle; 
+            background: transparent !important;
+            color: #EFF3FC;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .table tbody tr:hover { 
+            background: rgba(229, 182, 62, 0.05) !important; 
+            transform: scale(1.002);
+            transition: 0.1s;
+        }
+
+        /* PRODUCT IMAGE + NAME */
+        .product-info { display: flex; align-items: center; gap: 20px; }
+        .product-img-box {
+            width: 65px; height: 65px;
+            background: #0B0F1A;
+            border-radius: 18px;
+            border: 1.5px solid var(--glass-border);
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+            transition: 0.2s;
+        }
+        .product-img-box img { width: 100%; height: 100%; object-fit: cover; }
+        .product-name { font-weight: 700; font-size: 1.2rem; margin: 0; color: #FFFFFF; letter-spacing: -0.2px; }
+
+        /* STATUS PILLS BIGGER */
+        .status-pill { 
+            padding: 8px 20px; 
+            border-radius: 100px; 
+            font-size: 0.9rem; 
+            font-weight: 600;
+            display: inline-flex; 
+            align-items: center; 
+            gap: 10px; 
+            backdrop-filter: blur(4px);
+        }
+        .status-pill::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+
+        .pill-in-stock { background: rgba(0, 255, 180, 0.12); color: #3CFFB0; border: 1px solid #3CFFB060; }
+        .pill-low-stock { background: rgba(245, 158, 11, 0.15); color: #F59E0B; border: 1px solid #F59E0B60; }
+        .pill-out-stock { background: rgba(255, 70, 70, 0.12); color: #FF5E5E; border: 1px solid #FF5E5E60; }
+
+        /* ACTION ICONS LARGE */
+        .action-btn { 
+            color: #B4C6F0; 
+            background: rgba(255,255,245,0.05);
+            border: none; 
+            font-size: 1.4rem; 
+            margin-left: 15px; 
+            padding: 8px 12px;
+            border-radius: 50px;
+            transition: 0.2s;
+            width: 44px;
+        }
+        .action-btn:hover { 
+            color: var(--gold); 
+            background: rgba(229,182,62,0.2);
+            transform: translateY(-3px);
+        }
+        .delete-icon:hover { color: #FF6B6B; background: rgba(255,80,80,0.15); }
+
+        /* PAGINATION XL */
+        .pagination .page-link {
+            background: rgba(20, 25, 45, 0.9);
+            border: 1px solid rgba(229,182,62,0.3);
+            color: #F0EBD8;
+            margin: 0 6px;
+            border-radius: 60px !important;
+            padding: 12px 22px;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        .pagination .page-item.active .page-link {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: #000;
+            font-weight: 800;
+            box-shadow: 0 0 12px gold;
+        }
+
+        /* MODAL - LUXURY STYLE */
+        .modal-content {
+            background: rgba(8, 12, 22, 0.98);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(229,182,62,0.5);
+            border-radius: 48px;
+            color: #fff;
+        }
+        .modal-header {
+            border-bottom: 2px solid var(--gold);
+            padding: 28px 32px;
+        }
+        .modal-title {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--gold);
+        }
+        .modal-body {
+            padding: 30px 32px;
+        }
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--gold);
+            margin-bottom: 28px;
+            border-left: 5px solid var(--gold);
+            padding-left: 20px;
+        }
+        .form-label {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #E5D9C6;
+        }
+        .form-control, .form-select {
+            background: rgba(20, 25, 40, 0.8);
+            border: 1px solid rgba(229,182,62,0.4);
+            color: #fff;
+            border-radius: 20px;
+            padding: 14px 20px;
+            font-size: 1rem;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 12px var(--gold-glow);
+        }
+        .image-upload-area {
+            border: 2px dashed rgba(229,182,62,0.6);
+            border-radius: 32px;
+            padding: 30px;
+            cursor: pointer;
+        }
+        .upload-icon { font-size: 3rem; color: var(--gold); }
+        .variant-item {
+            background: rgba(0,0,0,0.4);
+            border-radius: 28px;
+            padding: 22px;
+            margin-bottom: 22px;
+            border: 1px solid rgba(229,182,62,0.3);
+        }
+        .btn-primary-modal {
+            background: var(--gold);
+            border: none;
+            color: #0a0c15;
+            font-weight: 800;
+            padding: 12px 32px;
+            border-radius: 60px;
+            font-size: 1rem;
+        }
+        .btn-secondary-modal {
+            background: transparent;
+            border: 1.5px solid var(--glass-border);
+            color: #ddd;
+            padding: 10px 28px;
+            border-radius: 60px;
+        }
+        @media (max-width: 768px) {
+            .main-content { margin-left: 0; padding: 0 1rem; }
+            .search-container input { width: 100%; }
+            .filter-bar { flex-wrap: wrap; }
+        }
+    </style>
+    <link rel="stylesheet" href="https://uicdn.toast.com/tui-image-editor/latest/tui-image-editor.css">
+    <script src="https://uicdn.toast.com/tui-code-snippet/latest/tui-code-snippet.js"></script>
+    <script src="https://uicdn.toast.com/tui-color-picker/latest/tui-color-picker.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/4.6.0/fabric.min.js"></script>
+    <script src="https://uicdn.toast.com/tui-image-editor/latest/tui-image-editor.js"></script>
+</head>
+<body>
+<div id="bg-moving-layer"></div>
+<div class="bg-overlay"></div>
+
+<div class="sidebar">
+    <%- include('../partials/adminSidebar') %>
+</div>
+
+<div class="main-content">
+    <%- include('../partials/adminHeader') %>
+
+    <div class="header-section">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-3">
+            <div>
+                <h4>✦ PRODUCT STUDIO</h4>
+                <p class="text-muted mb-0">Curate, scale & dominate the catalog.</p>
+            </div>
+            <div class="d-flex gap-4">
+                <button class="btn btn-export" onclick="exportProducts()">
+                    <i class="bi bi-download me-2"></i>EXPORT
+                </button>
+                <button class="btn btn-add" onclick="addProduct()">
+                    <i class="bi bi-plus-lg me-2"></i>NEW PRODUCT
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        <div class="search-container flex-grow-1">
+            <input type="text" placeholder="🔍 Search products by name..." id="searchInput">
+        </div>
+        <button class="filter-btn"><i class="bi bi-sliders2 me-2"></i> Advanced Filters</button>
+        <div class="filter-count text-light">
+            <i class="bi bi-grid-3x3-gap-fill me-2"></i><%= products.length %> premium items
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr><th>PRODUCT</th><th>SKU</th><th>CATEGORY</th><th>BASE PRICE</th><th>INVENTORY</th><th>STATUS</th><th class="text-end">ACTIONS</th></tr>
+            </thead>
+            <tbody>
+                <% if (products && products.length > 0) { %>
+                    <% products.forEach(product => { 
+                        let totalStock = product.variants ? product.variants.reduce((sum, v) => sum + (v.stock || 0), 0) : 0;
+                        let statusClass = "pill-in-stock", statusLabel = "In Stock";
+                        if (totalStock === 0) { statusClass = "pill-out-stock"; statusLabel = "Out of Stock"; }
+                        else if (totalStock < 10) { statusClass = "pill-low-stock"; statusLabel = "Low Stock"; }
+                        if (product.isBlocked) { statusClass = "pill-out-stock"; statusLabel = "Inactive"; }
+                    %>
+                    <tr>
+                        <td><div class="product-info"><div class="product-img-box"><% if (product.images && product.images[0]) { %><img src="/uploads/<%= product.images[0] %>"><% } else { %><i class="bi bi-camera fs-3"></i><% } %></div><p class="product-name"><%= product.name %></p></div></td>
+                        <td class="fw-semibold"><%= (product.sku || product._id.toString().slice(-6)).toUpperCase() %></td>
+                        <td><span class="badge bg-dark text-warning px-3 py-2 rounded-pill"><%= product.category ? product.category.name : 'Uncategorized' %></span></td>
+                        <td class="fw-bold fs-5 text-warning">₹<%= product.variants && product.variants[0] ? product.variants[0].price.toLocaleString() : '0' %></td>
+                        <td><div><strong class="fs-6">Total: <%= totalStock %></strong></div><div class="small text-secondary mt-1"><% if(product.variants){ product.variants.forEach(v => { %><div><%= v.name %>: <%= v.stock %></div><% }) }%></div></td>
+                        <td><span class="status-pill <%= statusClass %>"><%= statusLabel %></span></td>
+                        <td class="text-end"><button class="action-btn" onclick="editProduct('<%= product._id %>')"><i class="bi bi-pencil-fill"></i></button><button class="action-btn" onclick="toggleStatus('<%= product._id %>')"><i class="bi bi-toggle2-on"></i></button><button class="action-btn delete-icon" onclick="deleteProduct('<%= product._id %>')"><i class="bi bi-trash3-fill"></i></button></td>
+                    </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr><td colspan="7" class="text-center py-5"><i class="bi bi-box-seam fs-1"></i><p class="mt-3 fs-5">No products found</p></td></tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <% if (totalPages > 1) { %>
+    <nav><ul class="pagination justify-content-center"><% if (currentPage > 1) { %><li class="page-item"><a class="page-link" href="?page=<%= currentPage - 1 %>">◀ Previous</a></li><% } %><% for (let i = 1; i <= totalPages; i++) { %><li class="page-item <%= currentPage === i ? 'active' : '' %>"><a class="page-link" href="?page=<%= i %>"><%= i %></a></li><% } %><% if (currentPage < totalPages) { %><li class="page-item"><a class="page-link" href="?page=<%= currentPage + 1 %>">Next ▶</a></li><% } %></ul></nav>
+    <% } %>
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal fade" id="addProductModal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="bi bi-plus-circle-fill me-2"></i>CREATE MASTERPIECE</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="addProductFormModal" enctype="multipart/form-data"><div class="form-section"><h3 class="section-title">📦 Basics</h3><div class="form-group mb-4"><label class="form-label">Product Name *</label><input type="text" class="form-control" name="name" required></div><div class="form-group mb-4"><label class="form-label">Description *</label><textarea class="form-control" name="description" rows="3" required></textarea></div><div class="form-group"><label class="form-label">Category *</label><select class="form-select" name="category" required><option value="">Select Category</option><% categories.forEach(cat => { %><option value="<%= cat._id %>"><%= cat.name %></option><% }) %></select></div></div><div class="form-section"><h3 class="section-title">🖼️ Visual Assets (Min 3)</h3><div class="image-upload-area" onclick="document.getElementById('productImagesModal').click()"><div class="upload-icon"><i class="bi bi-cloud-arrow-up-fill"></i></div><div class="upload-text fw-bold">Click to upload high-res images<br><small>PNG, JPG up to 8MB</small></div></div><input type="file" id="productImagesModal" name="productImages" multiple accept="image/*" style="display: none;"><div class="image-preview" id="imagePreviewModal" style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 20px;"></div></div><div class="form-section"><h3 class="section-title">⚙️ Variants (Size/Color)</h3><div class="variants-container" id="variantsContainerModal"><div class="variant-item"><div class="variant-header d-flex justify-content-between mb-3"><span class="variant-title fw-bold fs-5">Variant 1</span></div><div class="row g-3"><div class="col-md-4"><label class="form-label">Name</label><input type="text" class="form-control" name="variantName[]" required></div><div class="col-md-4"><label class="form-label">Price (₹)</label><input type="number" class="form-control" name="variantPrice[]" min="0" step="0.01" required></div><div class="col-md-4"><label class="form-label">Stock</label><input type="number" class="form-control" name="variantStock[]" min="0" required></div></div></div></div><button type="button" class="btn-secondary-modal mt-2" onclick="addVariantModal()"><i class="bi bi-plus-circle me-2"></i> Add Variant</button></div><div class="form-section"><h3 class="section-title">✨ Spotlight</h3><select class="form-select w-50" name="isFeatured"><option value="false">Regular</option><option value="true">🌟 Featured Product</option></select></div></form></div><div class="modal-footer"><button class="btn-secondary-modal" data-bs-dismiss="modal">Cancel</button><button class="btn-primary-modal" onclick="submitAddProductForm()">✨ Publish Product</button></div></div></div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal fade" id="editProductModal" data-bs-backdrop="static" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>REFINE PRODUCT</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="editProductFormModal" enctype="multipart/form-data"><input type="hidden" id="editProductId"><input type="hidden" name="keepImages" id="keepImagesInput"><div class="form-section"><h3 class="section-title">📝 Basic Info</h3><div class="form-group mb-4"><label class="form-label">Product Name</label><input type="text" class="form-control" id="editName" name="name" required></div><div class="form-group mb-4"><label class="form-label">Description</label><textarea class="form-control" id="editDescription" name="description" rows="3" required></textarea></div><div class="form-group"><label class="form-label">Category</label><select class="form-select" id="editCategory" name="category" required><% categories.forEach(cat => { %><option value="<%= cat._id %>"><%= cat.name %></option><% }) %></select></div></div><div class="form-section"><h3 class="section-title">📸 Image Gallery</h3><div class="image-upload-area" onclick="document.getElementById('editProductImagesModal').click()"><div class="upload-icon"><i class="bi bi-plus-circle-dotted"></i></div><div class="upload-text">Upload new images or edit existing</div></div><input type="file" id="editProductImagesModal" multiple accept="image/*" style="display: none;"><div id="existingImagesContainer" class="mt-3"></div><div id="editImagePreviewModal" class="d-flex flex-wrap gap-3 mt-3"></div></div><div class="form-section"><h3 class="section-title">🏷️ Variants</h3><div id="editVariantsContainerModal" class="variants-container"></div><button type="button" class="btn-secondary-modal" onclick="addEditVariantModal()"><i class="bi bi-plus-lg"></i> Add Variant</button></div><div class="form-section"><select class="form-select w-50" id="editFeatured" name="isFeatured"><option value="false">Normal</option><option value="true">🔥 Featured</option></select></div></form></div><div class="modal-footer"><button class="btn-secondary-modal" data-bs-dismiss="modal">Discard</button><button class="btn-primary-modal" onclick="submitEditProductForm()">💾 Save Changes</button></div></div></div></div>
+
+<!-- TOAST EDITOR MODAL -->
+<div class="modal fade" id="toastEditorModal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content" style="height: 85vh; border-radius: 40px;"><div class="modal-header"><h5 class="modal-title">✂️ Advanced Image Editor</h5><button type="button" class="btn-close" onclick="closeToastEditor()"></button></div><div class="modal-body p-0"><div id="tui-image-editor" style="height:100%;"></div></div><div class="modal-footer"><button class="btn-secondary-modal" onclick="closeToastEditor()">Cancel</button><button class="btn-primary-modal" onclick="saveToastImage()">Apply & Next</button></div></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let uploadedImagesModal = [], editUploadedImages = [], variantCountModal = 1, editVariantCount = 0, existingImages = [], toastEditor = null, toastMode = null, toastIndex = null, imageQueue = [], currentQueueIndex = 0;
+
+    document.addEventListener('mousemove', (e) => { const moveX = (e.clientX - window.innerWidth/2)*0.008; const moveY = (e.clientY - window.innerHeight/2)*0.008; const bg = document.getElementById('bg-moving-layer'); if(bg) bg.style.transform = `translate(${moveX}px, ${moveY}px)`; });
+    document.getElementById('searchInput')?.addEventListener('input', function(e) { const term = e.target.value.toLowerCase(); document.querySelectorAll('tbody tr').forEach(row => { const name = row.querySelector('.product-name')?.textContent.toLowerCase(); row.style.display = name && name.includes(term) ? '' : 'none'; }); });
+
+    function addProduct() { document.getElementById('addProductFormModal').reset(); uploadedImagesModal = []; variantCountModal = 1; updateImagePreviewModal(); document.getElementById('variantsContainerModal').innerHTML = `<div class="variant-item"><div class="variant-header d-flex justify-content-between mb-3"><span class="variant-title fw-bold fs-5">Variant 1</span></div><div class="row g-3"><div class="col-md-4"><label class="form-label">Name</label><input type="text" class="form-control" name="variantName[]" required></div><div class="col-md-4"><label class="form-label">Price (₹)</label><input type="number" class="form-control" name="variantPrice[]" min="0" step="0.01" required></div><div class="col-md-4"><label class="form-label">Stock</label><input type="number" class="form-control" name="variantStock[]" min="0" required></div></div></div>`; new bootstrap.Modal(document.getElementById('addProductModal')).show(); }
+    async function editProduct(id) { Swal.fire({title:'Loading...',allowOutsideClick:false,didOpen:()=>Swal.showLoading()}); try{ const res=await fetch(`/admin/products/${id}/json`); const product=await res.json(); if(!product)throw new Error(); document.getElementById('editProductId').value=product._id; document.getElementById('editName').value=product.name; document.getElementById('editDescription').value=product.description; document.getElementById('editCategory').value=product.category?._id||product.category; document.getElementById('keepImagesInput').value=JSON.stringify(product.images||[]); existingImages=[...(product.images||[])]; const existDiv=document.getElementById('existingImagesContainer'); if(product.images?.length){ existDiv.innerHTML=`<label class="form-label fw-bold">Existing Images (click ✖ to remove)</label><div id="existingImagesList" class="d-flex flex-wrap gap-3">${existingImages.map((img,i)=>`<div class="position-relative"><img src="/uploads/${img}" style="width:90px;height:90px;object-fit:cover;border-radius:20px;border:1px solid gold;"><button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 rounded-circle p-0" style="width:26px;height:26px;" onclick="removeExistingImage(${i})">✖</button></div>`).join('')}</div>`;}else{existDiv.innerHTML='<i>No existing images</i>';} const varContainer=document.getElementById('editVariantsContainerModal'); varContainer.innerHTML=''; if(product.variants?.length){ product.variants.forEach((v,i)=>{addEditVariantModal(v,i);}); editVariantCount=product.variants.length;}else{addEditVariantModal(null,0);editVariantCount=1;} Swal.close(); new bootstrap.Modal(document.getElementById('editProductModal')).show(); }catch(e){Swal.close();Swal.fire('Error','Failed to load','error');} }
+    function addEditVariantModal(variant=null,idx=null){ const container=document.getElementById('editVariantsContainerModal'); const div=document.createElement('div'); div.className='variant-item mb-3'; const num=(idx!==null?idx+1:++editVariantCount); div.innerHTML=`<div class="d-flex justify-content-between"><span class="fw-bold fs-5">Variant ${num}</span><button class="btn btn-sm btn-outline-danger rounded-pill" onclick="this.closest('.variant-item').remove()">Remove</button></div><div class="row g-3 mt-2"><div class="col-md-4"><input type="text" class="form-control" name="variantName[]" placeholder="Name" value="${variant?.name||''}" required></div><div class="col-md-4"><input type="number" class="form-control" name="variantPrice[]" placeholder="Price" value="${variant?.price||''}" required></div><div class="col-md-4"><input type="number" class="form-control" name="variantStock[]" placeholder="Stock" value="${variant?.stock||''}" required></div></div>`; container.appendChild(div); }
+    function removeExistingImage(index){ existingImages.splice(index,1); document.getElementById('keepImagesInput').value=JSON.stringify(existingImages); const container=document.getElementById('existingImagesList'); if(container) container.innerHTML=existingImages.map((img,i)=>`<div class="position-relative"><img src="/uploads/${img}" style="width:90px;height:90px;border-radius:20px;"><button class="btn btn-sm btn-danger position-absolute top-0 end-0 rounded-circle" onclick="removeExistingImage(${i})">✖</button></div>`).join(''); }
+    function updateImagePreviewModal(){ document.getElementById('imagePreviewModal').innerHTML=uploadedImagesModal.map((img,i)=>`<div class="position-relative"><img src="${img.url}" style="width:100px;height:100px;object-fit:cover;border-radius:16px;border:1px solid gold;"><button class="btn btn-sm btn-danger position-absolute top-0 end-0 rounded-circle" onclick="removeImageModal(${i})">✖</button></div>`).join(''); }
+    function removeImageModal(i){ uploadedImagesModal.splice(i,1); updateImagePreviewModal();}
+    function addVariantModal(){ variantCountModal++; const container=document.getElementById('variantsContainerModal'); const div=document.createElement('div'); div.className='variant-item mt-3'; div.innerHTML=`<div class="d-flex justify-content-between"><span class="fw-bold">Variant ${variantCountModal}</span><button class="btn btn-sm btn-outline-danger rounded-pill" onclick="this.closest('.variant-item').remove()">Remove</button></div><div class="row g-3 mt-2"><div class="col-md-4"><input type="text" class="form-control" name="variantName[]" required></div><div class="col-md-4"><input type="number" class="form-control" name="variantPrice[]" min="0" step="0.01" required></div><div class="col-md-4"><input type="number" class="form-control" name="variantStock[]" min="0" required></div></div>`; container.appendChild(div); }
+    async function submitAddProductForm(){ if(uploadedImagesModal.length<3){ Swal.fire({icon:'warning',title:'Need 3+ Images',text:'Upload at least 3 product images',background:'#0f1218',color:'#fff'}); return; } const formData=new FormData(document.getElementById('addProductFormModal')); uploadedImagesModal.forEach(img=>formData.append('productImages',img.file)); Swal.fire({title:'Creating...',allowOutsideClick:false, didOpen:()=>Swal.showLoading()}); const res=await fetch('/admin/products/add',{method:'POST',body:formData}); const data=await res.json(); if(data.success){ Swal.fire({title:'Success!',icon:'success',timer:1500,showConfirmButton:false}).then(()=>location.reload());}else{Swal.fire('Error',data.message,'error');} }
+    async function submitEditProductForm(){ const existingLen=existingImages.length; if((existingLen+editUploadedImages.length)<3){ Swal.fire({icon:'warning',title:'Minimum 3 images',text:'Keep or add at least 3 images'}); return;} const formData=new FormData(document.getElementById('editProductFormModal')); editUploadedImages.forEach(img=>formData.append('productImages',img.file)); const id=document.getElementById('editProductId').value; Swal.fire({title:'Updating...',didOpen:()=>Swal.showLoading()}); const res=await fetch(`/admin/products/${id}`,{method:'PUT',body:formData}); const data=await res.json(); if(data.success){ Swal.fire({title:'Updated',icon:'success',timer:1500}).then(()=>location.reload());}else{Swal.fire('Error',data.message,'error');} }
+    function toggleStatus(id){ Swal.fire({title:'Toggle status?',icon:'question',showCancelButton:true,confirmButtonColor:'#E5B63E',confirmButtonText:'Yes',background:'#0f1218'}).then(res=>{if(res.isConfirmed)fetch(`/admin/products/${id}/toggle-status`,{method:'PATCH'}).then(r=>r.json()).then(d=>d.success&&location.reload());});}
+    function deleteProduct(id){ Swal.fire({title:'Delete product?',text:'Irreversible',icon:'warning',showCancelButton:true,confirmButtonColor:'#ff5252',confirmButtonText:'Delete',background:'#0f1218'}).then(res=>{if(res.isConfirmed)fetch(`/admin/products/${id}`,{method:'DELETE'}).then(r=>r.json()).then(d=>d.success&&location.reload());});}
+    function exportProducts(){ Swal.fire({title:'Export format',showCancelButton:true,confirmButtonText:'CSV',showDenyButton:true,denyButtonText:'Excel',background:'#0f1218'}).then(res=>{if(res.isConfirmed)window.location.href='/admin/products/export/csv';else if(res.isDenied)window.location.href='/admin/products/export/excel';});}
+    document.getElementById('productImagesModal')?.addEventListener('change',function(e){ const files=Array.from(e.target.files); imageQueue=files.filter(f=>f.type.startsWith('image/')); currentQueueIndex=0; if(imageQueue.length)openToastEditor(imageQueue[0],'add',0); e.target.value='';});
+    document.getElementById('editProductImagesModal')?.addEventListener('change',function(e){ editUploadedImages=[]; const files=Array.from(e.target.files); imageQueue=files.filter(f=>f.type.startsWith('image/')); currentQueueIndex=0; if(imageQueue.length)openToastEditor(imageQueue[0],'edit',0); e.target.value=''; updateEditImagePreview();});
+    function updateEditImagePreview(){ document.getElementById('editImagePreviewModal').innerHTML=editUploadedImages.map((img,i)=>`<div class="position-relative"><img src="${img.url}" style="width:90px;height:90px;border-radius:20px;"><button class="btn btn-sm btn-danger position-absolute top-0 end-0 rounded-circle" onclick="removeEditImage(${i})">✖</button></div>`).join('');}
+    function removeEditImage(i){ editUploadedImages.splice(i,1); updateEditImagePreview();}
+    function openToastEditor(file,mode,index){ toastMode=mode; toastIndex=index; const reader=new FileReader(); reader.onload=function(e){ const modal=new bootstrap.Modal(document.getElementById('toastEditorModal')); modal.show(); setTimeout(()=>{ if(toastEditor)toastEditor.destroy(); toastEditor=new tui.ImageEditor('#tui-image-editor',{includeUI:{loadImage:{path:e.target.result,name:'img'},theme:{},menu:['crop','flip','rotate','draw','filter'],initMenu:'crop',menuBarPosition:'bottom'},cssMaxWidth:800,cssMaxHeight:600}); },100); }; reader.readAsDataURL(file); }
+    function saveToastImage(){ const dataURL=toastEditor.toDataURL(); fetch(dataURL).then(res=>res.blob()).then(blob=>{ const file=new File([blob],'edited.jpg',{type:'image/jpeg'}); const url=URL.createObjectURL(blob); if(toastMode==='add'){ if(toastIndex!==null&&toastIndex<uploadedImagesModal.length) uploadedImagesModal[toastIndex]={file,url}; else uploadedImagesModal.push({file,url}); updateImagePreviewModal(); }else{ if(toastIndex!==null&&toastIndex<editUploadedImages.length) editUploadedImages[toastIndex]={file,url}; else editUploadedImages.push({file,url}); updateEditImagePreview(); } currentQueueIndex++; if(currentQueueIndex<imageQueue.length) openToastEditor(imageQueue[currentQueueIndex],toastMode,currentQueueIndex); else{ Swal.fire({title:'Editing done!',icon:'success',timer:1000,showConfirmButton:false}); closeToastEditor(); } }); }
+    function closeToastEditor(){ if(toastEditor){toastEditor.destroy(); toastEditor=null;} bootstrap.Modal.getInstance(document.getElementById('toastEditorModal'))?.hide(); }
+</script>
+</body>
+</html>

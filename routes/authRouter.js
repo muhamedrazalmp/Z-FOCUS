@@ -1,24 +1,10 @@
 import express from 'express';
 import passport from 'passport';
-import {
-  forgotPassword,
-  getForgotPage,
-  getLoginPage,
-  getSignPage,
-  getSignupOtp,
-  logout,
-  postLogin,
-  postSignup,
-  postSignupOtp,
-  resendOtp,
-  resetPassword,
-  googleAuth,
-  getHomePage
-} from '../controllers/user/auth/auth.controller.js';  // <-- note the .js
+import * as authController from '../controllers/user/auth/auth.controller.js';
 
 const router = express.Router();
 
-router.get('/', getHomePage);
+router.get('/', authController.getHomePage);
 
 /* ------------------ GOOGLE OAUTH ------------------ */
 router.get(
@@ -29,25 +15,25 @@ router.get(
 router.get(
   "/auth/google/callback",
   passport.authenticate("google", { failureRedirect: "/login" }),
-  googleAuth
+  authController.googleAuth
 );
 
-router.get('/login',getLoginPage);
-router.post('/login',postLogin);
-router.get('/signup',getSignPage);
-router.post('/signup',postSignup);
+router.get('/login', authController.getLoginPage);
+router.post('/login', authController.postLogin);
+router.get('/signup', authController.getSignPage);
+router.post('/signup', authController.postSignup);
 
-router.get('/signup-verify',getSignupOtp);
-router.post('/signup-verify',postSignupOtp);
-router.post('/resend-otp',resendOtp);
+router.get('/signup-verify', authController.getSignupOtp);
+router.post('/signup-verify', authController.postSignupOtp);
+router.post('/resend-otp', authController.resendOtp);
 
 
-router.get('/forgot-password',getForgotPage)
-router.post('/forgot-password',forgotPassword)
+router.get('/forgot-password', authController.getForgotPage)
+router.post('/forgot-password', authController.forgotPassword)
 
-router.get('/reset',resetPassword)
+router.get('/reset', authController.resetPassword)
 
-router.get('/logout',logout);
+router.get('/logout', authController.logout);
 
 
 export default router;

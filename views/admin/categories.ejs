@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categories | Z-FOCUS Admin</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        :root {
+            --deep-black: #050505;
+            --gold: #D4AF37;
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-muted: #a0a0a0;
+            --bg-dark: #080a0f;
+        }
+
+        body { 
+            background-color: var(--deep-black); 
+            color: #fff; 
+            font-family: 'Inter', sans-serif; 
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        #bg-moving-layer {
+            position: fixed;
+            top: -10%; left: -10%;
+            width: 120%; height: 120%;
+            background: linear-gradient(rgba(5, 5, 5, 0.85), rgba(5, 5, 5, 0.85)), 
+                        url('/images/wallpaperflare.com_wallpaper.jpg');
+            background-size: cover;
+            z-index: -1;
+        }
+
+        .sidebar {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid var(--glass-border);
+            min-height: 100vh;
+            width: 250px;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            margin: 4px 12px;
+        }
+
+        .sidebar-link:hover, .sidebar-link.active {
+            background: var(--gold);
+            color: #000;
+            font-weight: 600;
+        }
+
+        .sidebar-link i {
+            margin-right: 12px;
+            font-size: 1.1rem;
+        }
+
+        /* Heading & Search Bar */
+        .page-header { padding: 40px; }
+        
+        .btn-add { 
+            background: var(--gold); 
+            color: #000; 
+            border: none; 
+            padding: 10px 22px; 
+            border-radius: 8px; 
+            font-weight: 700; 
+            font-size: 0.85rem; 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: 0.3s; 
+            box-shadow: 0 4px 15px var(--gold-glow);
+        }
+        .btn-add:hover { 
+            background: #fff; 
+            transform: translateY(-3px); 
+            box-shadow: 0 8px 25px var(--gold-glow);
+        }
+        
+        .search-container { 
+            background: var(--glass); 
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            padding: 15px 25px; 
+            border-radius: 16px; 
+            margin: 0 40px 20px; 
+            display: flex; 
+            align-items: center; 
+            gap: 15px; 
+        }
+        .search-input { 
+            background: rgba(0, 0, 0, 0.2); 
+            border: 1px solid var(--glass-border); 
+            color: #fff; 
+            border-radius: 8px; 
+            padding: 8px 15px; 
+            width: 400px; 
+            font-size: 0.9rem; 
+        }
+        .search-input:focus {
+            border-color: var(--gold);
+            outline: none;
+            box-shadow: 0 0 10px var(--gold-glow);
+        }
+        
+        /* Table Styles */
+        .table-card { 
+            background: var(--glass); 
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px; 
+            margin: 0 40px 40px; 
+            overflow: hidden; 
+        }
+        .table { margin-bottom: 0; color: var(--text-muted); font-size: 0.85rem; }
+        .table thead th { 
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid var(--glass-border); 
+            padding: 18px 20px; 
+            font-weight: 600; 
+            color: var(--gold); 
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .table tbody td { border-bottom: 1px solid var(--glass-border); padding: 18px 20px; vertical-align: middle; }
+        .table-dark { --bs-table-bg: transparent; }
+        
+        /* Category Image in Table */
+        .category-image-cell {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 12px;
+        }
+        
+        .category-placeholder {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--text-muted);
+        }
+        
+        /* Status Pills */
+        .status-pill { 
+            padding: 4px 12px; 
+            border-radius: 20px; 
+            font-size: 0.75rem; 
+            border: 1px solid transparent; 
+            display: flex; 
+            align-items: center; 
+            width: fit-content; 
+            gap: 6px; 
+        }
+        .status-active { background: rgba(0, 184, 148, 0.1); color: #00b894; border-color: #00b89433; }
+        .status-inactive { background: rgba(255, 82, 82, 0.1); color: #ff5252; border-color: #ff525233; }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+        .action-btn { 
+            color: var(--text-muted); 
+            background: none; 
+            border: none; 
+            font-size: 1.1rem; 
+            margin: 0 4px;
+            transition: 0.2s; 
+        }
+        .action-btn:hover { color: var(--gold); transform: scale(1.1); }
+        .btn-delete:hover { color: #ff5252; }
+
+        .form-check-input:checked { background-color: var(--gold); border-color: var(--gold); }
+        
+        /* Product Count Badge */
+        .product-count {
+            background: var(--gold);
+            color: #000;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+<div id="bg-moving-layer"></div>
+
+ <%- include('../partials/adminSidebar') %>
+
+<div class="main-content">
+
+    <%- include('../partials/adminHeader') %>
+
+
+    <div class="page-header d-flex justify-content-between align-items-end">
+        <div>
+            <h4 class="mb-1 fw-bold">Categories</h4>
+            <p class="text-muted small mb-0">Manage product categories and organization.</p>
+        </div>
+        <div>
+            <button class="btn-add" onclick="addCategory()">
+                <i class="bi bi-plus-circle me-2"></i>Add Category
+            </button>
+        </div>
+    </div>
+
+    <div class="search-container">
+        <input type="text" id="categorySearch" class="search-input" placeholder="Search by category name or description..." onkeyup="filterTable()">
+        <span class="text-secondary small" id="categoryCount"><%= categories ? categories.length : 0 %> categories found</span>
+    </div>
+
+    <div class="table-card">
+        <table class="table table-dark" id="categoryTable">
+            <thead>
+                <tr>
+                    <th>Image</th>
+                    <th>Category Name</th>
+                    <th>Description</th>
+                    <th>Products</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (categories && categories.length > 0) { %>
+                    <% categories.forEach(category => { %>
+                    <tr id="row-<%= category._id %>">
+                        <td>
+                            <% if (category.image) { %>
+                                <img src="/uploads/<%= category.image %>" class="category-image-cell" alt="<%= category.name %>">
+                            <% } else { %>
+                                <div class="category-placeholder">
+                                    <i class="bi bi-tags"></i>
+                                </div>
+                            <% } %>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-white name-cell"><%= category.name %></div>
+                        </td>
+                        <td class="desc-cell"><%= category.description || 'No description available' %></td>
+                        <td>
+                            <span class="product-count"><%= category.productCount || 0 %></span>
+                        </td>
+                        <td>
+                            <div id="status-<%= category._id %>" class="status-pill <%= category.isActive ? 'status-active' : 'status-inactive' %>">
+                                <span class="dot"></span> <%= category.isActive ? 'Active' : 'Inactive' %>
+                            </div>
+                        </td>
+                        <td>
+                            <button class="action-btn" onclick="editCategory('<%= category._id %>')" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="action-btn" onclick="toggleStatus('<%= category._id %>')" title="Toggle Status">
+                                <i class="bi bi-toggle-on"></i>
+                            </button>
+                            <button class="action-btn btn-delete" onclick="deleteCategory('<%= category._id %>')" title="Delete">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="bi bi-tags display-4 d-block mb-3"></i>
+                            No categories found. Click "Add Category" to create your first category.
+                        </td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // Background movement effect
+    document.addEventListener('mousemove', (e) => {
+        const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
+        const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
+        const bg = document.getElementById('bg-moving-layer');
+        if(bg) bg.style.transform = `translate(${moveX}px, ${moveY}px)`;
+    });
+
+    // Search filter function
+    function filterTable() {
+        const input = document.getElementById("categorySearch");
+        const filter = input.value.toLowerCase();
+        const table = document.getElementById("categoryTable");
+        const tr = table.getElementsByTagName("tr");
+        let count = 0;
+
+        for (let i = 1; i < tr.length; i++) {
+            const name = tr[i].querySelector(".name-cell")?.textContent.toLowerCase() || "";
+            const desc = tr[i].querySelector(".desc-cell")?.textContent.toLowerCase() || "";
+            
+            if (name.includes(filter) || desc.includes(filter)) {
+                tr[i].style.display = "";
+                count++;
+            } else {
+                tr[i].style.display = "none";
+            }
+        }
+        document.getElementById("categoryCount").innerText = `${count} categories found`;
+    }
+
+    // Add Category
+    function addCategory() {
+        Swal.fire({
+            title: 'Add New Category',
+            html: `
+                <div class="text-start">
+                    <div class="mb-3">
+                        <label class="form-label">Category Name</label>
+                        <input type="text" id="categoryName" class="form-control" placeholder="Enter category name">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea id="categoryDesc" class="form-control" rows="3" placeholder="Enter category description"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Category Image</label>
+                        <input type="file" id="categoryImage" class="form-control" accept="image/*">
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonColor: '#D4AF37',
+            cancelButtonColor: '#1e222d',
+            confirmButtonText: 'Create Category',
+            background: '#0f1218',
+            color: '#fff',
+            preConfirm: () => {
+                const name = document.getElementById('categoryName').value;
+                const desc = document.getElementById('categoryDesc').value;
+                
+                if (!name || !name.trim()) {
+                    Swal.showValidationMessage('Please enter a category name');
+                    return false;
+                }
+                
+                return { name, desc };
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const { name, desc } = result.value;
+                
+                const formData = new FormData();
+                formData.append('name', name);
+                formData.append('description', desc);
+                
+                const imageFile = document.getElementById('categoryImage').files[0];
+                if (imageFile) {
+                    formData.append('image', imageFile);
+                }
+                
+                fetch('/admin/categories', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: 'Category created successfully',
+                            icon: 'success',
+                            timer: 1500,
+                            showConfirmButton: false,
+                            background: '#0f1218',
+                            color: '#fff'
+                        });
+                        location.reload();
+                    } else {
+                        Swal.fire('Error', data.message || 'Failed to create category', 'error');
+                    }
+                })
+                .catch(error => {
+                    Swal.fire('Error', 'Something went wrong', 'error');
+                });
+            }
+        });
+    }
+
+    // Edit Category
+    function editCategory(categoryId) {
+        // Fetch current category data
+        fetch(`/admin/categories/${categoryId}`)
+            .then(response => response.json())
+            .then(category => {
+                Swal.fire({
+                    title: 'Edit Category',
+                    html: `
+                        <div class="text-start">
+                            <div class="mb-3">
+                                <label class="form-label">Category Name</label>
+                                <input type="text" id="categoryName" class="form-control" value="${category.name}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Description</label>
+                                <textarea id="categoryDesc" class="form-control" rows="3">${category.description || ''}</textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Category Image</label>
+                                <input type="file" id="categoryImage" class="form-control" accept="image/*">
+                            </div>
+                        </div>
+                    `,
+                    showCancelButton: true,
+                    confirmButtonColor: '#D4AF37',
+                    cancelButtonColor: '#1e222d',
+                    confirmButtonText: 'Update Category',
+                    background: '#0f1218',
+                    color: '#fff',
+                    preConfirm: () => {
+                        const name = document.getElementById('categoryName').value;
+                        const desc = document.getElementById('categoryDesc').value;
+                        
+                        if (!name || !name.trim()) {
+                            Swal.showValidationMessage('Please enter a category name');
+                            return false;
+                        }
+                        
+                        return { name, desc };
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        const { name, desc } = result.value;
+                        
+                        const formData = new FormData();
+                        formData.append('name', name);
+                        formData.append('description', desc);
+                        
+                        const imageFile = document.getElementById('categoryImage').files[0];
+                        if (imageFile) {
+                            formData.append('image', imageFile);
+                        }
+                        
+                        fetch(`/admin/categories/${categoryId}`, {
+                            method: 'PUT',
+                            body: formData
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                Swal.fire({
+                                    title: 'Success!',
+                                    text: 'Category updated successfully',
+                                    icon: 'success',
+                                    timer: 1500,
+                                    showConfirmButton: false,
+                                    background: '#0f1218',
+                                    color: '#fff'
+                                });
+                                location.reload();
+                            } else {
+                                Swal.fire('Error', data.message || 'Failed to update category', 'error');
+                            }
+                        });
+                    }
+                });
+            });
+    }
+
+    // Toggle Category Status
+    function toggleStatus(categoryId) {
+        Swal.fire({
+            title: 'Toggle Category Status',
+            text: 'Are you sure you want to toggle this category status?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#D4AF37',
+            cancelButtonColor: '#1e222d',
+            confirmButtonText: 'Yes, toggle it!',
+            background: '#0f1218',
+            color: '#fff'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch(`/admin/categories/${categoryId}/toggle-status`, {
+                    method: 'PATCH'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update UI status
+                        const statusPill = document.getElementById(`status-${categoryId}`);
+                        if (data.isActive) {
+                            statusPill.className = 'status-pill status-active';
+                            statusPill.innerHTML = '<span class="dot"></span> Active';
+                        } else {
+                            statusPill.className = 'status-pill status-inactive';
+                            statusPill.innerHTML = '<span class="dot"></span> Inactive';
+                        }
+                        
+                        Swal.fire({
+                            title: 'Success!',
+                            text: 'Category status updated successfully',
+                            icon: 'success',
+                            timer: 1500,
+                            showConfirmButton: false,
+                            background: '#0f1218',
+                            color: '#fff'
+                        });
+                    } else {
+                        Swal.fire('Error', data.message || 'Failed to update category status', 'error');
+                    }
+                })
+                .catch(error => {
+                    Swal.fire('Error', 'Something went wrong', 'error');
+                });
+            }
+        });
+    }
+
+    // Delete Category
+    function deleteCategory(categoryId) {
+        Swal.fire({
+            title: 'Delete Category',
+            text: 'Are you sure you want to delete this category? This will also affect all products in this category!',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#D4AF37',
+            cancelButtonColor: '#1e222d',
+            confirmButtonText: 'Yes, delete it!',
+            background: '#0f1218',
+            color: '#fff'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch(`/admin/categories/${categoryId}`, {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById(`row-${categoryId}`).remove();
+                        Swal.fire({
+                            title: 'Deleted!',
+                            text: 'Category has been deleted successfully',
+                            icon: 'success',
+                            timer: 1500,
+                            showConfirmButton: false,
+                            background: '#0f1218',
+                            color: '#fff'
+                        });
+                        // Update count
+                        const remainingRows = document.querySelectorAll('#categoryTable tbody tr:not([style*="display: none"])').length;
+                        document.getElementById("categoryCount").innerText = `${remainingRows} categories found`;
+                    } else {
+                        Swal.fire('Error', data.message || 'Failed to delete category', 'error');
+                    }
+                })
+                .catch(error => {
+                    Swal.fire('Error', 'Something went wrong', 'error');
+                });
+            }
+        });
+    }
+</script>
+
+</body>
+</html>

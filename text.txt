@@ -1,80 +1,2622 @@
-import express from 'express';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import 'dotenv/config';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products | Z-FOCUS Admin</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        :root {
+            --deep-black: #050505;
+            --gold: #D4AF37;
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-muted: #a0a0a0;
+        }
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+        body { 
+            background-color: var(--deep-black); 
+            color: #fff; 
+            font-family: 'Inter', sans-serif; 
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
 
-const app = express();
+        #bg-moving-layer {
+            position: fixed;
+            top: -10%; left: -10%;
+            width: 120%; height: 120%;
+            background: linear-gradient(rgba(5, 5, 5, 0.85), rgba(5, 5, 5, 0.85)), 
+                        url('/images/wallpaperflare.com_wallpaper.jpg');
+            background-size: cover;
+            z-index: -1;
+        }
 
-app.use(express.static(path.join(__dirname, 'public')));
+        .main-content { 
+            margin-left: 260px; 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            position: relative; 
+        }
 
-app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
+        /* Header Section */
+        .header-section { padding: 40px 40px 10px; }
 
-app.get('/',(req,res)=>{
-    res.render('user/home/land.ejs')
-})
+        .btn-add { 
+            background: var(--gold); 
+            color: #000; 
+            border: none; 
+            padding: 10px 22px; 
+            border-radius: 8px; 
+            font-weight: 700; 
+            font-size: 0.85rem; 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: 0.3s; 
+            box-shadow: 0 4px 15px var(--gold-glow);
+        }
+        .btn-add:hover { 
+            background: #fff; 
+            transform: translateY(-3px); 
+            box-shadow: 0 8px 25px var(--gold-glow);
+        }
 
-app.get('/signup',(req,res)=>{
-    res.render('user/Auth/signup.ejs');
-})
+        .btn-export {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            color: #fff;
+            padding: 10px 22px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            transition: 0.3s;
+        }
+        .btn-export:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: var(--gold);
+        }
 
-app.get('/otp',(req,res)=>{
-    res.render('user/Auth/signup-verify.ejs');
-})
+        /* Search & Filter Bar */
+        .filter-bar { 
+            background: var(--glass); 
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            padding: 15px 25px; 
+            border-radius: 16px; 
+            margin: 20px 40px; 
+            display: flex; 
+            align-items: center; 
+            gap: 15px; 
+        }
 
-app.get('/login',(req,res)=>{
-    res.render('user/Auth/login.ejs');
-})
+        .search-container input { 
+            background: rgba(0, 0, 0, 0.2); 
+            border: 1px solid var(--glass-border); 
+            color: #fff; 
+            border-radius: 8px; 
+            padding: 8px 15px; 
+            width: 400px; 
+            font-size: 0.9rem; 
+        }
+        .search-container input:focus {
+            border-color: var(--gold);
+            outline: none;
+            box-shadow: 0 0 10px var(--gold-glow);
+        }
 
-app.get('/forgot',(req,res)=>{
-    res.render('user/Auth/forgot.ejs');
-})
+        .filter-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
 
-app.get('/forgot-otp',(req,res)=>{
-    res.render('user/Auth/forgot-verify.ejs');
-})
+        /* Table Styles */
+        .table-container { 
+            background: var(--glass); 
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px; 
+            margin: 0 40px 40px; 
+            overflow: hidden; 
+        }
 
-app.get('/reset',(req,res)=>{
-    res.render('user/Auth/reset-password.ejs');
-})
+        .table { margin-bottom: 0; color: var(--text-muted); font-size: 0.85rem; background: transparent !important; }
+        
+        .table thead th { 
+            background: rgba(255, 255, 255, 0.02) !important;
+            border-bottom: 1px solid var(--glass-border); 
+            padding: 18px 25px; 
+            font-weight: 600; 
+            color: var(--gold); 
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
 
-app.get('/profile',(req,res)=>{
-    res.render('user/home/profile.ejs');
-})
+        .table tbody td { 
+            border-bottom: 1px solid var(--glass-border); 
+            padding: 18px 25px; 
+            vertical-align: middle; 
+            background: transparent !important;
+            color: #e6edf3;
+        }
 
-app.get('/profile-reset',(req,res)=>{
-    res.render('user/home/reset.ejs');
-})
+        .table tbody tr:hover { background: rgba(255,255,255,0.02) !important; }
 
-app.get('/profile-edit', (req, res) => {
-  res.render('user/home/edit', {
-    title: 'Edit Profile | Z-FOCUS',
-    user: req.user || {}
-  });
+        /* Product Identity */
+        .product-info { display: flex; align-items: center; gap: 15px; }
+        .product-img-box {
+            width: 45px; height: 45px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+        .product-img-box img { width: 100%; height: 100%; object-fit: cover; }
+        .product-name { font-weight: 500; margin: 0; color: #fff; }
+
+        /* Status Pills */
+        .status-pill { padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; }
+        .status-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+        .pill-in-stock { background: rgba(0, 184, 148, 0.1); color: #00b894; border-color: #00b89433; }
+        .pill-low-stock { background: rgba(245, 158, 11, 0.1); color: #f59e0b; border-color: #f59e0b33; }
+        .pill-out-stock { background: rgba(255, 82, 82, 0.1); color: #ff5252; border-color: #ff525233; }
+
+        /* Action Icons */
+        .action-btn { color: var(--text-muted); background: none; border: none; font-size: 1.1rem; margin-left: 10px; transition: 0.2s; }
+        .action-btn:hover { color: var(--gold); transform: scale(1.1); }
+        .delete-icon:hover { color: #ff5252; }
+
+        /* Pagination */
+        .pagination .page-link {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            color: #fff;
+            margin: 0 4px;
+            border-radius: 8px !important;
+        }
+
+        .pagination .page-item.active .page-link {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: #000;
+            font-weight: bold;
+        }
+
+        /* Modal Styles to match theme */
+        .modal-content {
+            background: rgba(10, 12, 18, 0.98);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            color: #fff;
+        }
+        .modal-header {
+            border-bottom-color: var(--glass-border);
+        }
+        .modal-header .btn-close {
+            filter: invert(1) grayscale(100%) brightness(200%);
+        }
+        .modal-title {
+            color: var(--gold);
+            font-weight: 600;
+        }
+        .modal-footer {
+            border-top-color: var(--glass-border);
+        }
+        /* Add/Edit Product form inside modal */
+        .form-section {
+            margin-bottom: 30px;
+        }
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--gold);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.9);
+        }
+        .form-control, .form-select {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-radius: 10px;
+            padding: 10px 15px;
+            font-size: 0.95rem;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-color: var(--gold);
+            outline: none;
+            box-shadow: 0 0 8px var(--gold-glow);
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .form-row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+        .image-upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+        .image-upload-area:hover {
+            border-color: var(--gold);
+            background: rgba(255, 183, 3, 0.05);
+        }
+        .upload-icon {
+            font-size: 2rem;
+            color: var(--gold);
+            margin-bottom: 10px;
+        }
+        .upload-text {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+        }
+        .image-preview {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .preview-item {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+        }
+        .preview-item img {
+            width: 100%;
+            height: 100px;
+            object-fit: cover;
+        }
+        .remove-image {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(220, 53, 69, 0.9);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+        }
+        .existing-images {
+            margin-top: 20px;
+        }
+        .existing-image-item {
+            position: relative;
+            display: inline-block;
+            margin: 0 10px 10px 0;
+        }
+        .variants-container {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        .variant-item {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .variant-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .variant-title {
+            font-weight: 600;
+            color: var(--gold);
+        }
+        .btn-danger-sm {
+            background: transparent;
+            color: #dc3545;
+            border: 1px solid #dc3545;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            transition: 0.2s;
+        }
+        .btn-danger-sm:hover {
+            background: #dc3545;
+            color: #fff;
+        }
+        .btn-secondary-modal {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: #fff;
+            padding: 8px 20px;
+            border-radius: 8px;
+            transition: 0.2s;
+        }
+        .btn-secondary-modal:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+        .btn-primary-modal {
+            background: var(--gold);
+            border: none;
+            color: #000;
+            font-weight: 600;
+            padding: 8px 25px;
+            border-radius: 8px;
+            transition: 0.2s;
+        }
+        .btn-primary-modal:hover {
+            background: #fff;
+            transform: translateY(-2px);
+        }
+        @media (max-width: 768px) {
+            .form-row, .form-row-3 { grid-template-columns: 1fr; }
+            .main-content { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="bg-moving-layer"></div>
+
+<div class="sidebar">
+    <%- include('../partials/adminSidebar') %>
+</div>
+
+<div class="main-content">
+    <%- include('../partials/adminHeader') %>
+
+    <div class="header-section">
+        <div class="d-flex justify-content-between align-items-end">
+            <div>
+                <h4 class="fw-bold mb-1">Products</h4>
+                <p class="text-muted small mb-0">Manage your product inventory and catalog.</p>
+            </div>
+            <div class="d-flex gap-3">
+                <button class="btn btn-export" onclick="exportProducts()">
+                    <i class="bi bi-download me-2"></i>Export
+                </button>
+                <button class="btn btn-add" onclick="addProduct()">
+                    <i class="bi bi-plus-lg me-2"></i>Add Product
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        <div class="search-container">
+            <input type="text" placeholder="Search products..." id="searchInput">
+        </div>
+        <button class="filter-btn">
+            <i class="bi bi-filter"></i> Filters
+        </button>
+        <div class="text-muted small border-start ps-3">
+            <%= products.length %> products found
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table class="table table-dark">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>ID</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (products && products.length > 0) { %>
+                    <% products.forEach(product => { %>
+                        <% 
+                            let totalStock = product.variants ? product.variants.reduce((sum, v) => sum + (v.stock || 0), 0) : 0;
+                            let statusClass = "pill-in-stock";
+                            let statusLabel = "In Stock";
+                            
+                            if(totalStock === 0) {
+                                statusClass = "pill-out-stock";
+                                statusLabel = "Out of Stock";
+                            } else if(totalStock < 10) {
+                                statusClass = "pill-low-stock";
+                                statusLabel = "Low Stock";
+                            }
+                        %>
+                        <tr>
+                            <td>
+                                <div class="product-info">
+                                    <div class="product-img-box">
+                                        <% if (product.images && product.images.length > 0) { %>
+                                            <img src="/uploads/<%= product.images[0] %>" alt="">
+                                        <% } else { %>
+                                            <i class="bi bi-camera text-muted"></i>
+                                        <% } %>
+                                    </div>
+                                    <p class="product-name"><%= product.name %></p>
+                                </div>
+                            </td>
+                            <td class="text-muted"><%= (product.sku || product._id.toString().slice(-6)).toUpperCase() %></td>
+                            <td><%= product.category ? product.category.name : 'Uncategorized' %></td>
+                            <td class="fw-bold text-white">
+                                ₹<%= product.variants && product.variants.length > 0 ? product.variants[0].price.toLocaleString() : '0' %>
+                            </td>
+                            <td><%= totalStock %></td>
+                            <td>
+                                <span class="status-pill <%= statusClass %>">
+                                    <%= statusLabel %>
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <button class="action-btn" onclick="editProduct('<%= product._id %>')">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="action-btn" onclick="toggleStatus('<%= product._id %>')">
+                                    <i class="bi bi-toggle2-on"></i>
+                                </button>
+                                <button class="action-btn delete-icon" onclick="deleteProduct('<%= product._id %>')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <p class="text-muted">No products found</p>
+                        </td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <% if (totalPages > 1) { %>
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            <% if (currentPage > 1) { %>
+                <li class="page-item"><a class="page-link" href="?page=<%= currentPage - 1 %>">Previous</a></li>
+            <% } %>
+
+            <% for (let i = 1; i <= totalPages; i++) { %>
+                <li class="page-item <%= currentPage === i ? 'active' : '' %>">
+                    <a class="page-link" href="?page=<%= i %>"><%= i %></a>
+                </li>
+            <% } %>
+
+            <% if (currentPage < totalPages) { %>
+                <li class="page-item"><a class="page-link" href="?page=<%= currentPage + 1 %>">Next</a></li>
+            <% } %>
+        </ul>
+    </nav>
+    <% } %>
+</div>
+
+<!-- Add Product Modal -->
+<div class="modal fade" id="addProductModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="addProductModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addProductModalLabel"><i class="bi bi-plus-circle me-2"></i>Add New Product</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addProductFormModal" enctype="multipart/form-data">
+                    <!-- Basic Information -->
+                    <div class="form-section">
+                        <h3 class="section-title">Basic Information</h3>
+                        <div class="form-group">
+                            <label class="form-label">Product Name *</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Product Description *</label>
+                            <textarea class="form-control" name="description" rows="3" required></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Category *</label>
+                                <select class="form-select" name="category" required>
+                                    <option value="">Select Category</option>
+                                    <% categories.forEach(cat => { %>
+                                        <option value="<%= cat._id %>"><%= cat.name %></option>
+                                    <% }) %>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Product Images -->
+                    <div class="form-section">
+                        <h3 class="section-title">Product Images</h3>
+                        <div class="image-upload-area" onclick="document.getElementById('productImagesModal').click()">
+                            <div class="upload-icon"><i class="bi bi-cloud-upload"></i></div>
+                            <div class="upload-text">Click to upload product images<br><small>JPG, PNG, GIF (Max 5MB each)</small></div>
+                        </div>
+                        <input type="file" id="productImagesModal" name="productImages" multiple accept="image/*" style="display: none;">
+                        <div class="image-preview" id="imagePreviewModal"></div>
+                    </div>
+
+                    <!-- Product Variants -->
+                    <div class="form-section">
+                        <h3 class="section-title">Product Variants</h3>
+                        <div class="variants-container" id="variantsContainerModal">
+                            <div class="variant-item">
+                                <div class="variant-header">
+                                    <span class="variant-title">Variant 1</span>
+                                </div>
+                                <div class="form-row-3">
+                                    <div class="form-group">
+                                        <label class="form-label">Variant Name *</label>
+                                        <input type="text" class="form-control" name="variantName[]" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Price (₹) *</label>
+                                        <input type="number" class="form-control" name="variantPrice[]" min="0" step="0.01" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Stock *</label>
+                                        <input type="number" class="form-control" name="variantStock[]" min="0" required>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-secondary-modal" onclick="addVariantModal()">
+                            <i class="bi bi-plus-circle me-2"></i> Add Variant
+                        </button>
+                    </div>
+
+                    <!-- Additional Settings -->
+                    <div class="form-section">
+                        <h3 class="section-title">Additional Settings</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" name="status">
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Featured Product</label>
+                                <select class="form-select" name="featured">
+                                    <option value="no">No</option>
+                                    <option value="yes">Yes</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary-modal" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn-primary-modal" onclick="submitAddProductForm()">Add Product</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Product Modal -->
+<div class="modal fade" id="editProductModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="editProductModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editProductModalLabel"><i class="bi bi-pencil-square me-2"></i>Edit Product</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editProductFormModal" enctype="multipart/form-data">
+                    <input type="hidden" id="editProductId" name="productId">
+                    
+                    <!-- Basic Information -->
+                    <div class="form-section">
+                        <h3 class="section-title">Basic Information</h3>
+                        <div class="form-group">
+                            <label class="form-label">Product Name *</label>
+                            <input type="text" class="form-control" id="editName" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Product Description *</label>
+                            <textarea class="form-control" id="editDescription" name="description" rows="3" required></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Category *</label>
+                                <select class="form-select" id="editCategory" name="category" required>
+                                    <option value="">Select Category</option>
+                                    <% categories.forEach(cat => { %>
+                                        <option value="<%= cat._id %>"><%= cat.name %></option>
+                                    <% }) %>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Product Images -->
+                    <div class="form-section">
+                        <h3 class="section-title">Product Images</h3>
+                        <div class="image-upload-area" onclick="document.getElementById('editProductImagesModal').click()">
+                            <div class="upload-icon"><i class="bi bi-cloud-upload"></i></div>
+                            <div class="upload-text">Click to upload new images<br><small>JPG, PNG, GIF (Max 5MB each)</small></div>
+                        </div>
+                        <input type="file" id="editProductImagesModal" name="productImages" multiple accept="image/*" style="display: none;">
+                        <div class="image-preview" id="editImagePreviewModal"></div>
+                        <div id="existingImagesContainer" class="existing-images"></div>
+                    </div>
+
+                    <!-- Product Variants -->
+                    <div class="form-section">
+                        <h3 class="section-title">Product Variants</h3>
+                        <div class="variants-container" id="editVariantsContainerModal">
+                            <!-- Variants will be dynamically added here -->
+                        </div>
+                        <button type="button" class="btn-secondary-modal" onclick="addEditVariantModal()">
+                            <i class="bi bi-plus-circle me-2"></i> Add Variant
+                        </button>
+                    </div>
+
+                    <!-- Additional Settings -->
+                    <div class="form-section">
+                        <h3 class="section-title">Additional Settings</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" id="editStatus" name="status">
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Featured Product</label>
+                                <select class="form-select" id="editFeatured" name="featured">
+                                    <option value="no">No</option>
+                                    <option value="yes">Yes</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary-modal" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn-primary-modal" onclick="submitEditProductForm()">Update Product</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // --- Background movement effect (unchanged) ---
+    document.addEventListener('mousemove', (e) => {
+        const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
+        const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
+        const bg = document.getElementById('bg-moving-layer');
+        if(bg) bg.style.transform = `translate(${moveX}px, ${moveY}px)`;
+    });
+
+    // --- Original search logic (unchanged) ---
+    document.getElementById('searchInput').addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const rows = document.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+            const productName = row.querySelector('.product-name')?.textContent.toLowerCase();
+            if (productName && productName.includes(searchTerm)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    });
+
+    // --- Add Product Modal Functions ---
+    function addProduct() { 
+        // Reset form
+        document.getElementById('addProductFormModal').reset();
+        uploadedImagesModal = [];
+        variantCountModal = 1;
+        updateImagePreviewModal();
+        // Reset variants container to just one variant
+        const container = document.getElementById('variantsContainerModal');
+        container.innerHTML = `
+            <div class="variant-item">
+                <div class="variant-header">
+                    <span class="variant-title">Variant 1</span>
+                </div>
+                <div class="form-row-3">
+                    <div class="form-group">
+                        <label class="form-label">Variant Name *</label>
+                        <input type="text" class="form-control" name="variantName[]" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Price (₹) *</label>
+                        <input type="number" class="form-control" name="variantPrice[]" min="0" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Stock *</label>
+                        <input type="number" class="form-control" name="variantStock[]" min="0" required>
+                    </div>
+                </div>
+            </div>
+        `;
+        const modal = new bootstrap.Modal(document.getElementById('addProductModal'));
+        modal.show();
+    }
+
+    // --- Edit Product Modal Functions ---
+    let editUploadedImages = [];
+    let editVariantCount = 0;
+
+    async function editProduct(productId) {
+        Swal.fire({
+            title: 'Loading Product',
+            text: 'Please wait...',
+            allowOutsideClick: false,
+            didOpen: () => { Swal.showLoading(); }
+        });
+
+        try {
+            const response = await fetch(`/admin/products/${productId}/edit`);
+            const html = await response.text();
+            
+            // Parse the HTML to get product data (since you have an edit page)
+            // Alternative: Create an API endpoint to get product JSON
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            
+            // Extract product data from the edit page form
+            const productName = doc.querySelector('input[name="name"]')?.value;
+            const productDesc = doc.querySelector('textarea[name="description"]')?.value;
+            const productCategory = doc.querySelector('select[name="category"]')?.value;
+            
+            // For now, let's use a direct fetch to get product data as JSON
+            // You should create this endpoint in your controller
+            const productResponse = await fetch(`/api/admin/products/${productId}/json`);
+            if (productResponse.ok) {
+                const product = await productResponse.json();
+                populateEditModal(product);
+            } else {
+                // Fallback: Use the existing edit page data
+                if (productName) {
+                    document.getElementById('editName').value = productName;
+                    document.getElementById('editDescription').value = productDesc;
+                    document.getElementById('editCategory').value = productCategory;
+                }
+            }
+            
+            Swal.close();
+            const modal = new bootstrap.Modal(document.getElementById('editProductModal'));
+            modal.show();
+        } catch (error) {
+            Swal.close();
+            Swal.fire('Error', 'Failed to load product data', 'error');
+        }
+    }
+
+    function populateEditModal(product) {
+        document.getElementById('editProductId').value = product._id;
+        document.getElementById('editName').value = product.name;
+        document.getElementById('editDescription').value = product.description;
+        document.getElementById('editCategory').value = product.category?._id || product.category;
+    
+        
+        // Show existing images
+        const existingContainer = document.getElementById('existingImagesContainer');
+        if (product.images && product.images.length > 0) {
+            existingContainer.innerHTML = `
+                <label class="form-label">Current Images:</label>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    ${product.images.map(img => `
+                        <div class="existing-image-item">
+                            <img src="/uploads/${img}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px;">
+                        </div>
+                    `).join('')}
+                </div>
+                <small class="text-muted">Upload new images to replace existing ones</small>
+            `;
+        } else {
+            existingContainer.innerHTML = '<small class="text-muted">No existing images</small>';
+        }
+        
+        // Populate variants
+        const variantsContainer = document.getElementById('editVariantsContainerModal');
+        variantsContainer.innerHTML = '';
+        if (product.variants && product.variants.length > 0) {
+            product.variants.forEach((variant, index) => {
+                addEditVariantModal(variant, index);
+            });
+            editVariantCount = product.variants.length;
+        } else {
+            addEditVariantModal(null, 0);
+            editVariantCount = 1;
+        }
+    }
+
+    function addEditVariantModal(variant = null, index = null) {
+        const container = document.getElementById('editVariantsContainerModal');
+        const variantDiv = document.createElement('div');
+        variantDiv.className = 'variant-item';
+        const variantNumber = index !== null ? index + 1 : editVariantCount + 1;
+        if (index === null) editVariantCount++;
+        
+        variantDiv.innerHTML = `
+            <div class="variant-header">
+                <span class="variant-title">Variant ${variantNumber}</span>
+                <button type="button" class="btn-danger-sm" onclick="removeEditVariantModal(this)">
+                    <i class="bi bi-trash"></i> Remove
+                </button>
+            </div>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label class="form-label">Variant Name *</label>
+                    <input type="text" class="form-control" name="variantName[]" value="${variant ? variant.name : ''}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Price (₹) *</label>
+                    <input type="number" class="form-control" name="variantPrice[]" min="0" step="0.01" value="${variant ? variant.price : ''}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Stock *</label>
+                    <input type="number" class="form-control" name="variantStock[]" min="0" value="${variant ? variant.stock : ''}" required>
+                </div>
+            </div>
+        `;
+        container.appendChild(variantDiv);
+    }
+
+    function removeEditVariantModal(button) {
+        button.closest('.variant-item').remove();
+        // Renumber remaining variants
+        const variants = document.querySelectorAll('#editVariantsContainerModal .variant-item');
+        variants.forEach((variant, idx) => {
+            variant.querySelector('.variant-title').textContent = `Variant ${idx + 1}`;
+        });
+    }
+
+    async function submitEditProductForm() {
+        const form = document.getElementById('editProductFormModal');
+        const formData = new FormData(form);
+        const productId = document.getElementById('editProductId').value;
+        
+        // Append uploaded images
+        editUploadedImages.forEach((img, idx) => {
+            formData.append(`image${idx}`, img.file);
+        });
+
+        Swal.fire({
+            title: 'Updating Product',
+            text: 'Please wait...',
+            allowOutsideClick: false,
+            didOpen: () => { Swal.showLoading(); }
+        });
+
+        try {
+            const response = await fetch(`/admin/products/${productId}?_method=PUT`, {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            if (result.success) {
+                Swal.fire({ title: 'Success!', text: 'Product updated successfully', icon: 'success', timer: 1500, showConfirmButton: false });
+                setTimeout(() => { location.reload(); }, 1500);
+            } else {
+                Swal.fire('Error', result.message || 'Failed to update product', 'error');
+            }
+        } catch (error) {
+            Swal.fire('Error', 'Something went wrong', 'error');
+        }
+    }
+
+    // --- Original toggleStatus and deleteProduct (unchanged) ---
+    function toggleStatus(productId) {
+        Swal.fire({
+            title: 'Toggle Status?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#D4AF37',
+            confirmButtonText: 'Yes, toggle it!',
+            background: '#0f1218',
+            color: '#fff'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch(`/admin/products/${productId}/toggle-status`, { method: 'PATCH' })
+                .then(res => res.json())
+                .then(data => { if(data.success) location.reload(); });
+            }
+        });
+    }
+
+    function deleteProduct(productId) {
+        Swal.fire({
+            title: 'Delete Product?',
+            text: 'Action cannot be undone!',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ff5252',
+            confirmButtonText: 'Delete',
+            background: '#0f1218',
+            color: '#fff'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch(`/admin/products/${productId}`, { method: 'DELETE' })
+                .then(res => res.json())
+                .then(data => { if(data.success) location.reload(); });
+            }
+        });
+    }
+
+    function exportProducts() {
+        Swal.fire({
+            title: 'Export Format',
+            showCancelButton: true,
+            confirmButtonText: 'CSV',
+            showDenyButton: true,
+            denyButtonText: 'Excel',
+            background: '#0f1218',
+            color: '#fff'
+        }).then((result) => {
+            if (result.isConfirmed) window.location.href = '/admin/products/export/csv';
+            else if (result.isDenied) window.location.href = '/admin/products/export/excel';
+        });
+    }
+
+    // --- Add Modal specific JavaScript for image preview and variants ---
+    let uploadedImagesModal = [];
+    let variantCountModal = 1;
+
+    // Image upload preview for Add Modal
+    document.getElementById('productImagesModal').addEventListener('change', function(e) {
+        const files = Array.from(e.target.files);
+        files.forEach(file => {
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    uploadedImagesModal.push({ file: file, url: event.target.result });
+                    updateImagePreviewModal();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    });
+
+    function updateImagePreviewModal() {
+        const preview = document.getElementById('imagePreviewModal');
+        preview.innerHTML = uploadedImagesModal.map((img, index) => `
+            <div class="preview-item">
+                <img src="${img.url}" alt="Preview ${index + 1}">
+                <button type="button" class="remove-image" onclick="removeImageModal(${index})">
+                    <i class="bi bi-x"></i>
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function removeImageModal(index) {
+        uploadedImagesModal.splice(index, 1);
+        updateImagePreviewModal();
+    }
+
+    function addVariantModal() {
+        variantCountModal++;
+        const container = document.getElementById('variantsContainerModal');
+        const variantDiv = document.createElement('div');
+        variantDiv.className = 'variant-item';
+        variantDiv.innerHTML = `
+            <div class="variant-header">
+                <span class="variant-title">Variant ${variantCountModal}</span>
+                <button type="button" class="btn-danger-sm" onclick="removeVariantModal(this)">
+                    <i class="bi bi-trash"></i> Remove
+                </button>
+            </div>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label class="form-label">Variant Name *</label>
+                    <input type="text" class="form-control" name="variantName[]" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Price (₹) *</label>
+                    <input type="number" class="form-control" name="variantPrice[]" min="0" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Stock *</label>
+                    <input type="number" class="form-control" name="variantStock[]" min="0" required>
+                </div>
+            </div>
+        `;
+        container.appendChild(variantDiv);
+    }
+
+    function removeVariantModal(button) {
+        button.closest('.variant-item').remove();
+        // Renumber remaining variants
+        const variants = document.querySelectorAll('#variantsContainerModal .variant-item');
+        variants.forEach((variant, idx) => {
+            variant.querySelector('.variant-title').textContent = `Variant ${idx + 1}`;
+        });
+        variantCountModal = variants.length;
+    }
+
+    async function submitAddProductForm() {
+        const form = document.getElementById('addProductFormModal');
+        const formData = new FormData(form);
+        
+        // Append uploaded images
+        uploadedImagesModal.forEach((img, idx) => {
+            formData.append(`image${idx}`, img.file);
+        });
+
+        Swal.fire({
+            title: 'Adding Product',
+            text: 'Please wait while we add the new product...',
+            allowOutsideClick: false,
+            didOpen: () => { Swal.showLoading(); }
+        });
+
+        try {
+            const response = await fetch('/admin/products/add', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            if (result.success) {
+                Swal.fire({ title: 'Success!', text: 'Product added successfully', icon: 'success', timer: 1500, showConfirmButton: false });
+                setTimeout(() => { location.reload(); }, 1500);
+            } else {
+                Swal.fire('Error', result.message || 'Failed to add product', 'error');
+            }
+        } catch (error) {
+            Swal.fire('Error', 'Something went wrong', 'error');
+        }
+    }
+
+    // Image upload preview for Edit Modal
+    document.getElementById('editProductImagesModal').addEventListener('change', function(e) {
+        const files = Array.from(e.target.files);
+        files.forEach(file => {
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    editUploadedImages.push({ file: file, url: event.target.result });
+                    updateEditImagePreview();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    });
+
+    function updateEditImagePreview() {
+        const preview = document.getElementById('editImagePreviewModal');
+        preview.innerHTML = editUploadedImages.map((img, index) => `
+            <div class="preview-item">
+                <img src="${img.url}" alt="Preview ${index + 1}">
+                <button type="button" class="remove-image" onclick="removeEditImage(${index})">
+                    <i class="bi bi-x"></i>
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function removeEditImage(index) {
+        editUploadedImages.splice(index, 1);
+        updateEditImagePreview();
+    }
+</script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products | Z-FOCUS Admin</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        :root {
+            --deep-black: #050505;
+            --gold: #D4AF37;
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-muted: #a0a0a0;
+        }
+
+        body { 
+            background-color: var(--deep-black); 
+            color: #fff; 
+            font-family: 'Inter', sans-serif; 
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        #bg-moving-layer {
+            position: fixed;
+            top: -10%; left: -10%;
+            width: 120%; height: 120%;
+            background: linear-gradient(rgba(5, 5, 5, 0.85), rgba(5, 5, 5, 0.85)), 
+                        url('/images/wallpaperflare.com_wallpaper.jpg');
+            background-size: cover;
+            z-index: -1;
+        }
+
+        .main-content { 
+            margin-left: 260px; 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            position: relative; 
+        }
+
+        .header-section { padding: 40px 40px 10px; }
+
+        .btn-add { 
+            background: var(--gold); 
+            color: #000; 
+            border: none; 
+            padding: 10px 22px; 
+            border-radius: 8px; 
+            font-weight: 700; 
+            font-size: 0.85rem; 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: 0.3s; 
+            box-shadow: 0 4px 15px var(--gold-glow);
+        }
+        .btn-add:hover { 
+            background: #fff; 
+            transform: translateY(-3px); 
+            box-shadow: 0 8px 25px var(--gold-glow);
+        }
+
+        .btn-export {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            color: #fff;
+            padding: 10px 22px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            transition: 0.3s;
+        }
+        .btn-export:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: var(--gold);
+        }
+
+        .filter-bar { 
+            background: var(--glass); 
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            padding: 15px 25px; 
+            border-radius: 16px; 
+            margin: 20px 40px; 
+            display: flex; 
+            align-items: center; 
+            gap: 15px; 
+        }
+
+        .search-container input { 
+            background: rgba(0, 0, 0, 0.2); 
+            border: 1px solid var(--glass-border); 
+            color: #fff; 
+            border-radius: 8px; 
+            padding: 8px 15px; 
+            width: 400px; 
+            font-size: 0.9rem; 
+        }
+        .search-container input:focus {
+            border-color: var(--gold);
+            outline: none;
+            box-shadow: 0 0 10px var(--gold-glow);
+        }
+
+        .filter-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .table-container { 
+            background: var(--glass); 
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px; 
+            margin: 0 40px 40px; 
+            overflow: hidden; 
+        }
+
+        .table { margin-bottom: 0; color: var(--text-muted); font-size: 0.85rem; background: transparent !important; }
+        
+        .table thead th { 
+            background: rgba(255, 255, 255, 0.02) !important;
+            border-bottom: 1px solid var(--glass-border); 
+            padding: 18px 25px; 
+            font-weight: 600; 
+            color: var(--gold); 
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .table tbody td { 
+            border-bottom: 1px solid var(--glass-border); 
+            padding: 18px 25px; 
+            vertical-align: middle; 
+            background: transparent !important;
+            color: #e6edf3;
+        }
+
+        .table tbody tr:hover { background: rgba(255,255,255,0.02) !important; }
+
+        .product-info { display: flex; align-items: center; gap: 15px; }
+        .product-img-box {
+            width: 45px; height: 45px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+        .product-img-box img { width: 100%; height: 100%; object-fit: cover; }
+        .product-name { font-weight: 500; margin: 0; color: #fff; }
+
+        .status-pill { padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; }
+        .status-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+        .pill-in-stock { background: rgba(0, 184, 148, 0.1); color: #00b894; border-color: #00b89433; }
+        .pill-low-stock { background: rgba(245, 158, 11, 0.1); color: #f59e0b; border-color: #f59e0b33; }
+        .pill-out-stock { background: rgba(255, 82, 82, 0.1); color: #ff5252; border-color: #ff525233; }
+
+        .action-btn { color: var(--text-muted); background: none; border: none; font-size: 1.1rem; margin-left: 10px; transition: 0.2s; }
+        .action-btn:hover { color: var(--gold); transform: scale(1.1); }
+        .delete-icon:hover { color: #ff5252; }
+
+        .pagination .page-link {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            color: #fff;
+            margin: 0 4px;
+            border-radius: 8px !important;
+        }
+
+        .pagination .page-item.active .page-link {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: #000;
+            font-weight: bold;
+        }
+
+        .modal-content {
+            background: rgba(10, 12, 18, 0.98);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            color: #fff;
+        }
+        .modal-header { border-bottom-color: var(--glass-border); }
+        .modal-header .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+        .modal-title { color: var(--gold); font-weight: 600; }
+        .modal-footer { border-top-color: var(--glass-border); }
+
+        .form-section { margin-bottom: 30px; }
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--gold);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; margin-bottom: 8px; font-weight: 600; color: rgba(255, 255, 255, 0.9); }
+        .form-control, .form-select {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-radius: 10px;
+            padding: 10px 15px;
+            font-size: 0.95rem;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-color: var(--gold);
+            outline: none;
+            box-shadow: 0 0 8px var(--gold-glow);
+        }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+
+        .image-upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+        .image-upload-area:hover { border-color: var(--gold); background: rgba(255, 183, 3, 0.05); }
+        .upload-icon { font-size: 2rem; color: var(--gold); margin-bottom: 10px; }
+        .upload-text { color: rgba(255, 255, 255, 0.7); font-size: 0.9rem; }
+
+        .image-preview {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .preview-item {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+        }
+        .preview-item img { width: 100%; height: 100px; object-fit: cover; }
+        .remove-image {
+            position: absolute;
+            top: 5px; right: 5px;
+            background: rgba(220, 53, 69, 0.9);
+            color: #fff; border: none; border-radius: 50%;
+            width: 24px; height: 24px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.8rem;
+        }
+        /* Edit button on preview items */
+        .edit-image-btn {
+            position: absolute;
+            top: 5px; left: 5px;
+            background: rgba(212, 175, 55, 0.9);
+            color: #000; border: none; border-radius: 50%;
+            width: 24px; height: 24px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem;
+        }
+
+        .existing-images { margin-top: 20px; }
+        .existing-image-item {
+            position: relative;
+            display: inline-block;
+            margin: 0 10px 10px 0;
+        }
+        /* Delete button on existing images */
+        .delete-existing-img {
+            position: absolute;
+            top: 3px; right: 3px;
+            background: rgba(220, 53, 69, 0.9);
+            color: #fff; border: none; border-radius: 50%;
+            width: 22px; height: 22px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem;
+        }
+
+        .variants-container {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        .variant-item {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .variant-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .variant-title { font-weight: 600; color: var(--gold); }
+
+        .btn-danger-sm {
+            background: transparent; color: #dc3545; border: 1px solid #dc3545;
+            padding: 5px 12px; border-radius: 6px; font-size: 0.8rem; transition: 0.2s;
+        }
+        .btn-danger-sm:hover { background: #dc3545; color: #fff; }
+
+        .btn-secondary-modal {
+            background: transparent; border: 1px solid var(--glass-border); color: #fff;
+            padding: 8px 20px; border-radius: 8px; transition: 0.2s;
+        }
+        .btn-secondary-modal:hover { border-color: var(--gold); color: var(--gold); }
+
+        .btn-primary-modal {
+            background: var(--gold); border: none; color: #000; font-weight: 600;
+            padding: 8px 25px; border-radius: 8px; transition: 0.2s;
+        }
+        .btn-primary-modal:hover { background: #fff; transform: translateY(-2px); }
+
+        /* ===================== IMAGE EDITOR MODAL ===================== */
+        #imageEditorModal .modal-content {
+            background: rgba(8, 10, 16, 0.99);
+        }
+        .editor-canvas-wrap {
+            position: relative;
+            width: 100%;
+            height: 380px;
+            background: #111;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #editorCanvas {
+            max-width: 100%;
+            max-height: 100%;
+            display: block;
+            cursor: crosshair;
+        }
+        /* Crop overlay */
+        #cropOverlay {
+            position: absolute;
+            border: 2px solid var(--gold);
+            box-shadow: 0 0 0 9999px rgba(0,0,0,0.55);
+            cursor: move;
+            display: none;
+        }
+        #cropOverlay .crop-handle {
+            position: absolute;
+            width: 10px; height: 10px;
+            background: var(--gold);
+            border-radius: 2px;
+        }
+        #cropOverlay .crop-handle.tl { top: -5px; left: -5px; cursor: nw-resize; }
+        #cropOverlay .crop-handle.tr { top: -5px; right: -5px; cursor: ne-resize; }
+        #cropOverlay .crop-handle.bl { bottom: -5px; left: -5px; cursor: sw-resize; }
+        #cropOverlay .crop-handle.br { bottom: -5px; right: -5px; cursor: se-resize; }
+
+        .editor-toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+            justify-content: center;
+        }
+        .editor-tool-btn {
+            background: rgba(255,255,255,0.07);
+            border: 1px solid var(--glass-border);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .editor-tool-btn:hover { border-color: var(--gold); color: var(--gold); background: rgba(212,175,55,0.08); }
+        .editor-tool-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(212,175,55,0.15); }
+
+        .crop-info {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 8px;
+            min-height: 18px;
+        }
+
+        @media (max-width: 768px) {
+            .form-row, .form-row-3 { grid-template-columns: 1fr; }
+            .main-content { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="bg-moving-layer"></div>
+
+<div class="sidebar">
+    <%- include('../partials/adminSidebar') %>
+</div>
+
+<div class="main-content">
+    <%- include('../partials/adminHeader') %>
+
+    <div class="header-section">
+        <div class="d-flex justify-content-between align-items-end">
+            <div>
+                <h4 class="fw-bold mb-1">Products</h4>
+                <p class="text-muted small mb-0">Manage your product inventory and catalog.</p>
+            </div>
+            <div class="d-flex gap-3">
+                <button class="btn btn-export" onclick="exportProducts()">
+                    <i class="bi bi-download me-2"></i>Export
+                </button>
+                <button class="btn btn-add" onclick="addProduct()">
+                    <i class="bi bi-plus-lg me-2"></i>Add Product
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        <div class="search-container">
+            <input type="text" placeholder="Search products..." id="searchInput">
+        </div>
+        <button class="filter-btn">
+            <i class="bi bi-filter"></i> Filters
+        </button>
+        <div class="text-muted small border-start ps-3">
+            <%= products.length %> products found
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table class="table table-dark">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>ID</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (products && products.length > 0) { %>
+                    <% products.forEach(product => { %>
+                        <% 
+                            let totalStock = product.variants ? product.variants.reduce((sum, v) => sum + (v.stock || 0), 0) : 0;
+                            let statusClass = "pill-in-stock";
+                            let statusLabel = "In Stock";
+                            if(totalStock === 0) { statusClass = "pill-out-stock"; statusLabel = "Out of Stock"; }
+                            else if(totalStock < 10) { statusClass = "pill-low-stock"; statusLabel = "Low Stock"; }
+                        %>
+                        <tr>
+                            <td>
+                                <div class="product-info">
+                                    <div class="product-img-box">
+                                        <% if (product.images && product.images.length > 0) { %>
+                                            <img src="/uploads/<%= product.images[0] %>" alt="">
+                                        <% } else { %>
+                                            <i class="bi bi-camera text-muted"></i>
+                                        <% } %>
+                                    </div>
+                                    <p class="product-name"><%= product.name %></p>
+                                </div>
+                            </td>
+                            <td class="text-muted"><%= (product.sku || product._id.toString().slice(-6)).toUpperCase() %></td>
+                            <td><%= product.category ? product.category.name : 'Uncategorized' %></td>
+                            <td class="fw-bold text-white">
+                                ₹<%= product.variants && product.variants.length > 0 ? product.variants[0].price.toLocaleString() : '0' %>
+                            </td>
+                            <td><%= totalStock %></td>
+                            <td><span class="status-pill <%= statusClass %>"><%= statusLabel %></span></td>
+                            <td class="text-end">
+                                <button class="action-btn" onclick="editProduct('<%= product._id %>')"><i class="bi bi-pencil"></i></button>
+                                <button class="action-btn" onclick="toggleStatus('<%= product._id %>')"><i class="bi bi-toggle2-on"></i></button>
+                                <button class="action-btn delete-icon" onclick="deleteProduct('<%= product._id %>')"><i class="bi bi-trash"></i></button>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr><td colspan="7" class="text-center py-5"><p class="text-muted">No products found</p></td></tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <% if (totalPages > 1) { %>
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            <% if (currentPage > 1) { %><li class="page-item"><a class="page-link" href="?page=<%= currentPage - 1 %>">Previous</a></li><% } %>
+            <% for (let i = 1; i <= totalPages; i++) { %>
+                <li class="page-item <%= currentPage === i ? 'active' : '' %>"><a class="page-link" href="?page=<%= i %>"><%= i %></a></li>
+            <% } %>
+            <% if (currentPage < totalPages) { %><li class="page-item"><a class="page-link" href="?page=<%= currentPage + 1 %>">Next</a></li><% } %>
+        </ul>
+    </nav>
+    <% } %>
+</div>
+
+<!-- ===================== IMAGE EDITOR MODAL ===================== -->
+<div class="modal fade" id="imageEditorModal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-crop me-2"></i>Edit Image</h5>
+                <button type="button" class="btn-close" onclick="cancelImageEdit()"></button>
+            </div>
+            <div class="modal-body">
+                <div class="editor-canvas-wrap" id="editorCanvasWrap">
+                    <canvas id="editorCanvas"></canvas>
+                    <div id="cropOverlay">
+                        <div class="crop-handle tl"></div>
+                        <div class="crop-handle tr"></div>
+                        <div class="crop-handle bl"></div>
+                        <div class="crop-handle br"></div>
+                    </div>
+                </div>
+                <div class="crop-info" id="cropInfo"></div>
+                <div class="editor-toolbar">
+                    <button class="editor-tool-btn" onclick="rotateImage(-90)"><i class="bi bi-arrow-counterclockwise"></i> Rotate Left</button>
+                    <button class="editor-tool-btn" onclick="rotateImage(90)"><i class="bi bi-arrow-clockwise"></i> Rotate Right</button>
+                    <button class="editor-tool-btn" onclick="flipImage('h')"><i class="bi bi-symmetry-vertical"></i> Flip H</button>
+                    <button class="editor-tool-btn" onclick="flipImage('v')"><i class="bi bi-symmetry-horizontal"></i> Flip V</button>
+                    <button class="editor-tool-btn" id="cropToggleBtn" onclick="toggleCropMode()"><i class="bi bi-crop"></i> Crop</button>
+                    <button class="editor-tool-btn" onclick="applyCrop()" id="applyCropBtn" style="display:none; border-color:var(--gold); color:var(--gold);"><i class="bi bi-check-lg"></i> Apply Crop</button>
+                    <button class="editor-tool-btn" onclick="resetImage()"><i class="bi bi-arrow-repeat"></i> Reset</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary-modal" onclick="cancelImageEdit()">Cancel</button>
+                <button type="button" class="btn-primary-modal" onclick="confirmImageEdit()"><i class="bi bi-check-lg me-1"></i>Use This Image</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Product Modal -->
+<div class="modal fade" id="addProductModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Add New Product</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addProductFormModal" enctype="multipart/form-data">
+                    <div class="form-section">
+                        <h3 class="section-title">Basic Information</h3>
+                        <div class="form-group">
+                            <label class="form-label">Product Name *</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Product Description *</label>
+                            <textarea class="form-control" name="description" rows="3" required></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Category *</label>
+                                <select class="form-select" name="category" required>
+                                    <option value="">Select Category</option>
+                                    <% categories.forEach(cat => { %>
+                                        <option value="<%= cat._id %>"><%= cat.name %></option>
+                                    <% }) %>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3 class="section-title">Product Images</h3>
+                        <div class="image-upload-area" onclick="document.getElementById('productImagesModal').click()">
+                            <div class="upload-icon"><i class="bi bi-cloud-upload"></i></div>
+                            <div class="upload-text">Click to upload product images<br><small>JPG, PNG, GIF (Max 5MB each)</small></div>
+                        </div>
+                        <input type="file" id="productImagesModal" name="productImages" multiple accept="image/*" style="display: none;">
+                        <div class="image-preview" id="imagePreviewModal"></div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3 class="section-title">Product Variants</h3>
+                        <div class="variants-container" id="variantsContainerModal">
+                            <div class="variant-item">
+                                <div class="variant-header"><span class="variant-title">Variant 1</span></div>
+                                <div class="form-row-3">
+                                    <div class="form-group"><label class="form-label">Variant Name *</label><input type="text" class="form-control" name="variantName[]" required></div>
+                                    <div class="form-group"><label class="form-label">Price (₹) *</label><input type="number" class="form-control" name="variantPrice[]" min="0" step="0.01" required></div>
+                                    <div class="form-group"><label class="form-label">Stock *</label><input type="number" class="form-control" name="variantStock[]" min="0" required></div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-secondary-modal mt-2" onclick="addVariantModal()"><i class="bi bi-plus-circle me-2"></i> Add Variant</button>
+                    </div>
+
+                    <div class="form-section">
+                        <h3 class="section-title">Additional Settings</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Featured Product</label>
+                                <select class="form-select" name="featured"><option value="no">No</option><option value="yes">Yes</option></select>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary-modal" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn-primary-modal" onclick="submitAddProductForm()">Add Product</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Product Modal -->
+<div class="modal fade" id="editProductModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Edit Product</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editProductFormModal" enctype="multipart/form-data">
+                    <input type="hidden" id="editProductId" name="productId">
+                    
+                    <div class="form-section">
+                        <h3 class="section-title">Basic Information</h3>
+                        <div class="form-group"><label class="form-label">Product Name *</label><input type="text" class="form-control" id="editName" name="name" required></div>
+                        <div class="form-group"><label class="form-label">Product Description *</label><textarea class="form-control" id="editDescription" name="description" rows="3" required></textarea></div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Category *</label>
+                                <select class="form-select" id="editCategory" name="category" required>
+                                    <option value="">Select Category</option>
+                                    <% categories.forEach(cat => { %>
+                                        <option value="<%= cat._id %>"><%= cat.name %></option>
+                                    <% }) %>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3 class="section-title">Product Images</h3>
+                        <!-- Existing images (kept unless individually deleted) -->
+                        <div id="existingImagesContainer" class="existing-images" style="margin-bottom:15px;"></div>
+                        <!-- Hidden input to track which existing images to keep -->
+                        <input type="hidden" id="keepImagesInput" name="keepImages" value="">
+                        
+                        <div class="image-upload-area" onclick="document.getElementById('editProductImagesModal').click()">
+                            <div class="upload-icon"><i class="bi bi-cloud-upload"></i></div>
+                            <div class="upload-text">Click to upload additional images<br><small>JPG, PNG, GIF (Max 5MB each)</small></div>
+                        </div>
+                        <input type="file" id="editProductImagesModal" name="productImages" multiple accept="image/*" style="display: none;">
+                        <div class="image-preview" id="editImagePreviewModal"></div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3 class="section-title">Product Variants</h3>
+                        <div class="variants-container" id="editVariantsContainerModal"></div>
+                        <button type="button" class="btn-secondary-modal mt-2" onclick="addEditVariantModal()"><i class="bi bi-plus-circle me-2"></i> Add Variant</button>
+                    </div>
+
+                    <div class="form-section">
+                        <h3 class="section-title">Additional Settings</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" id="editStatus" name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Featured Product</label>
+                                <select class="form-select" id="editFeatured" name="featured"><option value="no">No</option><option value="yes">Yes</option></select>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary-modal" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn-primary-modal" onclick="submitEditProductForm()">Update Product</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// =====================================================================
+//  IMAGE EDITOR ENGINE
+// =====================================================================
+let editorState = {
+    originalImage: null,   // original Image object (unmodified)
+    workingCanvas: null,   // canvas with all transforms applied (before crop)
+    rotation: 0,
+    flipH: false,
+    flipV: false,
+    // crop
+    cropMode: false,
+    cropRect: null,        // { x, y, w, h } in canvas display coords
+    // drag/resize
+    dragging: false,
+    resizing: null,        // handle name 'tl','tr','bl','br'
+    dragStart: null,
+    // callback
+    onConfirm: null,       // function(blob, dataUrl)
+    editingMode: null,     // 'add' or 'edit'
+    editingIndex: null,    // index in uploadedImagesModal / editUploadedImages
+};
+
+const EDITOR_DISPLAY_MAX = 500; // max display size
+
+function openImageEditor(file, mode, index) {
+    editorState.rotation = 0;
+    editorState.flipH = false;
+    editorState.flipV = false;
+    editorState.cropMode = false;
+    editorState.cropRect = null;
+    editorState.editingMode = mode;
+    editorState.editingIndex = index;
+
+    document.getElementById('cropInfo').textContent = '';
+    document.getElementById('cropOverlay').style.display = 'none';
+    document.getElementById('applyCropBtn').style.display = 'none';
+    document.getElementById('cropToggleBtn').classList.remove('active');
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+            editorState.originalImage = img;
+            renderEditorCanvas();
+
+            // Show editor modal — need to hide parent modals temporarily
+            const editorModal = new bootstrap.Modal(document.getElementById('imageEditorModal'));
+            editorModal.show();
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function getEditorDisplaySize() {
+    const wrap = document.getElementById('editorCanvasWrap');
+    const maxW = wrap.clientWidth - 20;
+    const maxH = 360;
+    const img = editorState.originalImage;
+    // account for rotation
+    const rotated = (editorState.rotation / 90) % 2 !== 0;
+    const srcW = rotated ? img.height : img.width;
+    const srcH = rotated ? img.width : img.height;
+    const scale = Math.min(maxW / srcW, maxH / srcH, 1);
+    return { dispW: Math.round(srcW * scale), dispH: Math.round(srcH * scale), scale };
+}
+
+function renderEditorCanvas() {
+    const canvas = document.getElementById('editorCanvas');
+    const ctx = canvas.getContext('2d');
+    const img = editorState.originalImage;
+
+    const rad = editorState.rotation * Math.PI / 180;
+    const rotated = Math.abs(editorState.rotation) === 90 || Math.abs(editorState.rotation) === 270;
+
+    const srcW = img.width;
+    const srcH = img.height;
+
+    // actual canvas dimensions after rotation
+    const canvasW = rotated ? srcH : srcW;
+    const canvasH = rotated ? srcW : srcH;
+
+    // working canvas at full resolution
+    const work = document.createElement('canvas');
+    work.width = canvasW;
+    work.height = canvasH;
+    const wCtx = work.getContext('2d');
+
+    wCtx.save();
+    wCtx.translate(canvasW / 2, canvasH / 2);
+    wCtx.rotate(rad);
+    if (editorState.flipH) wCtx.scale(-1, 1);
+    if (editorState.flipV) wCtx.scale(1, -1);
+    wCtx.drawImage(img, -srcW / 2, -srcH / 2);
+    wCtx.restore();
+    editorState.workingCanvas = work;
+
+    // Display scaled
+    const { dispW, dispH } = getEditorDisplaySize();
+    canvas.width = dispW;
+    canvas.height = dispH;
+    ctx.clearRect(0, 0, dispW, dispH);
+    ctx.drawImage(work, 0, 0, dispW, dispH);
+}
+
+function rotateImage(deg) {
+    editorState.rotation = ((editorState.rotation + deg) + 360) % 360;
+    // if > 180, keep as negative for simplicity
+    if (editorState.rotation === 270) editorState.rotation = -90;
+    cancelCrop();
+    renderEditorCanvas();
+}
+
+function flipImage(axis) {
+    if (axis === 'h') editorState.flipH = !editorState.flipH;
+    else editorState.flipV = !editorState.flipV;
+    cancelCrop();
+    renderEditorCanvas();
+}
+
+function resetImage() {
+    editorState.rotation = 0;
+    editorState.flipH = false;
+    editorState.flipV = false;
+    cancelCrop();
+    renderEditorCanvas();
+}
+
+// ---- CROP ----
+function toggleCropMode() {
+    if (editorState.cropMode) {
+        cancelCrop();
+    } else {
+        editorState.cropMode = true;
+        document.getElementById('cropToggleBtn').classList.add('active');
+        document.getElementById('applyCropBtn').style.display = '';
+        document.getElementById('cropInfo').textContent = 'Click and drag on the image to select crop area';
+        setupCropListeners();
+    }
+}
+
+function cancelCrop() {
+    editorState.cropMode = false;
+    editorState.cropRect = null;
+    document.getElementById('cropToggleBtn').classList.remove('active');
+    document.getElementById('applyCropBtn').style.display = 'none';
+    document.getElementById('cropOverlay').style.display = 'none';
+    document.getElementById('cropInfo').textContent = '';
+    removeCropListeners();
+}
+
+let _cropMouseDown, _cropMouseMove, _cropMouseUp;
+
+function setupCropListeners() {
+    const canvas = document.getElementById('editorCanvas');
+    const overlay = document.getElementById('cropOverlay');
+    let startX, startY, isDragging = false, isResizing = false, resizeHandle = null;
+    let moveStartX, moveStartY, cropAtMoveStart;
+
+    _cropMouseDown = function(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        // Check if clicking a resize handle
+        if (editorState.cropRect) {
+            const handle = getHandleAtPoint(x, y);
+            if (handle) {
+                isResizing = true; resizeHandle = handle;
+                startX = x; startY = y;
+                return;
+            }
+            // Check if inside crop rect → drag to move
+            const cr = editorState.cropRect;
+            if (x >= cr.x && x <= cr.x + cr.w && y >= cr.y && y <= cr.y + cr.h) {
+                isDragging = false; isResizing = false;
+                // start move
+                moveStartX = x; moveStartY = y;
+                cropAtMoveStart = {...cr};
+                _cropMouseMove._mode = 'move';
+                return;
+            }
+        }
+        // Start new crop draw
+        isDragging = true; isResizing = false; _cropMouseMove._mode = 'draw';
+        startX = x; startY = y;
+        editorState.cropRect = { x, y, w: 0, h: 0 };
+    };
+
+    _cropMouseMove = function(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.max(0, Math.min(e.clientX - rect.left, canvas.width));
+        const y = Math.max(0, Math.min(e.clientY - rect.top, canvas.height));
+
+        if (_cropMouseMove._mode === 'draw' && isDragging) {
+            editorState.cropRect = {
+                x: Math.min(x, startX),
+                y: Math.min(y, startY),
+                w: Math.abs(x - startX),
+                h: Math.abs(y - startY)
+            };
+            updateCropOverlay();
+        } else if (_cropMouseMove._mode === 'move' && !isResizing) {
+            const dx = x - moveStartX, dy = y - moveStartY;
+            editorState.cropRect = {
+                x: Math.max(0, Math.min(cropAtMoveStart.x + dx, canvas.width - cropAtMoveStart.w)),
+                y: Math.max(0, Math.min(cropAtMoveStart.y + dy, canvas.height - cropAtMoveStart.h)),
+                w: cropAtMoveStart.w,
+                h: cropAtMoveStart.h
+            };
+            updateCropOverlay();
+        } else if (isResizing && resizeHandle) {
+            const dx = x - startX, dy = y - startY;
+            startX = x; startY = y;
+            const cr = editorState.cropRect;
+            if (resizeHandle === 'br') { cr.w = Math.max(20, cr.w + dx); cr.h = Math.max(20, cr.h + dy); }
+            else if (resizeHandle === 'tl') { cr.x += dx; cr.y += dy; cr.w = Math.max(20, cr.w - dx); cr.h = Math.max(20, cr.h - dy); }
+            else if (resizeHandle === 'tr') { cr.y += dy; cr.w = Math.max(20, cr.w + dx); cr.h = Math.max(20, cr.h - dy); }
+            else if (resizeHandle === 'bl') { cr.x += dx; cr.w = Math.max(20, cr.w - dx); cr.h = Math.max(20, cr.h + dy); }
+            updateCropOverlay();
+        }
+    };
+
+    _cropMouseUp = function(e) {
+        isDragging = false; isResizing = false; _cropMouseMove._mode = null;
+        if (editorState.cropRect && editorState.cropRect.w > 5 && editorState.cropRect.h > 5) {
+            const cr = editorState.cropRect;
+            document.getElementById('cropInfo').textContent = `Crop: ${Math.round(cr.w)} × ${Math.round(cr.h)} px — click "Apply Crop" to confirm`;
+        }
+    };
+
+    canvas.addEventListener('mousedown', _cropMouseDown);
+    canvas.addEventListener('mousemove', _cropMouseMove);
+    canvas.addEventListener('mouseup', _cropMouseUp);
+}
+
+function removeCropListeners() {
+    const canvas = document.getElementById('editorCanvas');
+    if (_cropMouseDown) canvas.removeEventListener('mousedown', _cropMouseDown);
+    if (_cropMouseMove) canvas.removeEventListener('mousemove', _cropMouseMove);
+    if (_cropMouseUp) canvas.removeEventListener('mouseup', _cropMouseUp);
+}
+
+function getHandleAtPoint(x, y) {
+    if (!editorState.cropRect) return null;
+    const cr = editorState.cropRect;
+    const handles = {
+        tl: { x: cr.x, y: cr.y },
+        tr: { x: cr.x + cr.w, y: cr.y },
+        bl: { x: cr.x, y: cr.y + cr.h },
+        br: { x: cr.x + cr.w, y: cr.y + cr.h }
+    };
+    for (const [name, pos] of Object.entries(handles)) {
+        if (Math.abs(x - pos.x) < 12 && Math.abs(y - pos.y) < 12) return name;
+    }
+    return null;
+}
+
+function updateCropOverlay() {
+    const cr = editorState.cropRect;
+    if (!cr || cr.w < 2 || cr.h < 2) return;
+    const canvas = document.getElementById('editorCanvas');
+    const wrap = document.getElementById('editorCanvasWrap');
+    const canvasRect = canvas.getBoundingClientRect();
+    const wrapRect = wrap.getBoundingClientRect();
+    const offsetX = canvasRect.left - wrapRect.left;
+    const offsetY = canvasRect.top - wrapRect.top;
+
+    const overlay = document.getElementById('cropOverlay');
+    overlay.style.display = 'block';
+    overlay.style.left = (offsetX + cr.x) + 'px';
+    overlay.style.top = (offsetY + cr.y) + 'px';
+    overlay.style.width = cr.w + 'px';
+    overlay.style.height = cr.h + 'px';
+}
+
+function applyCrop() {
+    const cr = editorState.cropRect;
+    if (!cr || cr.w < 5 || cr.h < 5) {
+        document.getElementById('cropInfo').textContent = 'Draw a crop area first';
+        return;
+    }
+    const canvas = document.getElementById('editorCanvas');
+    const work = editorState.workingCanvas;
+
+    // Scale crop coords from display back to full-res
+    const scaleX = work.width / canvas.width;
+    const scaleY = work.height / canvas.height;
+
+    const sx = cr.x * scaleX, sy = cr.y * scaleY;
+    const sw = cr.w * scaleX, sh = cr.h * scaleY;
+
+    // Create new working canvas with cropped region
+    const cropped = document.createElement('canvas');
+    cropped.width = Math.round(sw);
+    cropped.height = Math.round(sh);
+    cropped.getContext('2d').drawImage(work, sx, sy, sw, sh, 0, 0, sw, sh);
+    editorState.workingCanvas = cropped;
+
+    // Update original image reference to cropped result so further edits work
+    const tempImg = new Image();
+    tempImg.onload = function() {
+        editorState.originalImage = tempImg;
+        editorState.rotation = 0;
+        editorState.flipH = false;
+        editorState.flipV = false;
+        cancelCrop();
+        renderEditorCanvas();
+    };
+    tempImg.src = cropped.toDataURL();
+}
+
+function cancelImageEdit() {
+    cancelCrop();
+    bootstrap.Modal.getInstance(document.getElementById('imageEditorModal'))?.hide();
+}
+
+function confirmImageEdit() {
+    const work = editorState.workingCanvas;
+    if (!work) return;
+
+    work.toBlob(function(blob) {
+        const fileName = 'edited-' + Date.now() + '.jpg';
+        const file = new File([blob], fileName, { type: 'image/jpeg' });
+        const url = URL.createObjectURL(blob);
+
+        const entry = { file, url };
+        if (editorState.editingMode === 'add') {
+            if (editorState.editingIndex !== null && editorState.editingIndex < uploadedImagesModal.length) {
+                uploadedImagesModal[editorState.editingIndex] = entry;
+            } else {
+                uploadedImagesModal.push(entry);
+            }
+            updateImagePreviewModal();
+        } else {
+            if (editorState.editingIndex !== null && editorState.editingIndex < editUploadedImages.length) {
+                editUploadedImages[editorState.editingIndex] = entry;
+            } else {
+                editUploadedImages.push(entry);
+            }
+            updateEditImagePreview();
+        }
+
+        cancelImageEdit();
+    }, 'image/jpeg', 0.92);
+}
+
+// =====================================================================
+//  BACKGROUND + SEARCH
+// =====================================================================
+document.addEventListener('mousemove', (e) => {
+    const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
+    const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
+    const bg = document.getElementById('bg-moving-layer');
+    if(bg) bg.style.transform = `translate(${moveX}px, ${moveY}px)`;
 });
 
-app.get('/email',(req,res)=>{
-    res.render('user/home/email-verif.ejs');
-})
+document.getElementById('searchInput').addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    document.querySelectorAll('tbody tr').forEach(row => {
+        const name = row.querySelector('.product-name')?.textContent.toLowerCase();
+        row.style.display = (name && name.includes(searchTerm)) ? '' : 'none';
+    });
+});
 
-app.get('/address',(req,res)=>{
-    res.render('user/home/address.ejs');
-})
+// =====================================================================
+//  ADD PRODUCT MODAL
+// =====================================================================
+let uploadedImagesModal = [];
+let variantCountModal = 1;
 
-app.get('/address-add',(req,res)=>{
-    res.render('user/home/add-address.ejs');
-})
+function addProduct() {
+    document.getElementById('addProductFormModal').reset();
+    uploadedImagesModal = [];
+    variantCountModal = 1;
+    updateImagePreviewModal();
+    document.getElementById('variantsContainerModal').innerHTML = `
+        <div class="variant-item">
+            <div class="variant-header"><span class="variant-title">Variant 1</span></div>
+            <div class="form-row-3">
+                <div class="form-group"><label class="form-label">Variant Name *</label><input type="text" class="form-control" name="variantName[]" required></div>
+                <div class="form-group"><label class="form-label">Price (₹) *</label><input type="number" class="form-control" name="variantPrice[]" min="0" step="0.01" required></div>
+                <div class="form-group"><label class="form-label">Stock *</label><input type="number" class="form-control" name="variantStock[]" min="0" required></div>
+            </div>
+        </div>`;
+    new bootstrap.Modal(document.getElementById('addProductModal')).show();
+}
 
-app.get('/address-edit',(req,res)=>{
-    res.render('user/home/edit-address.ejs');
-})
+document.getElementById('productImagesModal').addEventListener('change', function(e) {
+    Array.from(e.target.files).forEach(file => {
+        if (file.type.startsWith('image/')) openImageEditor(file, 'add', null);
+    });
+    this.value = '';
+});
 
-app.listen(3000,()=>{
-    console.log(`server running on http://localhost:3000`);
-})
+function updateImagePreviewModal() {
+    document.getElementById('imagePreviewModal').innerHTML = uploadedImagesModal.map((img, i) => `
+        <div class="preview-item">
+            <img src="${img.url}" alt="Preview ${i+1}">
+            <button type="button" class="edit-image-btn" onclick="editExistingPreview('add',${i})"><i class="bi bi-pencil"></i></button>
+            <button type="button" class="remove-image" onclick="removeImageModal(${i})"><i class="bi bi-x"></i></button>
+        </div>`).join('');
+}
+
+function editExistingPreview(mode, index) {
+    const list = mode === 'add' ? uploadedImagesModal : editUploadedImages;
+    const entry = list[index];
+    // Create image from the stored URL / blob
+    const img = new Image();
+    img.onload = function() {
+        editorState.originalImage = img;
+        editorState.rotation = 0;
+        editorState.flipH = false;
+        editorState.flipV = false;
+        editorState.cropMode = false;
+        editorState.cropRect = null;
+        editorState.editingMode = mode;
+        editorState.editingIndex = index;
+        document.getElementById('cropInfo').textContent = '';
+        document.getElementById('cropOverlay').style.display = 'none';
+        document.getElementById('applyCropBtn').style.display = 'none';
+        document.getElementById('cropToggleBtn').classList.remove('active');
+        renderEditorCanvas();
+        new bootstrap.Modal(document.getElementById('imageEditorModal')).show();
+    };
+    img.src = entry.url;
+}
+
+function removeImageModal(index) {
+    uploadedImagesModal.splice(index, 1);
+    updateImagePreviewModal();
+}
+
+function addVariantModal() {
+    variantCountModal++;
+    const container = document.getElementById('variantsContainerModal');
+    const div = document.createElement('div');
+    div.className = 'variant-item';
+    div.innerHTML = `
+        <div class="variant-header">
+            <span class="variant-title">Variant ${variantCountModal}</span>
+            <button type="button" class="btn-danger-sm" onclick="removeVariantModal(this)"><i class="bi bi-trash"></i> Remove</button>
+        </div>
+        <div class="form-row-3">
+            <div class="form-group"><label class="form-label">Variant Name *</label><input type="text" class="form-control" name="variantName[]" required></div>
+            <div class="form-group"><label class="form-label">Price (₹) *</label><input type="number" class="form-control" name="variantPrice[]" min="0" step="0.01" required></div>
+            <div class="form-group"><label class="form-label">Stock *</label><input type="number" class="form-control" name="variantStock[]" min="0" required></div>
+        </div>`;
+    container.appendChild(div);
+}
+
+function removeVariantModal(button) {
+    button.closest('.variant-item').remove();
+    document.querySelectorAll('#variantsContainerModal .variant-item').forEach((v, i) => {
+        v.querySelector('.variant-title').textContent = `Variant ${i+1}`;
+    });
+    variantCountModal = document.querySelectorAll('#variantsContainerModal .variant-item').length;
+}
+
+async function submitAddProductForm() {
+    const form = document.getElementById('addProductFormModal');
+    const formData = new FormData(form);
+
+    // Attach images with field name "productImages" (multer expects array)
+    uploadedImagesModal.forEach((img) => {
+        formData.append('productImages', img.file);
+    });
+
+    Swal.fire({ title: 'Adding Product', text: 'Please wait...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+    try {
+        const response = await fetch('/admin/products/add', { method: 'POST', body: formData });
+        const result = await response.json();
+        if (result.success) {
+            Swal.fire({ title: 'Success!', text: 'Product added successfully', icon: 'success', timer: 1500, showConfirmButton: false });
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            Swal.fire('Error', result.message || 'Failed to add product', 'error');
+        }
+    } catch (error) {
+        Swal.fire('Error', 'Something went wrong', 'error');
+    }
+}
+
+// =====================================================================
+//  EDIT PRODUCT MODAL
+// =====================================================================
+let editUploadedImages = [];
+let editVariantCount = 0;
+let keepImages = []; // filenames of existing images to keep
+
+async function editProduct(productId) {
+    Swal.fire({ title: 'Loading Product', text: 'Please wait...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    try {
+        const response = await fetch(`/admin/products/${productId}/json`);
+        const product = await response.json();
+        if (!product) throw new Error('Not found');
+        populateEditModal(product);
+        Swal.close();
+        new bootstrap.Modal(document.getElementById('editProductModal')).show();
+    } catch (error) {
+        Swal.close();
+        Swal.fire('Error', 'Failed to load product data', 'error');
+    }
+}
+
+function populateEditModal(product) {
+    document.getElementById('editProductId').value = product._id;
+    document.getElementById('editName').value = product.name || '';
+    document.getElementById('editDescription').value = product.description || '';
+    document.getElementById('editCategory').value = product.category?._id || product.category || '';
+
+    // Reset new uploads
+    editUploadedImages = [];
+    updateEditImagePreview();
+
+    // Existing images — track which ones to keep
+    keepImages = product.images ? [...product.images] : [];
+    renderExistingImages();
+    document.getElementById('keepImagesInput').value = JSON.stringify(keepImages);
+
+    // Variants
+    const container = document.getElementById('editVariantsContainerModal');
+    container.innerHTML = '';
+    if (product.variants && product.variants.length > 0) {
+        product.variants.forEach((v, i) => addEditVariantModal(v, i));
+        editVariantCount = product.variants.length;
+    } else {
+        addEditVariantModal(null, 0);
+        editVariantCount = 1;
+    }
+}
+
+function renderExistingImages() {
+    const container = document.getElementById('existingImagesContainer');
+    if (keepImages.length === 0) {
+        container.innerHTML = '<small class="text-muted">No existing images</small>';
+        return;
+    }
+    container.innerHTML = `
+        <label class="form-label">Current Images <small class="text-muted">(click × to remove)</small>:</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            ${keepImages.map((img, i) => `
+                <div style="position:relative;display:inline-block;">
+                    <img src="/uploads/${img}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--glass-border);">
+                    <button type="button" class="delete-existing-img" onclick="removeExistingImage(${i})" title="Remove image">
+                        <i class="bi bi-x"></i>
+                    </button>
+                </div>`).join('')}
+        </div>`;
+}
+
+function removeExistingImage(index) {
+    keepImages.splice(index, 1);
+    document.getElementById('keepImagesInput').value = JSON.stringify(keepImages);
+    renderExistingImages();
+}
+
+document.getElementById('editProductImagesModal').addEventListener('change', function(e) {
+    Array.from(e.target.files).forEach(file => {
+        if (file.type.startsWith('image/')) openImageEditor(file, 'edit', null);
+    });
+    this.value = '';
+});
+
+function updateEditImagePreview() {
+    document.getElementById('editImagePreviewModal').innerHTML = editUploadedImages.map((img, i) => `
+        <div class="preview-item">
+            <img src="${img.url}" alt="Preview ${i+1}">
+            <button type="button" class="edit-image-btn" onclick="editExistingPreview('edit',${i})"><i class="bi bi-pencil"></i></button>
+            <button type="button" class="remove-image" onclick="removeEditImage(${i})"><i class="bi bi-x"></i></button>
+        </div>`).join('');
+}
+
+function removeEditImage(index) {
+    editUploadedImages.splice(index, 1);
+    updateEditImagePreview();
+}
+
+function addEditVariantModal(variant = null, index = null) {
+    const container = document.getElementById('editVariantsContainerModal');
+    const div = document.createElement('div');
+    div.className = 'variant-item';
+    const num = index !== null ? index + 1 : editVariantCount + 1;
+    if (index === null) editVariantCount++;
+    div.innerHTML = `
+        <div class="variant-header">
+            <span class="variant-title">Variant ${num}</span>
+            <button type="button" class="btn-danger-sm" onclick="removeEditVariantModal(this)"><i class="bi bi-trash"></i> Remove</button>
+        </div>
+        <div class="form-row-3">
+            <div class="form-group"><label class="form-label">Variant Name *</label><input type="text" class="form-control" name="variantName[]" value="${variant ? variant.name : ''}" required></div>
+            <div class="form-group"><label class="form-label">Price (₹) *</label><input type="number" class="form-control" name="variantPrice[]" min="0" step="0.01" value="${variant ? variant.price : ''}" required></div>
+            <div class="form-group"><label class="form-label">Stock *</label><input type="number" class="form-control" name="variantStock[]" min="0" value="${variant ? variant.stock : ''}" required></div>
+        </div>`;
+    container.appendChild(div);
+}
+
+function removeEditVariantModal(button) {
+    button.closest('.variant-item').remove();
+    document.querySelectorAll('#editVariantsContainerModal .variant-item').forEach((v, i) => {
+        v.querySelector('.variant-title').textContent = `Variant ${i+1}`;
+    });
+}
+
+async function submitEditProductForm() {
+    const form = document.getElementById('editProductFormModal');
+    const formData = new FormData(form);
+    const productId = document.getElementById('editProductId').value;
+
+    // Attach new images
+    editUploadedImages.forEach((img) => {
+        formData.append('productImages', img.file);
+    });
+
+    // keepImages is already in the hidden input as JSON
+    Swal.fire({ title: 'Updating Product', text: 'Please wait...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+    try {
+        const response = await fetch(`/admin/products/${productId}?_method=PUT`, { method: 'POST', body: formData });
+        const result = await response.json();
+        if (result.success) {
+            Swal.fire({ title: 'Success!', text: 'Product updated successfully', icon: 'success', timer: 1500, showConfirmButton: false });
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            Swal.fire('Error', result.message || 'Failed to update product', 'error');
+        }
+    } catch (error) {
+        Swal.fire('Error', 'Something went wrong', 'error');
+    }
+}
+
+// =====================================================================
+//  TOGGLE STATUS / DELETE / EXPORT (unchanged)
+// =====================================================================
+function toggleStatus(productId) {
+    Swal.fire({ title: 'Toggle Status?', icon: 'question', showCancelButton: true, confirmButtonColor: '#D4AF37', confirmButtonText: 'Yes, toggle it!', background: '#0f1218', color: '#fff' })
+    .then(result => { if (result.isConfirmed) fetch(`/admin/products/${productId}/toggle-status`, { method: 'PATCH' }).then(r => r.json()).then(d => { if(d.success) location.reload(); }); });
+}
+
+function deleteProduct(productId) {
+    Swal.fire({ title: 'Delete Product?', text: 'Action cannot be undone!', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ff5252', confirmButtonText: 'Delete', background: '#0f1218', color: '#fff' })
+    .then(result => { if (result.isConfirmed) fetch(`/admin/products/${productId}`, { method: 'DELETE' }).then(r => r.json()).then(d => { if(d.success) location.reload(); }); });
+}
+
+function exportProducts() {
+    Swal.fire({ title: 'Export Format', showCancelButton: true, confirmButtonText: 'CSV', showDenyButton: true, denyButtonText: 'Excel', background: '#0f1218', color: '#fff' })
+    .then(result => { if (result.isConfirmed) window.location.href='/admin/products/export/csv'; else if (result.isDenied) window.location.href='/admin/products/export/excel'; });
+}
+</script>
+
+</body>
+</html>
 
 
 
@@ -84,3 +2626,2291 @@ app.listen(3000,()=>{
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Z-FOCUS | Premium Shop</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/style.css"> 
+    <style>
+        /* Define consistent CSS variables, integrating image_0.png's gold style */
+        :root {
+            --gold: #D4AF37;
+            --gold-glow-sharp: 0 0 10px rgba(212, 175, 55, 0.8); /* Inspired by image_0.png */
+            --gold-glow-wide: 0 15px 50px rgba(212, 175, 55, 0.3);
+            --charcoal: #080808;
+            --glass-bg: rgba(0, 0, 0, 0.5);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            background-color: var(--charcoal);
+            color: white;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* The moving background from image_0.png */
+        #bg-moving-layer {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: 
+                radial-gradient(circle at 10% 20%, rgba(212, 175, 55, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+            z-index: -1;
+            transition: transform 0.1s linear;
+        }
+
+        /* Main Container: Split-Pane with rounded columns (Liquid Style) */
+        .shop-container {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* 1. LIQUID BUBBLE FOR THE FILTER PANEL (Left Side) */
+        .filter-panel {
+            background-color: var(--glass-bg);
+            border-radius: 40px; /* High radius for droplet look */
+            padding: 3rem 2rem;
+            position: sticky;
+            top: 20px;
+            height: calc(100vh - 40px);
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 
+                inset 0 0 10px rgba(212, 175, 55, 0.05), /* Subtle internal gold reflection */
+                var(--gold-glow-wide); /* Soft external light pooling */
+            z-index: 10;
+        }
+
+        /* 2. LIQUID BUBBLE FOR THE GALLERY PANEL (Right Side) */
+        .gallery-panel {
+            background-color: var(--glass-bg);
+            border-radius: 40px;
+            padding: 3rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 
+                inset 0 0 10px rgba(212, 175, 55, 0.05),
+                var(--gold-glow-wide);
+        }
+
+        /* 3. LIQUID BUBBLE FOR INDIVIDUAL PRODUCT CARDS */
+        .shop-card {
+            background-color: rgba(0, 0, 0, 0.3); /* Slightly darker, nested liquid */
+            border-radius: 30px; /* High radius on smaller elements */
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+            position: relative;
+        }
+
+        /* The Hover Swell Effect (like a bubble swelling) */
+        .shop-card:hover {
+            transform: scale(1.03) translateY(-10px);
+            border-color: rgba(212, 175, 55, 0.6);
+            /* Strong glow on hover, matching image_0.png */
+            box-shadow: var(--gold-glow-wide), var(--gold-glow-sharp);
+            z-index: 5;
+        }
+
+        .img-viewport {
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.08) 0%, transparent 70%);
+            border-radius: 30px 30px 0 0;
+            overflow: hidden;
+        }
+
+        .img-viewport img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            transition: transform 0.5s ease;
+        }
+
+        .shop-card:hover .img-viewport img {
+            transform: scale(1.1) rotate(2deg); /* Gentle rotation like floating */
+        }
+
+        .card-details {
+            padding: 1.5rem;
+            border-top: 1px solid var(--glass-border);
+            background: rgba(0,0,0,0.2);
+            border-radius: 0 0 30px 30px;
+        }
+
+        /* Typography kept from original style, but aligned with bubble spacing */
+        .prod-cat {
+            color: var(--gold);
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .prod-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Filter Elements: Turning inputs into mini bubbles */
+        .filter-heading {
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #555;
+            margin-bottom: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .custom-search {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            color: white;
+            padding: 15px 20px; /* Extra padding for bubble input feel */
+            width: 100%;
+            border-radius: 50px; /* Perfectly round edges */
+            transition: border 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .custom-search:focus {
+            outline: none;
+            border-color: rgba(212, 175, 55, 0.6);
+            box-shadow: inset 0 0 5px rgba(212, 175, 55, 0.2), var(--gold-glow-sharp);
+        }
+
+        /* 4. LIQUID CHECKBOXES (CIRCULAR GOLD BUBBLES) */
+        .form-check-input {
+            width: 1.5em;
+            height: 1.5em;
+            background-color: transparent;
+            border-radius: 50%; /* Pure circles */
+            border: 1px solid var(--glass-border);
+            margin-top: 0.15rem;
+            margin-right: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .form-check-input:checked {
+            background-color: var(--gold);
+            border-color: var(--gold);
+            box-shadow: var(--gold-glow-sharp);
+        }
+
+        .form-check-label {
+            cursor: pointer;
+            color: rgba(255,255,255,0.8);
+            transition: color 0.3s ease;
+        }
+        
+        .form-check:hover .form-check-label {
+            color: var(--gold);
+        }
+
+        /* 5. LIQUID BUTTONS (LARGE DROPS) */
+        .add-btn {
+            background: transparent;
+            color: var(--gold);
+            border: 2px solid var(--gold);
+            padding: 15px;
+            border-radius: 50px; /* Pill/bubble shape */
+            font-size: 0.9rem;
+            font-weight: 700;
+            width: 100%;
+            margin-top: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .add-btn:hover {
+            background: var(--gold);
+            color: #000;
+            border-color: var(--gold);
+            box-shadow: var(--gold-glow-wide);
+        }
+        
+        /* Inner light shine on button */
+        .add-btn::after {
+            content: '';
+            position: absolute;
+            top: 5px; left: 10px; right: 10px; height: 10px;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.4), transparent);
+            border-radius: 10px;
+            filter: blur(2px);
+        }
+
+        /* Standard Page Link Bubble */
+        .page-link-bubble {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            color: white;
+            font-weight: bold;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        
+        .page-link-bubble.active {
+            background: var(--gold);
+            color: black;
+            border-color: var(--gold);
+            box-shadow: var(--gold-glow-sharp);
+        }
+
+        .page-link-bubble:hover:not(.active) {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        @media (max-width: 992px) {
+            .shop-container { grid-template-columns: 1fr; gap: 0; padding: 10px; }
+            .filter-panel { height: auto; position: relative; border-radius: 30px; border: none; box-shadow: none; padding: 2rem; border-bottom: 1px solid var(--glass-border); }
+            .gallery-panel { padding: 1.5rem; border-radius: 30px; box-shadow: none; border: none; }
+        }
+
+        :root {
+            --gold: #D4AF37;
+            /* High-opacity, sharp glow for borders and edges, like image_0.png */
+            --gold-glow-sharp: 0 0 10px rgba(212, 175, 55, 0.8);
+            /* Soft, wide blur for depth, mimicking liquid light refraction */
+            --gold-glow-wide: 0 15px 50px rgba(212, 175, 55, 0.3);
+            /* Soft dark background from image_0.png */
+            --charcoal: #080808;
+            /* Bubble background (the "liquid") */
+            --glass-bg: rgba(0, 0, 0, 0.5);
+            /* Bubble border (the surface tension) */
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+    </style>
+</head>
+<body>
+
+<div id="bg-moving-layer"></div>
+
+<%- include('../../partials/adminHeader') %>
+
+<div class="shop-container">
+    <aside class="filter-panel">
+        <h4 class="fw-bold mb-4">Z-FOCUS <span class="text-gold">SHOP</span></h4>
+        
+        <form id="filterForm" action="/shop/filter" method="GET">
+            <div class="mb-4">
+                <input type="text" name="search" class="custom-search" placeholder="Search gear..." value="<%= searchQuery %>">
+            </div>
+
+            <p class="filter-heading">Sort By</p>
+            <select name="sort" class="custom-search mb-4" onchange="this.form.submit()">
+                <option value="newest" <%= selectedSort === 'newest' ? 'selected' : '' %>>Newest First</option>
+                <option value="priceLowHigh" <%= selectedSort === 'priceLowHigh' ? 'selected' : '' %>>Price: Low to High</option>
+                <option value="priceHighLow" <%= selectedSort === 'priceHighLow' ? 'selected' : '' %>>Price: High to Low</option>
+            </select>
+
+            <p class="filter-heading">Categories</p>
+            <% categories.forEach(cat => { %>
+                <div class="form-check mb-2 d-flex align-items-center">
+                    <input class="form-check-input" type="checkbox" name="category" value="<%= cat._id %>" 
+                           id="cat<%= cat._id %>" <%= selectedCategories.includes(cat._id.toString()) ? 'checked' : '' %>>
+                    <label class="form-check-label small" for="cat<%= cat._id %>"><%= cat.name %></label>
+                </div>
+            <% }) %>
+
+            <p class="filter-heading">Price Range</p>
+            <% const priceRanges = ["0-10,000", "10,001-50,000", "50,001-2,00,000", "2,00,001-above"] %>
+            <% priceRanges.forEach(range => { %>
+                <div class="form-check mb-2 d-flex align-items-center">
+                    <input class="form-check-input" type="checkbox" name="price" value="<%= range %>" 
+                           id="p<%= range %>" <%= selectedPrices.includes(range) ? 'checked' : '' %>>
+                    <label class="form-check-label small" for="p<%= range %>">₹<%= range.replace('-', ' - ') %></label>
+                </div>
+            <% }) %>
+
+            <button type="submit" class="add-btn mt-5 py-3">Apply Filters</button>
+            <a href="/shop" class="d-block text-center mt-3 text-muted text-decoration-none small">Clear All</a>
+        </form>
+    </aside>
+
+    <main class="gallery-panel">
+        <div class="d-flex justify-content-between align-items-center mb-5">
+            <h2 class="m-0 fw-light">Collection <span class="fw-bold">/ Featured Gear</span></h2>
+            <span class="badge border border-secondary p-2 rounded-pill fs-6 px-3"><%= totalProducts %> Items</span>
+        </div>
+
+        <div class="row g-4 product-grid">
+            <% if(products.length > 0) { %>
+                <% products.forEach(product => { %>
+                    <div class="col-md-6 col-lg-4 col-xl-4">
+                        <div class="shop-card h-100">
+                            <div class="img-viewport">
+                                <img src="/uploads/<%= product.images?.[0] || 'product-placeholder.png' %>" alt="<%= product.name %>">
+                            </div>
+                            
+                            <div class="card-details">
+                                <span class="prod-cat"><%= product.category.name %></span>
+                                <h5 class="prod-name"><%= product.name %></h5>
+                                
+                                <div class="price-row">
+                                    <span class="fs-5 fw-bold">₹<%= product.salePrice.toLocaleString() %></span>
+                                    <% if(product.offerPrice) { %>
+                                        <span class="text-muted text-decoration-line-through small">₹<%= product.regularPrice.toLocaleString() %></span>
+                                    <% } %>
+                                </div>
+
+                                <button class="add-btn py-2 mt-3 fs-6">Add to Cart</button>
+                            </div>
+                        </div>
+                    </div>
+                <% }) %>
+            <% } else { %>
+                <div class="text-center py-5 w-100 col-12" style="grid-column: 1 / -1;">
+                    <i class="bi bi-droplet display-1 text-muted"></i>
+                    <h4 class="mt-4">No Gear Found</h4>
+                </div>
+            <% } %>
+        </div>
+
+        <% if (totalPages > 1) { %>
+            <div class="mt-5 pt-4 border-top border-secondary d-flex justify-content-center">
+                <nav>
+                    <ul class="pagination gap-3">
+                        <% for(let i = 1; i <= totalPages; i++) { %>
+                            <li class="page-item">
+                                <a href="javascript:void(0)" onclick="changePage(<%= i %>)" 
+                                        class="page-link-bubble <%= currentPage === i ? 'active' : '' %>">
+                                    <%= i %>
+                                </a>
+                            </li>
+                        <% } %>
+                    </ul>
+                </nav>
+            </div>
+        <% } %>
+    </main>
+</div>
+
+<%- include('../../partials/adminFooter') %>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Smooth dynamic background effect from image_0.png
+    const bgLayer = document.getElementById('bg-moving-layer');
+    document.addEventListener('mousemove', (e) => {
+        const { clientX, clientY } = e;
+        const centerX = window.innerWidth / 2;
+        const centerY = window.innerHeight / 2;
+        const bgX = (centerX - clientX) / 80; /* Subtle movement */
+        const bgY = (centerY - clientY) / 80;
+        if(bgLayer) bgLayer.style.transform = `translate(${bgX}px, ${bgY}px)`;
+    });
+
+    function changePage(page) {
+        const form = document.getElementById('filterForm');
+        const formData = new FormData(form);
+        const params = new URLSearchParams(formData);
+        params.set('page', page);
+        window.location.href = `/shop/filter?${params.toString()}`;
+    }
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+user controller 
+
+
+
+
+import User from '../../models/userschema.js';
+import generateOtp from '../../utils/generateOtp.js';
+import addressModel from '../../models/Address.js';
+import fetch from 'node-fetch';
+import bcrypt from 'bcrypt';
+import checkPincode from '../../utils/checkPincode.js';
+import Address from '../../models/Address.js';
+import Product from '../../models/products.js';
+import Category from '../../models/category.js';
+import mongoose from 'mongoose';
+import Cart from '../../models/cart.js';
+import Wishlist from '../../models/wishlist.js';
+import Order from '../../models/Order.js';
+import * as service from '../../service/user/auth.service.js';
+import UserOtp from '../../models/UserOtp.js';
+
+const getHomePage = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    
+    if (!userId) {
+      return res.redirect('/login');
+    }
+
+    const user = await User.findById(userId);
+    
+    if (!user || user.isBlocked) {
+      delete req.session.user;      
+      res.clearCookie('connect.sid');
+      return res.redirect('/login');
+    }
+
+    res.render('user/home/land', {
+      user: user,
+      username: user.username || user.fullname,
+      email: user.email,
+      isLoggedIn: true
+    });
+  } catch (error) {
+    console.error('Home page error:', error);
+    res.render('user/error/pageNotfound');
+  }
+};
+
+const getProfilePage = async (req, res, next) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    
+    if (!userId) {
+      return res.redirect('/login');
+    }
+   
+    // Support both Passport (Google) and session auth
+    let user;
+    if (req.user) {
+      user = req.user;
+    } else if (req.session.user) {
+      user = await User.findById(userId);
+    }
+    
+    if (!user || user.isBlocked) {
+      delete req.session.user;      
+      res.clearCookie('connect.sid');
+      return res.redirect('/login');
+    }
+
+    res.render('user/home/profile', {
+      user: user,
+      username: user.username || user.fullname,
+      email: user.email
+    });
+  } catch (error) {
+    console.error('Profile page error:', error);
+    res.render('user/error/pageNotfound');
+  }
+};
+
+const getEditProfile = async (req, res) => {
+    try {
+        const userId = req.session.user?.id || req.user?._id;
+        
+        if (!userId) {
+            return res.redirect('/login');
+        }
+        
+        const user = await User.findById(userId);
+
+        res.render('user/home/edit', {
+          user
+        })
+    } catch (error) {
+        console.error('Edit profile page error:', error);
+        res.render('user/error/pageNotfound');
+    }
+}
+
+const editProfile = async (req, res) => {
+  try {
+
+    let userId = req.session.user.id || (req.user && req.user.id);
+
+    if (!userId) {
+      return res.redirect('/login');
+    }
+    
+    const { fullname, email, phone, bio } = req.body;
+
+    const user = await User.findById(userId);
+    if (!user) return res.redirect('/profile');
+
+    let avatar = user.avatar;
+    if (req.file) avatar = req.file.filename;
+    
+    const newEmail = email;
+    const emailChanged = user.email !== newEmail;
+
+    if(emailChanged && user.googleId){
+      req.flash('error','Google users change their email address');
+      return res.redirect('/edit');
+    }
+
+    if (emailChanged) {
+
+      const existingUser = await User.findOne({ email: newEmail });
+
+      if (existingUser && existingUser._id.toString() !== userId) {
+        req.flash('error', 'Email already in use');
+        return res.redirect('/edit');
+      }
+
+      await User.findByIdAndUpdate(userId, { 
+         email: newEmail
+      })
+
+      console.log("Sending OTP to new email:", email);
+
+      req.session.userId = user._id;
+      await service.createOtp(user._id,newEmail);
+
+      req.flash('success', `OTP sent to ${email}. Please verify to update your profile.`);
+      return res.render('user/home/email-verify');
+    }
+
+    if (phone) {
+    const phoneRegex = /^(?:\+91|0)?[6-9]\d{9}$/;
+
+      if (!phoneRegex.test(phone)) {
+        req.flash('error', 'Please enter a valid phone number');
+        return res.redirect('/edit');
+      }
+    }
+
+    // update directly
+    user.username = fullname;
+    user.email = email;
+    user.phone = phone;
+    user.bio = bio;
+    user.avatar = avatar;
+
+    await user.save();
+
+    req.flash('success', 'Profile updated successfully');
+    res.redirect('/profile');
+  } catch (error) {
+    console.error('Edit profile error:', error);
+    req.flash('error', 'Failed to update profile');
+    res.redirect('/edit');
+  }
+};
+
+const loadVerify = async (req,res) => {
+  try{
+    res.render('user/home/email-verify');
+  }catch(error){
+      res.render('user/error/pageNotfound');
+  }
+}
+
+const verifyProfileOtp = async (req, res) => {
+  try {
+    const { otp } = req.body;
+    console.log("users",req.session.user);
+
+    const verified = await service.verifyOtp(req.session.user.id, otp);
+    if (!verified) {
+      req.flash('error', 'Invalid or expired OTP');
+      return res.redirect('/email-verify');
+    }
+    delete req.session.user;
+    req.flash('success', 'Email verified successfully! Please login.');
+    res.redirect('/login');
+  } catch (error) {
+    res.render('user/error/pageNotfound');
+  }
+};
+
+const verifyProfileEmail = async (req,res) => {
+  try{
+    
+    const{ otp } = req.body;
+    const userId = req.session.userId;
+  
+    const result = await service.verifyEmailChanged(userId,otp);
+  
+    if(!result.success){
+      req.flash('error',result.message);
+      return res.redirect('/verify-profile-otp');
+    }
+
+    const user = await User.findById(userId);
+    if (!user || !user.pendingEmail) {
+      req.flash('error', 'No pending email found');
+      return res.redirect('/edit');
+    }
+
+    await User.findByIdAndUpdate(userId, {
+      email: result.email,
+      pendingEmail: null
+    });
+
+    await UserOtp.deleteMany({ user: userId });
+  
+    req.flash('success', 'Email changed successfully! Please login with your new email.');
+  
+    req.session.destroy(() => {
+      res.redirect('/login');
+    });
+  }catch(error){
+    console.error('Email change verification error:', error);
+    req.flash('error', 'Failed to verify OTP');
+    res.redirect('/verify-profile-otp');
+  }
+}
+
+const resentOtp = async (req,res) => {
+  try{
+
+    const userId = req.session.userId;
+
+    if(!userId){
+      req.flash('error',"session expired. Please login again.");
+      return res.redirect('/profile');
+    }
+
+    const user = await User.findById(userId);
+
+    if (!user || !user.pendingEmail) {
+      req.flash('error', 'No pending email change request found.');
+      return res.redirect('/edit');
+    }
+
+    const result = await service.resendOtpForUser(
+      userId,
+      user.pendingEmail,
+      user.username
+    );
+    
+    req.flash('success', 'OTP resent successfully');
+    res.redirect('/verify-profile-otp');
+  }catch(error){
+
+  }
+}
+
+const loadchangePassword = async (req,res) => {
+    try{
+        res.render('user/home/reset');
+    }catch(error){
+        res.render('user/error/pageNotfound');
+    }
+}
+
+const changePassword = async (req, res) => {
+  try {
+
+    const { currentPassword, newPassword, confirmPassword } = req.body;
+    const userId = req.session.user?.id || req.user?._id;
+
+    if (!userId) {
+      req.flash('error', 'Please login first');
+      return res.redirect('/login');
+    }
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      req.flash('error', 'All fields are required');
+      return res.redirect('/change');
+    }
+    if (newPassword.length < 8) {
+      req.flash('error', 'Password must be at least 8 characters long');
+      return res.redirect('/change');
+    }
+    if (newPassword !== confirmPassword) {
+      req.flash('error', 'Passwords do not match');
+      return res.redirect('/change');
+    }
+    
+    const user = await User.findById(userId);
+
+    if (!user.password) {
+      req.flash('error', 'Cannot change password for Google login accounts');
+      return res.redirect('/change');
+    }
+    const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.password);
+    
+    if (!isCurrentPasswordValid) {
+      req.flash('error', 'Current password is incorrect');
+      return res.redirect('/change');
+    }
+
+    const isSamePassword = await bcrypt.compare(newPassword, user.password);
+    
+    if (isSamePassword) {
+      req.flash('error', 'New password must be different from current password');
+      return res.redirect('/change');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    await User.findByIdAndUpdate(userId, {
+      password: hashedPassword
+    });
+
+    req.flash('success', 'Password changed successfully!');
+    res.redirect('/profile');
+
+  } catch (error) {
+    console.error('Change password error:', error);
+    req.flash('error', 'An error occurred while changing password. Please try again.');
+    res.redirect('/change');
+  }
+}
+
+const loadAddress = async (req,res) => {
+    try{
+
+      const userId = req.session.user?.id || req.user?._id;
+
+      if(!userId){
+        res.redirect('/login');
+      }
+
+      const {from } = req.query;
+
+      const address =  await addressModel.find({user:userId})
+      
+       const addresses = await addressModel
+      .find({ user: userId })
+      .sort({ isDefault: -1, createdAt: -1 });
+
+      res.render('user/home/address', {
+        addresses,
+        from: from || ''
+      });
+
+    }catch(error){
+      console.log(error);
+        res.render('user/error/pageNotfound');
+    }
+}
+
+
+const loadAddaddress = async (req, res) => {
+  try {
+    const { from } = req.query;  
+    res.render('user/home/add-address', { from: from || '' });  
+  } catch (error) {
+    console.log(error);
+    res.render('user/error/pageNotfound');
+  }
+};
+
+const validatePincode = async (req, res) => {
+  try {
+    const { pincode } = req.params;
+
+    if (!/^\d{6}$/.test(pincode)) {
+      return res.json({ success: false, message: "Invalid pincode format" });
+    }
+
+    const response = await fetch(
+      `https://api.postalpincode.in/pincode/${pincode}`
+    );
+    const data = await response.json();
+
+    if (
+      !data ||
+      data[0].Status !== "Success" ||
+      !data[0].PostOffice?.length
+    ) {
+      return res.json({ success: false, message: "Pincode not found" });
+    }
+
+    const postOffice = data[0].PostOffice[0];
+
+    res.json({
+      success: true,
+      city: postOffice.Block || postOffice.Name,
+      state: postOffice.State,
+    });
+  } catch (error) {
+    res.json({ success: false, message: "Server error" });
+  }
+};
+
+const addAddress = async (req, res) => {
+  try {
+    const {label, fullName, phone, street, city, state, pincode, country, isDefault , from} = req.body;
+
+    if (!fullName || !phone || !street || !city || !state || !pincode || !country || !label) {
+      req.flash('error', 'All fields are required');
+      console.log('Hi')
+      return res.redirect('/add-address');
+    }
+    
+    if (!/^\d{6}$/.test(pincode)) {
+      req.flash('error', 'Invalid pincode format');
+      return res.redirect('/add-address');
+    }
+    const pincodeData = await checkPincode(pincode);  
+     
+    if (!pincodeData) {
+      req.flash("error", "Invalid or non-existent pincode");
+      return res.redirect("/add-address");
+    }
+
+
+    const correctedCity = pincodeData.city;
+    const correctedState = pincodeData.state;
+
+    const userId = req.session.user?.id || req.user?._id;
+    
+    if (!userId) {
+      return res.redirect('/login');
+    }
+
+    if (isDefault) {
+      await addressModel.updateMany(
+        {user: userId},
+        {$set: {isDefault: false}}
+      );
+    }
+    if (phone) {
+    const phoneRegex = /^(?:\+91|0)?[6-9]\d{9}$/;
+
+      if (!phoneRegex.test(phone)) {
+        req.flash('error', 'Please enter a valid phone number');
+        return res.redirect('/edit');
+      }
+    }
+
+    await addressModel.create({
+      user: userId,
+      label,
+      fullName,
+      phone,
+      street,
+      city: correctedCity,
+      state: correctedState,
+      pincode,
+      country,
+      isDefault: !!isDefault,
+    });
+
+    req.flash('success', 'Address added successfully');
+    if (from === "checkout") {
+      return res.redirect("/checkout");
+    }
+
+    res.redirect("/address");
+
+  } catch (error) {
+    console.error('Add address error:', error);
+    req.flash('error', 'Failed to add address');
+    res.redirect("/add-address");
+  }
+};
+
+const loadEditAddress = async (req,res) => {
+   try{
+    const userId = req.session.user?.id || req.user?._id;
+
+    if(!userId){
+      return res.redirect('/login');
+    }
+
+    const { from } = req.query; 
+    const { id } = req.params;
+
+    const address = await Address.findOne({ _id: id, user: userId });
+
+    if (!address) {
+      return res.redirect('/address');
+    }
+
+    res.render('user/home/edit-address', {
+      address,
+      from: from || ''
+    });
+
+  }catch(error){
+    console.log(error);
+    res.render('user/error/pageNotfound');
+  }
+}
+
+const editAddress = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { from } = req.body; 
+    const { label, fullName, phone, street, pincode, isDefault } = req.body;
+
+    const userId = req.session.user?.id || req.user?._id;
+    if (!userId) return res.redirect("/login");
+
+    const address = await Address.findOne({ _id: id, user: userId });
+    if (!address) return res.redirect("/address");
+
+    if (!label || !fullName || !phone || !street || !pincode) {
+      return res.redirect(`/edit-address/${id}`);
+    }
+
+    if (!/^\d{6}$/.test(pincode)) {
+      return res.redirect(`/edit-address/${id}`);
+    }
+
+    const pincodeData = await checkPincode(pincode);
+    if (!pincodeData) {
+      req.flash("error", "Invalid or non-existent pincode");
+      return res.redirect(`/edit-address/${id}`);
+    }
+
+    if (isDefault) {
+      await Address.updateMany(
+        { user: userId },
+        { $set: { isDefault: false } }
+      );
+    }
+
+    address.label = label;
+    address.fullName = fullName;
+    address.phone = phone;
+    address.street = street;
+    address.pincode = pincode;
+    address.city = pincodeData.city;
+    address.state = pincodeData.state;
+    address.country = "India";
+    address.isDefault = !!isDefault;
+
+    await address.save();
+    
+    if (from === "checkout") {
+      return res.redirect("/checkout");
+    }
+
+    res.redirect("/address");
+    
+  } catch (error) {
+    console.error("Edit address error:", error);
+    res.redirect("/address");
+  }
+};
+
+
+const deleteAddress = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { from } = req.query;          // ?from=checkout  ← keeps redirect
+ 
+    const userId = req.session.user?.id || req.user?._id;
+    if (!userId) return res.redirect('/login');
+ 
+    const address = await Address.findOne({ _id: id, user: userId });
+ 
+    if (!address) {
+      req.flash('error', 'Address not found');
+      return res.redirect(from === 'checkout' ? '/checkout' : '/address');
+    }
+ 
+    const wasDefault = address.isDefault;
+    await Address.deleteOne({ _id: id });
+ 
+    if (wasDefault) {
+      const another = await Address.findOne({ user: userId });
+      if (another) {
+        another.isDefault = true;
+        await another.save();
+      }
+    }
+ 
+    req.flash('success', 'Address deleted');
+    return res.redirect(from === 'checkout' ? '/checkout' : '/address');
+ 
+  } catch (error) {
+    console.error('Delete address error:', error);
+    res.redirect('/address');
+  }
+};
+
+const loadShopPage = async (req, res) => {
+
+  const page = parseInt(req.query.page) || 1;
+  const limit = 4;
+  const skip = (page - 1) * limit;
+
+  const categories = await Category.find({ isDeleted: false });
+
+  const totalProducts = await Product.countDocuments({
+    isDeleted: false,
+    isActive: true
+  });
+
+  const products = await Product.find({
+    isDeleted: false,
+    isActive: true
+  })
+  .populate("category")
+  .skip(skip)
+  .limit(limit);
+
+  // Transform products to match template expectations
+  const transformedProducts = products.map(product => {
+    const firstVariant = product.variants && product.variants.length > 0 ? product.variants[0] : null;
+    return {
+      ...product.toObject(),
+      salePrice: firstVariant ? firstVariant.price : 0,
+      regularPrice: firstVariant ? firstVariant.mrp : 0,
+      offerPrice: firstVariant && firstVariant.mrp > firstVariant.price,
+      defaultVariantId: firstVariant ? firstVariant._id : null
+    };
+  });
+
+  const totalPages = Math.ceil(totalProducts / limit);
+  
+
+  res.render("user/home/shop", {
+      products: transformedProducts,
+      categories,
+      selectedCategories: [],
+      selectedPrices: [],
+      selectedSort: null,
+      searchQuery:  "",
+      currentPage: page,
+      totalPages,
+      totalProducts
+  });
+};
+
+const filterShopProducts = async (req, res) => {
+  try {
+
+
+    const page = parseInt(req.query.page) || 1;
+    const limit = 2;
+
+    const { sort, category, price, search } = req.query;
+
+    const categories = await Category.find({ isDeleted: false });
+
+    let query = {
+      isDeleted: false,
+      isActive: true
+    };
+
+    // CATEGORY FILTER
+    if (category) {
+
+      const catArray = Array.isArray(category) ? category : [category];
+
+      query.category = {
+        $in: catArray.map(id => new mongoose.Types.ObjectId(id))
+      };
+
+    }
+
+    // SEARCH FILTER
+    if (search && search.trim() !== "") {
+
+      query.name = {
+        $regex: search.trim(),
+        $options: "i"
+      };
+
+    }
+
+    let products = await Product
+      .find(query)
+      .populate("category");
+
+    // PRICE FILTER
+    if (price) {
+
+      const priceArray = Array.isArray(price) ? price : [price];
+
+      products = products.filter(p => {
+
+        const productPrice = p.variants?.[0]?.price || 0;
+
+        return priceArray.some(range => {
+
+          if (range === "0-10,000") return productPrice <= 10000;
+
+          if (range === "10,001-50,000")
+            return productPrice > 10001 && productPrice <= 50000;
+
+          if (range === "50,001-2,00,000")
+            return productPrice > 50001 && productPrice <= 200000;
+
+          if (range === "2,00,001-above")
+            return productPrice > 200001;
+
+          return false;
+
+        });
+
+      });
+
+    }
+
+    // SORTING
+    const getPrice = (p) => p.variants?.[0]?.price || 0;
+
+    if (sort === "priceLowHigh")
+      products.sort((a, b) => getPrice(a) - getPrice(b));
+
+    if (sort === "priceHighLow")
+      products.sort((a, b) => getPrice(b) - getPrice(a));
+
+    if (sort === "aToZ")
+      products.sort((a, b) => a.name.localeCompare(b.name));
+
+    if (sort === "zToA")
+      products.sort((a, b) => b.name.localeCompare(a.name));
+
+    if (sort === "newest")
+      products.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    const selectedCategories =
+      category ? (Array.isArray(category) ? category : [category]) : [];
+
+    const selectedPrices =
+      price ? (Array.isArray(price) ? price : [price]) : [];
+
+      const totalProducts = products.length;
+      const totalPages = Math.ceil(totalProducts / limit);
+
+      const paginatedProducts = products.slice((page - 1) * limit, page * limit);
+
+      // Transform products to match template expectations
+      const transformedProducts = paginatedProducts.map(product => {
+        const firstVariant = product.variants && product.variants.length > 0 ? product.variants[0] : null;
+        return {
+          ...product.toObject(),
+          salePrice: firstVariant ? firstVariant.price : 0,
+          regularPrice: firstVariant ? firstVariant.mrp : 0,
+          offerPrice: firstVariant && firstVariant.mrp > firstVariant.price
+        };
+      });
+
+    res.render("user/home/shop", {
+      products: transformedProducts,
+      categories,
+      selectedCategories,
+      selectedPrices,
+      selectedSort: sort || null,
+      searchQuery: search || "",
+      currentPage: page,
+      totalPages,
+      totalProducts
+    });
+
+  } catch (error) {
+
+    console.log("Filter Shop Error:", error);
+
+    res.render("user/error/pageNotfound");
+
+  }
+};
+
+const loadProductDetails = async (req, res) => {
+  try {
+
+    const userId = req.session.user?.id || req.user?._id;
+
+    const productId = req.params.id;
+
+    const product = await Product.findOne({
+      _id: productId,
+      isDeleted: false,
+      isActive: true
+    }).populate("category") 
+      .populate("reviews.user")
+      .lean({ virtuals: true });
+
+    if (!product) {
+      return res.redirect("/shop");
+    }
+
+    if (product.discount && product.discount > 0) {
+      product.variants = product.variants.map(variant => ({
+        ...variant,
+        discountedPrice: variant.price - (variant.price * product.discount / 100)
+      }));
+    }
+
+    const wishlist = await Wishlist.findOne({ user: userId });
+
+    const isWishlisted = wishlist?.products.includes(productId);
+
+    const relatedProducts = await Product.find({
+      category: product.category,
+      _id: {$ne: product._id}
+    }).limit(4);
+
+    res.render("user/home/product-details", {
+      product,
+      relatedProducts,
+      isWishlisted
+    });
+
+  } catch (error) {
+    console.log(error);
+    res.render("user/error/pageNotfound");
+  }
+};
+
+const addToCart = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const productId = req.params.productId;
+    const quantity = parseInt(req.body?.quantity) || 1;
+    const variantId = req.body?.variantId;
+
+    const MAX_LIMIT = 2;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "User not logged in"
+      });
+    }
+
+    const product = await Product.findById(productId);
+
+    if (!product) {
+      return res.json({ success: false, message: "Product not found" });
+    }
+
+
+    const selectedVariant = product.variants.find(
+      v => v._id.toString() === variantId
+    );
+
+    if (product.isBlocked) {
+      return res.json({
+        success: false,
+        message: "Product unavailable"
+      });
+    }
+
+    
+    if (!selectedVariant) {
+      return res.json({ success: false, message: "Variant not found" });
+    }
+
+    const stock = selectedVariant.stock;
+
+    let userCart = await Cart.findOne({ user: userId });
+
+    if (!userCart) {
+
+      if (quantity > stock) {
+        return res.json({
+          success: false,
+          message: `Only ${stock} items available`
+        });
+      }
+
+      if (quantity > MAX_LIMIT) {
+        return res.json({
+          success: false,
+          message: `You can only purchase ${MAX_LIMIT} units of this product`
+        });
+      }
+
+      userCart = new Cart({
+        user: userId,
+        items: [{
+           product: productId,
+           variant: variantId,
+           quantity 
+          }]
+      });
+
+      await userCart.save();
+
+      await Wishlist.findOneAndUpdate(
+        { user: userId },
+        { $pull: { products: productId } }
+      );
+
+      return res.json({ success: true });
+    }
+
+    if (!userCart.items || !Array.isArray(userCart.items)) {
+      userCart.items = [];
+    }
+
+    const existingItem = userCart.items.find(
+      item =>
+        item.product && item.product.toString() === productId &&
+        item.variant && item.variant.toString() === variantId
+    );
+
+    if (existingItem) {
+
+      const currentQty = existingItem.quantity || 0;
+      const newQty = currentQty + quantity;
+
+      if (newQty > MAX_LIMIT) {
+        return res.json({
+          success: false,
+          message: `You can only purchase ${MAX_LIMIT} units of this product`
+        });
+      }
+
+      if (newQty > stock) {
+        return res.json({
+          success: false,
+          message: `Only ${stock} items available`
+        });
+      }
+
+      existingItem.quantity = Math.max(1, newQty);
+
+    } else {
+
+      if (quantity > MAX_LIMIT) {
+        return res.json({
+          success: false,
+          message: `You can only purchase ${MAX_LIMIT} units of this product`
+        });
+      }
+
+      if (quantity > stock) {
+        return res.json({
+          success: false,
+          message: `Only ${stock} items available`
+        });
+      }
+
+      userCart.items.push({
+        product: productId,
+        variant: variantId,
+        quantity
+      });
+    }
+
+    await userCart.save();
+
+    res.json({ success: true });
+
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ success: false });
+  }
+};
+
+
+const getCartPage = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+
+    let userCart = await Cart.findOne({ user: userId })
+      .populate({
+        path: "items.product",
+        populate: { path: "category" }
+      });
+
+    
+    if (!userCart) {
+      return res.render("user/home/cart", {
+        cart: {
+          items: [],
+          subtotal: 0,
+          totalMrp: 0,
+          couponDiscount: 0,
+          shipping: 0
+        }
+      });
+    }
+
+    userCart.items = userCart.items.filter(item => {
+      const product = item.product;
+
+      return (
+        product &&
+        product.isActive &&
+        !product.isDeleted &&
+        !product.isBlocked && 
+        product.variants?.some(v => v._id.toString() === item.variant.toString() && v.stock > 0)
+      );
+    });
+
+    
+    await userCart.save();
+
+    
+    let subtotal = 0;
+    let totalMrp = 0;
+    let shipping = 0;
+    let couponDiscount = 0;
+
+    
+    const items = userCart.items.map(item => {
+      const product = item.product;
+
+      const variant = product.variants.find(
+        v => v._id.toString() === item.variant.toString()
+      );
+
+      if(!variant) return null;
+
+      
+      const price = variant.price || 0;
+      const mrp = variant.mrp || price;
+
+      const image = product.images?.length
+        ? product.images[0]
+        : "no-image.png";
+
+      subtotal += price * item.quantity;
+      totalMrp += mrp * item.quantity;
+
+      return {
+        id: product._id,
+        variantId: variant._id,  
+        name: product.name,
+        price,
+        mrp,
+        image,
+        quantity: item.quantity,
+        variant: variant.name,
+        stock: variant.stock 
+      };
+    }).filter(Boolean); 
+
+    
+    res.render("user/home/cart", {
+      cart: {
+        items,
+        subtotal,
+        totalMrp,
+        couponDiscount,
+        shipping
+      }
+    });
+
+  } catch (error) {
+    console.log(error);
+    res.render("user/error/pageNotfound");
+  }
+};
+
+
+const updateCartQuantity = async (req,res) => {
+  try{
+
+    const userId = req.session.user?.id || req.user?._id;
+  
+    const { productId, variantId, change } = req.body;
+
+    const cart = await Cart.findOne({ user: userId });
+
+    if(!cart){
+      return res.json({ success:false });
+    }
+
+    
+    const item = cart.items.find(
+      i => i.product.toString() === productId &&
+           i.variant.toString() === variantId
+    );
+
+    if(!item){
+      return res.json({ success:false });
+    }
+
+    const product = await Product.findById(productId);
+
+    const variant = product.variants.find(
+      v => v._id.toString() === item.variant.toString()
+    );
+
+    if (!variant) return res.json({ success: false, message: "Variant not found" });
+
+    const stock = variant.stock;
+
+    let MAX_LIMIT = 3;
+    const newQty = item.quantity + change;
+
+    if(newQty > MAX_LIMIT){
+      return res.json({
+          success: false,
+          message: `You can only purchase ${MAX_LIMIT} units of this product`
+        });    
+    }
+
+    if(newQty < 1){
+      item.quantity = 1;
+    }
+
+    else if(newQty > stock){
+      return res.json({
+        success:false,
+        message:`Only ${stock} items available`
+      });
+    }
+
+    else{
+      item.quantity = newQty;
+    }
+
+    await cart.save();
+
+    res.json({
+      success:true,
+      quantity:item.quantity
+    });
+
+  }catch(error){
+    console.log(error);
+    res.json({ success:false });
+  }
+}
+
+const removeCart = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const productId = req.params.productId;
+    const variantId = req.query.variantId; // Get variantId from query params
+
+    const cart = await Cart.findOne({ user: userId });
+
+    if (!cart) {
+      return res.redirect('/cart');
+    }
+
+    // Filter out the specific variant of the product
+    cart.items = cart.items.filter(
+      item => !(item.product.toString() === productId && 
+                item.variant.toString() === variantId)
+    );
+
+    await cart.save();
+
+    res.redirect('/cart');
+  } catch (error) {
+    console.log(error);
+    res.redirect('/cart');
+  }
+}
+
+const getWishlistPage = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+
+    const wishlist = await Wishlist.findOne({ user: userId })
+      .populate({
+        path: "products",
+        populate: { path: "category" }
+      });
+
+    if (!wishlist || wishlist.products.length === 0) {
+      return res.render("user/home/wishlist", { products: [] });
+    }
+
+    // Filter valid products (like cart logic)
+    const validProducts = wishlist.products.filter(product => {
+      return (
+        product &&
+        product.isActive &&
+        !product.isDeleted &&
+        !product.isBlocked
+      );
+    });
+
+    res.render("user/home/wishlist", {
+      products: validProducts
+    });
+
+  } catch (error) {
+    console.log(error);
+    res.render("user/error/pageNotfound");
+  }
+};
+
+const toggleWishlist = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const productId = req.params.productId;
+
+    let wishlist = await Wishlist.findOne({ user: userId });
+
+    if (!wishlist) {
+      wishlist = new Wishlist({
+        user: userId,
+        products: [productId]
+      });
+      await wishlist.save();
+      return res.json({ success: true, added: true });
+    }
+
+    const index = wishlist.products.indexOf(productId);
+
+    if (index > -1) {
+      wishlist.products.splice(index, 1);
+      await wishlist.save();
+      return res.json({ success: true, removed: true });
+    } else {
+      wishlist.products.push(productId);
+      await wishlist.save();
+      return res.json({ success: true, added: true });
+    }
+
+  } catch (error) {
+    console.log(error);
+    res.json({ success: false, message: "Error updating wishlist" });
+  }
+};
+
+const clearWishlist = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+
+    await Wishlist.findOneAndUpdate(
+      { user: userId },
+      { $set: { products: [] } }
+    );
+
+    res.json({ success: true });
+
+  } catch (error) {
+    console.log(error);
+    res.json({ success: false });
+  }
+};
+
+const addAllToCart = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+
+    const wishlist = await Wishlist.findOne({ user: userId })
+      .populate("products");
+
+    if (!wishlist || wishlist.products.length === 0) {
+      return res.json({ success: false, message: "Wishlist is empty" });
+    }
+
+    let cart = await Cart.findOne({ user: userId });
+
+    if (!cart) {
+      cart = new Cart({ user: userId, items: [] });
+    }
+
+    let count = 0;
+
+    for (const product of wishlist.products) {
+      if (!product.variants || product.variants.length === 0) continue;
+
+      const variant = product.variants[0];
+
+      cart.items.push({
+        product: product._id,
+        variant: variant._id,
+        quantity: 1
+      });
+
+      count++;
+    }
+
+    await cart.save();
+
+    res.json({ success: true, count });
+
+  } catch (error) {
+    console.log(error);
+    res.json({ success: false });
+  }
+};
+
+
+const loadcheckout = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+ 
+    if (!userId) {
+      return res.redirect("/login");
+    }
+ 
+    const addresses = await Address
+      .find({ user: userId })
+      .sort({ isDefault: -1, createdAt: -1 });
+ 
+    const cart = await Cart.findOne({ user: userId })
+      .populate("items.product");
+ 
+    let cartTotal = 0;
+    let formattedItems = [];
+ 
+    if (cart && cart.items.length > 0) {
+      formattedItems = cart.items
+        .map(item => {
+          const product = item.product;
+          if (!product) return null;
+
+          const variant = product.variants.find(
+            v => v._id.toString() === item.variant.toString()
+          );
+
+          if (!variant) return null;
+
+          const price    = variant.price || 0;
+          const quantity = item.quantity;
+          const total    = price * quantity;
+          cartTotal     += total;
+ 
+          return {
+            name    : product.name,
+            image   : product.images?.length ? product.images[0] : "no-image.png",
+            quantity,
+            price,
+            total
+          };
+        }).filter(Boolean)
+    }
+ 
+    res.render("user/home/checkoutPage", {
+      addresses,
+      cartTotal,
+      items: formattedItems
+    });
+ 
+  } catch (error) {
+    console.error("loadcheckout error:", error);
+    res.render("user/error/pageNotfound");
+  }
+};
+
+
+
+const placeOrder = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    console.log("=== placeOrder hit ===");
+    console.log("userId:", userId);
+    console.log("body:", req.body);
+
+    const { selectedAddress, paymentMethod } = req.body;
+
+    if (!selectedAddress) {
+      console.log(" No address");
+      req.flash("error", "Please select a shipping address");
+      return res.redirect("/checkout");
+    }
+    if (!paymentMethod) {
+      console.log(" No payment method");
+      req.flash("error", "Please select a payment method");
+      return res.redirect("/checkout");
+    }
+
+    const address = await Address.findOne({ _id: selectedAddress, user: userId });
+    console.log("address found:", address);   // ← if null, userId type mismatch
+    if (!address) {
+      req.flash("error", "Invalid address selected");
+      return res.redirect("/checkout");
+    }
+
+    const cart = await Cart.findOne({ user: userId }).populate("items.product");
+    console.log("cart found:", cart);          // ← if null, cart lookup failing
+    console.log("cart items:", cart?.items?.length);
+    if (!cart || cart.items.length === 0) {
+      req.flash("error", "Your cart is empty");
+      return res.redirect("/cart");
+    }
+
+    // stock loop
+    let total = 0;
+    const orderItems = [];
+    for (const item of cart.items) {
+      const product = item.product;
+      console.log("processing item:", product?.name, "stock:", product?.variants?.[0]?.stock, "qty:", item.quantity);
+
+      if (!product || product.isDeleted || !product.isActive) {
+        console.log(" Product unavailable:", product?.name);
+        req.flash("error", `"${product?.name || "A product"}" is no longer available`);
+        return res.redirect("/cart");
+      }
+
+      const stock = product.variants?.[0]?.stock ?? 0;
+      if (item.quantity > stock) {
+        console.log(" Stock insufficient:", product.name, stock);
+        req.flash("error", `Only ${stock} unit(s) of "${product.name}" available`);
+        return res.redirect("/cart");
+      }
+
+      const price = product.variants?.[0]?.price || 0;
+      total += price * item.quantity;
+      orderItems.push({ product: product._id, quantity: item.quantity, price });
+    }
+
+    console.log("total:", total, "orderItems:", orderItems.length);
+
+    if (paymentMethod === "cod" && total > 1000000) {
+      console.log(" COD limit exceeded");
+      req.flash("error", "COD not available above ₹10,000");
+      return res.redirect("/checkout");
+    }
+
+    console.log(" Creating order...");
+    const newOrder = new Order({
+      user        : userId,
+      items       : orderItems,
+      address     : selectedAddress,
+      paymentMethod,
+      totalAmount : total,
+      status      : "Pending"
+    });
+
+    await newOrder.save();
+    console.log(" Order saved:", newOrder._id);
+
+    for (const item of cart.items) {
+      await Product.findByIdAndUpdate(item.product._id, {
+        $inc: { "variants.0.stock": -item.quantity }
+      });
+    }
+    console.log(" Stock decremented");
+
+    await Cart.findOneAndDelete({ user: userId });
+    console.log(" Cart cleared");
+
+    return res.redirect(`/order-success/${newOrder._id}`);
+
+  } catch (error) {
+    console.error(" placeOrder CATCH error:", error);
+    req.flash("error", "Something went wrong.");
+    return res.redirect("/checkout");
+  }
+};
+ 
+const orderSuccess = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { id } = req.params;
+ 
+    const order = await Order.findOne({ _id: id, user: userId })
+      .populate("address")
+      .populate("items.product");
+ 
+    if (!order) return res.redirect("/orders");
+ 
+    res.render("user/home/order-success", { order });
+ 
+  } catch (error) {
+    console.error("orderSuccess error:", error);
+    res.render("user/error/pageNotfound");
+  }
+};
+ 
+ 
+const orderFailed = async (req, res) => {
+  try {
+    const message = req.flash("error")?.[0] || "Something went wrong with your order.";
+    res.render("user/home/order-failed", { message });
+  } catch (error) {
+    console.error("orderFailed error:", error);
+    res.render("user/error/pageNotfound");
+  }
+};
+ 
+ 
+const getOrders = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const search = req.query.search?.trim() || "";
+    const page   = parseInt(req.query.page) || 1;
+    const limit  = 6;
+ 
+    const matchQuery = { user: new mongoose.Types.ObjectId(userId) };
+ 
+    if (search) {
+      matchQuery.orderId = { $regex: search, $options: "i" };
+    }
+ 
+    const total  = await Order.countDocuments(matchQuery);
+    const orders = await Order.find(matchQuery)
+      .populate("items.product")
+      .populate("address")
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit);
+ 
+    res.render("user/home/orders", {
+      orders,
+      search,
+      currentPage : page,
+      totalPages  : Math.ceil(total / limit)
+    });
+ 
+  } catch (error) {
+    console.error("getOrders error:", error);
+    res.render("user/error/pageNotfound");
+  }
+};
+ 
+ 
+const getOrderDetail = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { id } = req.params;
+ 
+    const order = await Order.findOne({ _id: id, user: userId })
+      .populate("items.product")
+      .populate("address");
+ 
+    if (!order) return res.redirect("/orders");
+ 
+    res.render("user/home/order-detail", { order });
+ 
+  } catch (error) {
+    console.error("getOrderDetail error:", error);
+    res.render("user/error/pageNotfound");
+  }
+};
+ 
+ 
+const cancelOrder = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    const order = await Order.findOne({ _id: id, user: userId });
+    if (!order) return res.redirect("/orders");
+
+    if (!["Pending", "Processing"].includes(order.status)) {
+      return res.redirect(`/orders/${id}`);
+    }
+
+    for (const item of order.items) {
+      if (item.status !== "Cancelled") {
+        await Product.findByIdAndUpdate(item.product, {
+          $inc: { "variants.0.stock": item.quantity }
+        });
+        item.status = "Cancelled";
+        item.cancellationReason = reason || "";
+      }
+    }
+
+    order.status = "Cancelled";
+    order.cancellationReason = reason || "";
+    await order.save();
+
+    
+    return res.redirect(`/orders/${id}`);
+
+  } catch (error) {
+    console.error("cancelOrder error:", error);
+    res.redirect("/orders");
+  }
+};
+ 
+const cancelItem = async (req, res) => {
+  try {
+    const userId                = req.session.user?.id || req.user?._id;
+    const { id }                = req.params;
+    const { productId, reason } = req.body;   
+ 
+    const order = await Order.findOne({ _id: id, user: userId });
+    if (!order) return res.status(404).json({ success: false, message: "Order not found" });
+ 
+    if (!["Pending", "Processing"].includes(order.status)) {
+      return res.status(400).json({ success: false, message: "Items cannot be cancelled at this stage" });
+    }
+ 
+    const item = order.items.find(i => i.product.toString() === productId);
+    if (!item) return res.status(404).json({ success: false, message: "Item not found" });
+ 
+    if (item.status === "Cancelled") {
+      return res.status(400).json({ success: false, message: "Item already cancelled" });
+    }
+
+    await Product.findByIdAndUpdate(productId, {
+      $inc: { "variants.0.stock": item.quantity }
+    });
+ 
+    item.status             = "Cancelled";
+    item.cancellationReason = reason || "";
+ 
+    const allCancelled = order.items.every(i => i.status === "Cancelled");
+    if (allCancelled) {
+      order.status             = "Cancelled";
+      order.cancellationReason = "All items cancelled";
+    }
+ 
+    await order.save();
+    return res.json({ success: true, message: "Item cancelled successfully" });
+ 
+  } catch (error) {
+    console.error("cancelItem error:", error);
+    return res.status(500).json({ success: false, message: "Something went wrong" });
+  }
+};
+ 
+ 
+const returnOrder = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    if (!reason || !reason.trim()) {
+      return res.redirect(`/orders/${id}`);
+    }
+
+    const order = await Order.findOne({ _id: id, user: userId });
+    if (!order) return res.redirect("/orders");
+
+    if (order.status !== "Delivered") {
+      return res.redirect(`/orders/${id}`);
+    }
+
+    order.status = "Return Requested";
+    order.returnReason = reason.trim();
+
+    await order.save();
+    
+    return res.redirect(`/orders/${id}`);
+
+  } catch (error) {
+    console.error("returnOrder error:", error);
+    res.redirect("/orders");
+  }
+};
+ 
+const downloadInvoice = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { id } = req.params;
+ 
+    const order = await Order.findOne({ _id: id, user: userId })
+      .populate("items.product")
+      .populate("address")
+      .populate("user");
+ 
+    if (!order) return res.redirect("/orders");
+ 
+    const PDFDocument = (await import("pdfkit")).default;
+    const doc = new PDFDocument({ margin: 50, size: "A4" });
+ 
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="ZFocus-Invoice-${order._id}.pdf"`);
+    doc.pipe(res);
+ 
+    // Header
+    doc.fontSize(22).font("Helvetica-Bold").fillColor("#000").text("Z-FOCUS", 50, 50);
+    doc.fontSize(10).font("Helvetica").fillColor("#555").text("Premium Camera Equipment", 50, 76);
+    doc.moveTo(50, 95).lineTo(545, 95).strokeColor("#ccc").stroke();
+ 
+    // Invoice meta
+    doc.fontSize(18).font("Helvetica-Bold").fillColor("#000").text("INVOICE", 50, 110);
+    doc.fontSize(10).font("Helvetica").fillColor("#444")
+      .text(`Order ID : ${order.orderId}`, 50, 138)
+      .text(`Date     : ${new Date(order.createdAt).toLocaleDateString("en-IN", { day:"numeric", month:"long", year:"numeric" })}`, 50, 153)
+      .text(`Status   : ${order.status}`, 50, 168)
+      .text(`Payment  : ${order.paymentMethod.toUpperCase()}`, 50, 183);
+ 
+    // Ship To
+    doc.fontSize(11).font("Helvetica-Bold").fillColor("#b8960c").text("Ship To", 350, 138);
+    if (order.address) {
+      doc.fontSize(10).font("Helvetica").fillColor("#333")
+        .text(order.address.fullName, 350, 155)
+        .text(order.address.street, 350, 170)
+        .text(`${order.address.city}, ${order.address.state} – ${order.address.pincode}`, 350, 185)
+        .text(order.address.phone, 350, 200);
+    }
+ 
+    // Table header
+    const tableTop = 230;
+    doc.moveTo(50, tableTop - 5).lineTo(545, tableTop - 5).strokeColor("#aaa").stroke();
+    doc.fontSize(10).font("Helvetica-Bold").fillColor("#b8960c")
+      .text("Product", 50, tableTop)
+      .text("Qty", 360, tableTop, { width: 60, align: "center" })
+      .text("Price", 420, tableTop, { width: 70, align: "right" })
+      .text("Total", 490, tableTop, { width: 55, align: "right" });
+    doc.moveTo(50, tableTop + 18).lineTo(545, tableTop + 18).strokeColor("#aaa").stroke();
+ 
+    // Table rows
+    let y = tableTop + 28;
+    for (const item of order.items) {
+      const name  = item.product?.name || "Product";
+      const price = item.price;
+      const total = price * item.quantity;
+ 
+      doc.fontSize(10).font("Helvetica").fillColor("#222")
+        .text(name, 50, y, { width: 300 })
+        .text(String(item.quantity), 360, y, { width: 60, align: "center" })
+        .text(`Rs.${price.toLocaleString("en-IN")}`, 420, y, { width: 70, align: "right" })
+        .text(`Rs.${total.toLocaleString("en-IN")}`, 490, y, { width: 55, align: "right" });
+ 
+      y += 22;
+    }
+ 
+    doc.moveTo(50, y + 5).lineTo(545, y + 5).strokeColor("#aaa").stroke();
+ 
+    // Total
+    y += 18;
+    doc.fontSize(11).font("Helvetica-Bold").fillColor("#b8960c")
+      .text("Total Amount", 360, y)
+      .text(`Rs.${order.totalAmount.toLocaleString("en-IN")}`, 490, y, { width: 55, align: "right" });
+ 
+    // Footer
+    doc.fontSize(9).font("Helvetica").fillColor("#888")
+      .text("Thank you for shopping with Z-FOCUS.", 50, 750, { align: "center" })
+      .text("support@zfocus.com  |  www.zfocus.com", 50, 763, { align: "center" });
+ 
+    doc.end();
+ 
+  } catch (error) {
+    console.error("downloadInvoice error:", error);
+    res.redirect("/orders");
+  }
+};
+
+export {
+  getHomePage,
+  getProfilePage,
+  getEditProfile,
+  editProfile,
+  loadVerify,
+  verifyProfileOtp,
+  verifyProfileEmail,
+  resentOtp,
+  loadchangePassword,
+  changePassword,
+  loadAddress,
+  loadAddaddress,
+  validatePincode,
+  addAddress,
+  loadEditAddress,
+  editAddress,
+  deleteAddress,
+  loadShopPage,
+  filterShopProducts,
+  loadProductDetails,
+  addToCart,
+  getCartPage,
+  updateCartQuantity,
+  removeCart,
+  getWishlistPage,
+  clearWishlist,
+  toggleWishlist,
+  addAllToCart,
+  loadcheckout,
+  placeOrder,
+  orderSuccess,
+  orderFailed,
+  getOrders,
+  getOrderDetail,
+  cancelOrder,
+  cancelItem,
+  returnOrder,
+  downloadInvoice
+};

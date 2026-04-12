@@ -14,7 +14,7 @@ export const getHomePage = async (req, res) => {
 
     const user = await User.findById(userId);
 
-    if (!user && user.isBlocked) {
+    if (!user || user.isBlocked) {
       delete req.session.user      
 
       res.clearCookie('connect.sid');

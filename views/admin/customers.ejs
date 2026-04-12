@@ -197,7 +197,6 @@
                                 </div>
                             </td>
                             <td>
-                                <a href="/admin/customers/edit/<%= user._id %>" class="action-btn" title="Edit"><i class="bi bi-pencil-square"></i></a>
                                 <button class="action-btn btn-delete" onclick="deleteCustomer('<%= user._id %>')" title="Delete"><i class="bi bi-trash"></i></button>
                             </td>
                         </tr>
@@ -212,9 +211,24 @@
         </div>
 
         <div class="pagination-container">
-            <a href="#" class="page-btn"><i class="bi bi-chevron-left"></i></a>
-            <a href="#" class="page-btn active">1</a>
-            <a href="#" class="page-btn">Next <i class="bi bi-chevron-right"></i></a>
+            <% if (currentPage > 1) { %>
+                <a href="?page=<%= currentPage - 1 %>" class="page-btn">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+            <% } %>
+
+            <% for (let i = 1; i <= totalPages; i++) { %>
+                <a href="?page=<%= i %>" 
+                class="page-btn <%= currentPage === i ? 'active' : '' %>">
+                    <%= i %>
+                </a>
+            <% } %>
+
+            <% if (currentPage < totalPages) { %>
+                <a href="?page=<%= currentPage + 1 %>" class="page-btn">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            <% } %>
         </div>
 
         <%- include('../partials/adminFooter') %>

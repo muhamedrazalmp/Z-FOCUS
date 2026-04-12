@@ -1,92 +1,205 @@
 <style>
+    :root {
+        --gold: #D4AF37;
+        --gold-hover: #f1c40f;
+        --sidebar-bg: rgba(10, 10, 10, 0.95);
+        --nav-text: #a0a0a0;
+        --glass-border: rgba(255, 255, 255, 0.08);
+    }
+
     .sidebar {
-        width: 240px;
+        width: 260px; /* Slightly wider for better breathing room */
         height: 100vh;
-        background: rgba(10, 10, 10, 0.95);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border-right: 1px solid rgba(255, 255, 255, 0.08);
+        background: var(--sidebar-bg);
+        backdrop-filter: blur(25px);
+        -webkit-backdrop-filter: blur(25px);
+        border-right: 1px solid var(--glass-border);
         position: fixed;
         left: 0;
         top: 0;
         z-index: 1000;
-        padding-top: 30px;
+        padding: 30px 0;
+        display: flex;
+        flex-direction: column;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     }
+
     .sidebar-brand {
         padding: 0 24px 40px;
         font-weight: 800;
-        font-size: 1.4rem;
+        font-size: 1.5rem;
         color: #fff;
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 14px;
         letter-spacing: -0.5px;
+        text-transform: uppercase;
     }
+
     .brand-logo {
-        background: #D4AF37; /* Gold Logo */
+        background: var(--gold);
         color: #000;
-        width: 35px;
-        height: 35px;
+        width: 38px;
+        height: 38px;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 8px;
+        border-radius: 10px;
         font-weight: 900;
-        font-size: 1rem;
-        box-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+        font-size: 1.1rem;
+        box-shadow: 0 0 20px rgba(212, 175, 55, 0.4);
+        flex-shrink: 0;
     }
-    .nav-group { margin-bottom: 2rem; }
+
+    .nav-group-label {
+        padding: 0 24px 12px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        color: #444;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+    }
+
+    .nav-group { 
+        flex-grow: 1;
+        overflow-y: auto;
+        scrollbar-width: none; /* Hide scrollbar for Firefox */
+    }
+
+    .nav-group::-webkit-scrollbar { display: none; } /* Hide scrollbar for Chrome */
+
     .nav-link {
-        color: #a0a0a0;
-        padding: 14px 24px;
+        color: var(--nav-text);
+        padding: 12px 24px;
+        margin: 4px 16px;
         display: flex;
         align-items: center;
         text-decoration: none;
-        font-size: 0.85rem;
+        font-size: 0.9rem;
         font-weight: 500;
-        transition: 0.3s ease;
+        border-radius: 12px;
+        transition: all 0.3s ease;
+        position: relative;
     }
-    .nav-link i { margin-right: 15px; font-size: 1.1rem; transition: 0.3s; }
+
+    .nav-link i { 
+        margin-right: 14px; 
+        font-size: 1.2rem; 
+        transition: 0.3s; 
+        width: 20px;
+        text-align: center;
+    }
     
     .nav-link:hover { 
         color: #fff; 
-        background: rgba(212, 175, 55, 0.05); 
+        background: rgba(255, 255, 255, 0.05); 
     }
-    .nav-link:hover i { color: #D4AF37; }
+
+    .nav-link:hover i { 
+        color: var(--gold);
+        transform: translateX(3px);
+    }
 
     .nav-link.active {
         background: linear-gradient(90deg, rgba(212, 175, 55, 0.15) 0%, transparent 100%);
-        color: #D4AF37;
-        border-left: 3px solid #D4AF37;
+        color: var(--gold);
         font-weight: 600;
     }
-    .sidebar-bottom {
+
+    .nav-link.active::before {
+        content: '';
         position: absolute;
-        bottom: 30px;
-        width: 100%;
+        left: -16px;
+        top: 20%;
+        height: 60%;
+        width: 4px;
+        background: var(--gold);
+        border-radius: 0 4px 4px 0;
+        box-shadow: 0 0 10px var(--gold);
+    }
+
+    .sidebar-bottom {
+        padding: 20px 16px;
+        border-top: 1px solid var(--glass-border);
+    }
+
+    .logout-btn {
+        color: #eb4d4b !important; /* Premium Red */
+        opacity: 0.8;
+    }
+
+    .logout-btn:hover {
+        background: rgba(235, 77, 75, 0.1) !important;
+        opacity: 1;
+    }
+
+    .badge-premium {
+        background: rgba(212, 175, 55, 0.1);
+        color: var(--gold);
+        font-size: 10px;
+        padding: 2px 8px;
+        border-radius: 20px;
+        border: 1px solid rgba(212, 175, 55, 0.2);
     }
 </style>
 
 <div class="sidebar">
     <div class="sidebar-brand">
-        <div class="brand-logo">Z</div> Z-Focus
+        <div class="brand-logo">Z</div>
+        <span>Z-Focus <span class="badge-premium">PRO</span></span>
     </div>
+
     <div class="nav-group">
-        <a href="/dashboard" class="nav-link"><i class="bi bi-grid"></i> Dashboard</a>
-        <a href="/products" class="nav-link"><i class="bi bi-box"></i> Products</a>
-        <a href="/orders" class="nav-link"><i class="bi bi-cart"></i> Orders</a>
-        <a href="/customers" class="nav-link active"><i class="bi bi-people"></i> Customers</a>
-        <a href="/sales" class="nav-link"><i class="bi bi-currency-dollar"></i> Sales Report</a>
-        <a href="/category" class="nav-link d-flex justify-content-between">
-            <span><i class="bi bi-tags"></i> Category</span>
-            <i class="bi bi-chevron-right small"></i>
+        <div class="nav-group-label">Management</div>
+        
+        <a href="/admin/dashboard" 
+            class="nav-link <%= currentRoute === '/admin/dashboard' ? 'active' : '' %>">
+            <i class="bi bi-speedometer2"></i> Dashboard
         </a>
-        <a href="/coupons" class="nav-link"><i class="bi bi-ticket-perforated"></i> Coupons</a>
-        <a href="/refunds" class="nav-link"><i class="bi bi-list-check"></i> Return/Refund list</a>
+
+        <a href="/admin/customers" 
+            class="nav-link <%= currentRoute === '/admin/customers' ? 'active' : '' %>">
+            <i class="bi bi-people"></i> Customers
+        </a>
+
+        <a href="/admin/products" 
+            class="nav-link <%= currentRoute === '/admin/products' ? 'active' : '' %>">
+            <i class="bi bi-box"></i> Products
+        </a>
+
+        <a href="/admin/orders" 
+            class="nav-link <%= currentRoute === '/admin/orders' ? 'active' : '' %>">
+            <i class="bi bi-cart"></i> Orders
+        </a>
+
+        <a href="/admin/categories" 
+            class="nav-link d-flex justify-content-between align-items-center <%= currentRoute.startsWith('/admin/category') ? 'active' : '' %>">
+            <span><i class="bi bi-tags"></i> Category</span>
+            <i class="bi bi-chevron-right" style="font-size: 0.7rem;"></i>
+        </a>
+
+        <div class="nav-group-label mt-4">Marketing & Fin</div>
+
+        <a href="/admin/coupons" 
+            class="nav-link <%= currentRoute === '/admin/coupons' ? 'active' : '' %>">
+            <i class="bi bi-ticket-perforated"></i> Coupons
+        </a>
+
+        <a href="/admin/refunds" 
+            class="nav-link <%= currentRoute === '/admin/refunds' ? 'active' : '' %>">
+            <i class="bi bi-arrow-left-right"></i> Return/Refund
+        </a>
+
+        <a href="/admin/sales" 
+            class="nav-link <%= currentRoute === '/admin/sales' ? 'active' : '' %>">
+            <i class="bi bi-graph-up-arrow"></i> Sales Report
+        </a>
     </div>
     
     <div class="sidebar-bottom">
-        <a href="/community" class="nav-link"><i class="bi bi-people-fill"></i> Community</a>
-        <a href="/signout" class="nav-link mt-4 text-secondary"><i class="bi bi-box-arrow-left"></i> Sign Out</a>
+        <a href="/admin/logout" class="nav-link logout-btn">
+            <i class="bi bi-box-arrow-left"></i> 
+            <span>Logout</span>
+        </a>
     </div>
 </div>

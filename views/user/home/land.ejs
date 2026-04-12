@@ -41,9 +41,9 @@
           <a href="#" class="btn btn-gold btn-lg px-5 rounded-pill shadow">
             Shop Now
           </a>
-          <a href="#" class="btn btn-outline-light btn-lg px-4 rounded-pill">
+          <!-- <a href="#" class="btn btn-outline-light btn-lg px-4 rounded-pill">
             View Collection
-          </a>
+          </a> -->
         </div>
 
         <div class="d-flex gap-5">
@@ -69,35 +69,20 @@
   <h2 class="fw-bold mb-5 text-center text-lg-start">Shop by <span class="text-gold">Category</span></h2>
 
   <div class="row g-4">
+  <% categories.forEach(category => { %>
     <div class="col-md-3">
       <div class="glass-card p-5 text-center">
-        <i class="bi bi-camera fs-1 text-gold mb-3"></i>
-        <h5 class="fw-bold">DSLR</h5>
-        <p class="text-secondary small">The Professional Standard</p>
+        <img src="/uploads/<%= category.image || 'category-placeholder.png' %>" 
+             class="mb-3" style="height:60px; object-fit:contain;">
+             
+        <h5 class="fw-bold"><%= category.name %></h5>
+        <p class="text-secondary small">
+          <%= category.description || 'Explore products' %>
+        </p>
       </div>
     </div>
-    <div class="col-md-3">
-      <div class="glass-card p-5 text-center">
-        <i class="bi bi-camera-reels fs-1 text-gold mb-3"></i>
-        <h5 class="fw-bold">Mirrorless</h5>
-        <p class="text-secondary small">Compact & Faster</p>
-      </div>
-    </div>
-    <div class="col-md-3">
-      <div class="glass-card p-5 text-center">
-        <i class="bi bi-film fs-1 text-gold mb-3"></i>
-        <h5 class="fw-bold">Cinema</h5>
-        <p class="text-secondary small">Filmmaking Mastery</p>
-      </div>
-    </div>
-    <div class="col-md-3">
-      <div class="glass-card p-5 text-center">
-        <i class="bi bi-circle fs-1 text-gold mb-3"></i>
-        <h5 class="fw-bold">Lenses</h5>
-        <p class="text-secondary small">Optical Perfection</p>
-      </div>
-    </div>
-  </div>
+  <% }) %>
+</div>
 </section>
 
 <section class="container py-5">
@@ -109,24 +94,34 @@
   </div>
 
   <div class="row g-4">
-    <% for(let i = 0; i < 8; i++) { %>
-      <div class="col-md-3">
-        <div class="glass-card p-3 h-100">
-          <div class="product-img-wrapper text-center">
-            <img src="/images/product-placeholder.png" class="img-fluid" alt="Product">
-          </div>
-          <h6 class="fw-bold">Z-Series Mirrorless</h6>
-          <p class="text-secondary small mb-3">8K Video • Full Frame</p>
+      <% products.forEach(product => { %>
+        <div class="col-md-3">
+          <div class="glass-card p-3 h-100">
+            
+            <div class="product-img-wrapper text-center">
+              <img src="/uploads/<%= product.images?.[0] || 'product-placeholder.png' %>" 
+                  class="img-fluid" alt="Product">
+            </div>
 
-          <div class="d-flex justify-content-between align-items-center">
-            <span class="fs-5 fw-bold text-gold">$2,499</span>
-            <button class="btn btn-sm btn-gold rounded-circle">
-              <i class="bi bi-plus-lg"></i>
-            </button>
+            <h6 class="fw-bold"><%= product.name %></h6>
+            
+            <p class="text-secondary small mb-3">
+              <%= product.description.substring(0, 40) %>...
+            </p>
+
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="fs-5 fw-bold text-gold">
+                ₹<%= product.variants[0]?.price || 0 %>
+              </span>
+
+              <button class="btn btn-sm btn-gold rounded-circle">
+                <i class="bi bi-plus-lg"></i>
+              </button>
+            </div>
+
           </div>
         </div>
-      </div>
-    <% } %>
+      <% }) %>
   </div>
 </section>
 
@@ -158,12 +153,10 @@
     const centerX = window.innerWidth / 2;
     const centerY = window.innerHeight / 2;
 
-    // Subtle Background Parallax
     const bgX = (centerX - clientX) / 60;
     const bgY = (centerY - clientY) / 60;
     bgLayer.style.transform = `translate(${bgX}px, ${bgY}px) scale(1.05)`;
 
-    // Interactive Camera Tilt (Combined with the CSS float animation)
     const imgX = (clientX - centerX) / 40;
     const imgY = (clientY - centerY) / 40;
     heroCamera.style.transform = `translate(${imgX}px, ${imgY}px) rotateY(${imgX/2}deg) rotateX(${-imgY/2}deg)`;

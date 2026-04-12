@@ -2,8 +2,8 @@
   "name": "z-focus",
   "version": "1.0.0",
   "description": "",
-  "main": "app.js",
   "type": "module",
+  "main": "app.js",
   "scripts": {
     "start": "node server",
     "dev": "nodemon server"
@@ -19,6 +19,7 @@
     "ejs": "^3.1.10",
     "express": "^5.2.1",
     "express-session": "^1.18.2",
+    "fs": "^0.0.1-security",
     "mongoose": "^9.1.4",
     "multer": "^2.0.2",
     "node-fetch": "^3.3.2",
@@ -26,6 +27,7 @@
     "nodemon": "^3.1.11",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
-    "path": "^0.12.7"
+    "path": "^0.12.7",
+    "sharp": "^0.34.5"
   }
 }

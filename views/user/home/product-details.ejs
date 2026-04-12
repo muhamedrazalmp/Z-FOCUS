@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= product.name %> | Z-FOCUS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --bg-deep: #05070a;
+            --gold: #D4AF37;
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent-red: #a80a0a;
+        }
+
+        body { background-color: var(--bg-deep); color: #fff; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+
+        .main-img-container {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            height: 450px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #mainDisplay { 
+            max-height: 100%; 
+            max-width: 100%; 
+            object-fit: contain;
+            transition: transform 0.1s ease-out;
+            cursor: zoom-in;
+            transform-origin: center center;
+        }
+
+        .thumb-gallery {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-height: 180px;
+            overflow-y: auto;
+            padding: 5px;
+        }
+
+        .thumb-img {
+            width: 70px; 
+            height: 70px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            opacity: 0.5;
+            transition: 0.3s;
+        }
+        .thumb-img.active, .thumb-img:hover { opacity: 1; border-color: var(--gold); }
+
+        .badge-new { background: var(--accent-red); font-size: 0.7rem; padding: 4px 12px; border-radius: 20px; z-index: 5; }
+        .price-large { font-size: 2.5rem; font-weight: 700; color: var(--accent-red); margin: 10px 0; }
+        
+        .variant-selector {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .btn-add-cart {
+            background: var(--accent-red);
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 600;
+            color: white;
+            width: 100%;
+            transition: 0.3s;
+        }
+        .btn-add-cart:hover { background: #cf0c0c; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(168, 10, 10, 0.3); }
+        
+        .btn-icon {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            transition: 0.3s;
+        }
+        .btn-icon:hover { border-color: var(--gold); background: rgba(255,255,255,0.1); }
+        .btn-icon.active { color: var(--accent-red); border-color: var(--accent-red); }
+
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: 0.3s;
+        }
+        .glass-card:hover { border-color: var(--gold); }
+
+        .rating-bar-container { height: 8px; background: rgba(255,255,255,0.1); border-radius: 10px; }
+        .rating-bar-fill { height: 100%; background: var(--gold); border-radius: 10px; }
+
+        .thumb-gallery::-webkit-scrollbar { width: 4px; }
+        .thumb-gallery::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 10px; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+
+<%- include('../../partials/userHeader') %>
+
+<div class="container mt-5 pt-5">
+    <div class="mb-4">
+        <a href="javascript:history.back()" class="btn btn-icon d-inline-flex align-items-center gap-2 px-3 py-2" style="font-size: 0.9rem; text-decoration: none;">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+    
+    <div class="mb-3 small text-secondary">
+        <a href="/" class="text-decoration-none text-secondary">Home</a> /
+        <a href="/shop" class="text-decoration-none text-secondary">Shop</a> /
+        <a href="/category/<%= product.category._id %>" class="text-decoration-none text-secondary">
+            <%= product.category.name %>
+        </a> /
+        <span class="text-white"><%= product.name %></span>
+    </div>
+
+    <div class="row g-5">
+        <div class="col-lg-6">
+            <div class="sticky-top" style="top: 100px; z-index: 1;">
+                <div class="main-img-container" id="zoomContainer">
+                    <% if(product.isNew) { %>
+                        <span class="position-absolute top-0 start-0 m-4 badge badge-new">New</span>
+                    <% } %>
+                    <img id="mainDisplay" src="/uploads/<%= product.images[0] %>" alt="<%= product.name %>">
+                </div>
+                <div class="thumb-gallery">
+                    <% product.images.forEach((img, i) => { %>
+                        <img src="/uploads/<%= img %>" 
+                             class="thumb-img <%= i===0?'active':'' %>" 
+                             onclick="updateGallery(this)">
+                    <% }) %>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <span class="text-secondary small text-uppercase"><%= product.category.name %></span>
+            <h1 class="fw-bold mt-2"><%= product.name %></h1>
+            
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <div class="text-gold">
+                    <% for(let i=1;i<=5;i++){ %>
+                        <% if(i <= Math.floor(product.rating || 0)){ %>
+                            <i class="bi bi-star-fill"></i>
+                        <% }else if(i - (product.rating || 0) < 1){ %>
+                            <i class="bi bi-star-half"></i>
+                        <% }else{ %>
+                            <i class="bi bi-star"></i>
+                        <% } %>
+                    <% } %>
+                </div>
+                <span class="small text-secondary">
+                    <%= (product.rating || 0).toFixed(1) %> 
+                    (<%= product.reviewCount || 0 %> reviews)
+                </span>
+            </div>
+
+            <div id="priceSection">
+                <% const basePrice = product.variants[0].price; %>
+                <% const discount = product.discount || 0; %>
+                <% const finalPrice = discount > 0 ? basePrice - (basePrice * discount / 100) : basePrice; %>
+
+                <div class="price-large" id="finalPrice">
+                    ₹<%= finalPrice.toLocaleString() %>
+                </div>
+
+                <% if(discount > 0){ %>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-decoration-line-through text-secondary">
+                            ₹<%= basePrice.toLocaleString() %>
+                        </span>
+                        <span class="badge bg-success">
+                            <%= discount %>% OFF
+                        </span>
+                    </div>
+                <% } %>
+
+                <% if(product.coupon){ %>
+                    <div class="mt-2 small text-success">
+                        <i class="bi bi-ticket-perforated"></i>
+                        Coupon: <strong><%= product.coupon.code %></strong> 
+                        (Save ₹<%= product.coupon.discount %>)
+                    </div>
+                <% } %>
+            </div>
+            
+            <p class="text-secondary mb-4" style="line-height: 1.6;"><%= product.description %></p>
+
+            <div class="variant-selector">
+                <label class="small text-secondary mb-3 d-block fw-bold">SELECT VARIANT</label>
+                <% product.variants.forEach((variant, index) => { 
+                    const variantPrice = product.discount ? 
+                        variant.price - (variant.price * product.discount / 100) : 
+                        variant.price;
+                %>
+                    <div class="form-check d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                           <input 
+                                class="form-check-input variant-radio" 
+                                type="radio" 
+                                name="variant" 
+                                id="v<%= variant._id %>"
+                                data-price="<%= variant.price %>"
+                                data-discounted-price="<%= variantPrice %>"
+                                data-stock="<%= variant.stock %>"
+                                data-id="<%= variant._id %>"
+                                <%= index === 0 ? 'checked' : '' %>
+                            >
+                            <label class="form-check-label ms-2 cursor-pointer" for="v<%= variant._id %>">
+                                <%= variant.name %>
+                            </label>
+                        </div>
+                        <span class="text-gold fw-500">
+                            <% if(product.discount && product.discount > 0) { %>
+                                <span class="text-decoration-line-through text-secondary me-2" style="font-size: 0.8rem;">
+                                    ₹<%= variant.price.toLocaleString() %>
+                                </span>
+                                <span class="text-danger">₹<%= variantPrice.toLocaleString() %></span>
+                            <% } else { %>
+                                ₹<%= variant.price.toLocaleString() %>
+                            <% } %>
+                        </span>
+                    </div>
+                <% }) %>
+            </div>
+
+            <div class="d-flex gap-4 align-items-center mb-4">
+                <div class="input-group" style="width: 130px;">
+                    <button class="btn btn-outline-secondary border-secondary text-white" onclick="changeQty(-1)">-</button>
+                    <input type="text" id="qtyInput" class="form-control bg-transparent text-white border-secondary text-center" value="1" readonly>
+                    <button class="btn btn-outline-secondary border-secondary text-white" onclick="changeQty(1)">+</button>
+                </div>
+                <div id="stockDisplay" class="small d-flex align-items-center gap-2">
+                    <i class="bi bi-circle-fill" style="font-size: 8px;"></i>
+                    <% const firstVariant = product.variants[0]; %>
+                    <% if(firstVariant.stock > 0){ %>
+                        <span class="text-success">In Stock (<span id="stockCount"><%= firstVariant.stock %></span> left)</span>
+                    <% } else { %>
+                        <span class="text-danger">Out of Stock</span>
+                    <% } %>
+                </div>
+            </div>
+
+            <div class="row g-2">
+                <div class="col-md-8">
+                    <button class="btn-add-cart" onclick="addToCart('<%= product._id %>')">
+                        <i class="bi bi-cart3 me-2"></i> Add to Cart
+                    </button>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                   <button 
+                        class="btn-icon flex-grow-1 <%= isWishlisted ? 'active' : '' %>" 
+                        id="wishlistBtn"
+                        data-id="<%= product._id %>"
+                    >
+                        <i class="bi <%= isWishlisted ? 'bi-heart-fill text-danger' : 'bi-heart' %>"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-5 pt-5 border-top border-secondary">
+        <div class="col-lg-4">
+            <h2 class="display-4 fw-bold">
+                <%= (product.rating || 0).toFixed(1) %>
+            </h2>
+            <p class="text-secondary small">
+                <%= product.reviewCount || 0 %> Verified Reviews
+            </p>
+            <div class="text-gold mb-2">
+                <% for(let i=1;i<=5;i++){ %>
+                    <% if(i <= Math.floor(product.rating || 0)){ %>
+                        <i class="bi bi-star-fill"></i>
+                    <% }else if(i - (product.rating || 0) < 1){ %>
+                        <i class="bi bi-star-half"></i>
+                    <% }else{ %>
+                        <i class="bi bi-star"></i>
+                    <% } %>
+                <% } %>
+            </div>
+            <p class="text-secondary small"><%= product.reviewCount || 0 %> Verified Reviews</p>
+            
+            <!-- Rating breakdown would need actual data -->
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="small text-secondary" style="width: 20px;">5</span>
+                <div class="rating-bar-container flex-grow-1">
+                    <div class="rating-bar-fill" style="width: 70%"></div>
+                </div>
+                <span class="small text-secondary" style="width: 35px;">70%</span>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <% if(product.reviews && product.reviews.length > 0){ %>
+                <% product.reviews.slice(0, 5).forEach(review => { %>
+                    <div class="glass-card">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-0"><%= review.user?.name || "User" %></h6>
+                            <div class="text-gold small">
+                                <% for(let i=1;i<=5;i++){ %>
+                                    <i class="bi <%= i <= review.rating ? 'bi-star-fill' : 'bi-star' %>"></i>
+                                <% } %>
+                            </div>
+                        </div>
+                        <span class="text-secondary" style="font-size: 0.75rem;">
+                            <%= new Date(review.createdAt).toDateString() %>
+                        </span>
+                        <p class="mt-3 small"><%= review.comment %></p>
+                    </div>
+                <% }) %>
+            <% } else { %>
+                <p class="text-secondary">No reviews yet.</p>
+            <% } %>
+        </div>
+    </div>
+
+    <% if(relatedProducts && relatedProducts.length > 0){ %>
+    <div class="mt-5 pt-5 mb-5">
+        <h4 class="mb-4">You May Also Like</h4>
+        <div class="row g-4">
+            <% relatedProducts.forEach(rp => { %>
+                <div class="col-6 col-md-3">
+                    <a href="/product/<%= rp._id %>" class="glass-card d-block text-decoration-none text-white h-100 p-3">
+                        <img src="/uploads/<%= rp.images[0] %>" class="img-fluid mb-3 rounded" style="height: 150px; object-fit: cover; width: 100%;" alt="<%= rp.name %>">
+                        <h6 class="mb-1 text-truncate"><%= rp.name %></h6>
+                        <p class="text-danger small mb-0 fw-bold">
+                            ₹<%= rp.variants && rp.variants[0] ? rp.variants[0].price.toLocaleString() : 'N/A' %>
+                        </p>
+                    </a>
+                </div>
+            <% }) %>
+        </div>
+    </div>
+    <% } %>
+</div>
+
+<%- include('../../partials/footer') %>
+
+<script>
+    // Gallery Logic
+    function updateGallery(element) {
+        const main = document.getElementById('mainDisplay');
+        main.src = element.src;
+        
+        document.querySelectorAll('.thumb-img').forEach(img => img.classList.remove('active'));
+        element.classList.add('active');
+        
+        main.style.transform = "scale(1)";
+        main.style.transformOrigin = "center center";
+    }
+
+    // Zoom Feature
+    const mainImg = document.getElementById("mainDisplay");
+    const container = document.getElementById("zoomContainer");
+
+    if(container) {
+        container.addEventListener("mousemove", function(e){
+            const rect = container.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 100;
+            const y = ((e.clientY - rect.top) / rect.height) * 100;
+            mainImg.style.transformOrigin = `${x}% ${y}%`;
+            mainImg.style.transform = "scale(2)";
+        });
+
+        container.addEventListener("mouseleave", function(){
+            mainImg.style.transform = "scale(1)";
+            mainImg.style.transformOrigin = "center center";
+        });
+    }
+
+    // Variant Price Update
+    document.querySelectorAll(".variant-radio").forEach(radio => {
+        radio.addEventListener("change", function() {
+            const price = parseFloat(this.dataset.price);
+            const discountedPrice = parseFloat(this.dataset.discountedPrice);
+            const stock = parseInt(this.dataset.stock);
+            const hasDiscount = <%= product.discount || 0 %> > 0;
+            
+            const displayPrice = hasDiscount ? discountedPrice : price;
+            document.getElementById("finalPrice").innerHTML = "₹" + displayPrice.toLocaleString();
+            
+            const stockDisplay = document.getElementById("stockDisplay");
+            if(stock > 0) {
+                stockDisplay.innerHTML = `
+                    <i class="bi bi-circle-fill" style="font-size: 8px;"></i>
+                    <span class="text-success">In Stock (<span id="stockCount">${stock}</span> left)</span>
+                `;
+            } else {
+                stockDisplay.innerHTML = `
+                    <i class="bi bi-circle-fill" style="font-size: 8px;"></i>
+                    <span class="text-danger">Out of Stock</span>
+                `;
+            }
+        });
+    });
+
+    // Quantity Toggle
+    function changeQty(delta) {
+        const input = document.getElementById('qtyInput');
+        let current = parseInt(input.value);
+        current += delta;
+        if(current < 1) current = 1;
+        
+        const selectedVariant = document.querySelector(".variant-radio:checked");
+        const maxStock = selectedVariant ? parseInt(selectedVariant.dataset.stock) : 10;
+        if(current > maxStock) current = maxStock;
+        if(current > 10) current = 10;
+        
+        input.value = current;
+    }
+
+    // Add to Cart
+    function addToCart(productId){
+        const quantity = document.getElementById("qtyInput").value;
+        const selectedVariant = document.querySelector(".variant-radio:checked");
+        
+        if(!selectedVariant) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'Please select a variant',
+                background: '#0f1218',
+                color: '#fff'
+            });
+            return;
+        }
+        
+        const variantId = selectedVariant.dataset.id;
+        const stock = parseInt(selectedVariant.dataset.stock);
+        
+        if(parseInt(quantity) > stock) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Insufficient Stock',
+                text: `Only ${stock} items available`,
+                background: '#0f1218',
+                color: '#fff',
+                confirmButtonColor: '#a80a0a'
+            });
+            return;
+        }
+
+        fetch(`/add-to-cart/${productId}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ 
+                quantity: parseInt(quantity),
+                variantId: variantId   
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(!data.success){
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Oops...',
+                    text: data.message || 'Failed to add to cart',
+                    background: '#0f1218',
+                    color: '#fff',
+                    confirmButtonColor: '#a80a0a'
+                });
+                if(data.redirect) {
+                    setTimeout(() => window.location.href = data.redirect, 2000);
+                }
+                return;
+            }
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Added to Cart!',
+                text: 'Product added successfully',
+                background: '#0f1218',
+                color: '#fff',
+                confirmButtonColor: '#a80a0a',
+                timer: 1500,
+                showConfirmButton: false
+            });
+
+            setTimeout(() => { 
+                window.location.href = "/cart"; 
+            }, 1500);
+        })
+        .catch(err => {
+            console.error(err);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'Something went wrong. Please try again.',
+                background: '#0f1218',
+                color: '#fff',
+                confirmButtonColor: '#a80a0a'
+            });
+        });
+    }
+
+    // Wishlist Toggle
+    const wishlistBtn = document.getElementById("wishlistBtn");
+    if(wishlistBtn) {
+        wishlistBtn.addEventListener("click", async function () {
+            const productId = this.dataset.id;
+            try {
+                const res = await fetch(`/wishlist/toggle/${productId}`, { method: "POST" });
+                const data = await res.json();
+                if (!data.success) {
+                    Swal.fire({ 
+                        icon: 'error', 
+                        title: 'Error', 
+                        text: data.message || 'Failed to update wishlist', 
+                        background: '#0f1218', 
+                        color: '#fff' 
+                    });
+                    return;
+                }
+                const icon = this.querySelector("i");
+                if (data.added) {
+                    this.classList.add("active");
+                    icon.classList.remove("bi-heart");
+                    icon.classList.add("bi-heart-fill", "text-danger");
+                    Swal.fire({ 
+                        icon: 'success', 
+                        title: 'Added to Wishlist ❤️', 
+                        background: '#0f1218', 
+                        color: '#fff', 
+                        timer: 1200, 
+                        showConfirmButton: false 
+                    });
+                } else {
+                    this.classList.remove("active");
+                    icon.classList.remove("bi-heart-fill", "text-danger");
+                    icon.classList.add("bi-heart");
+                    Swal.fire({ 
+                        icon: 'success', 
+                        title: 'Removed from Wishlist 💔', 
+                        background: '#0f1218', 
+                        color: '#fff', 
+                        timer: 1200, 
+                        showConfirmButton: false 
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ 
+                    icon: 'error', 
+                    title: 'Server Error', 
+                    text: 'Please try again later', 
+                    background: '#0f1218', 
+                    color: '#fff' 
+                });
+            }
+        });
+    }
+</script>
+</body>
+</html>

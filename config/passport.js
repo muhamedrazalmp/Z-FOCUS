@@ -1,10 +1,11 @@
 import passport from 'passport';
-import dotenv from 'dotenv'
+import dotenv from 'dotenv';
 dotenv.config();
 // import { Strategy as LocalStrategy } from 'passport-local';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import bcrypt from 'bcrypt';
 import User from '../models/userschema.js';
+
 /* =========================
    GOOGLE STRATEGY
 ========================= */
