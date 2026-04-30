@@ -88,7 +88,9 @@ const productSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 productSchema.virtual("stock").get(function () {
-  return this.variants.reduce((sum, v) => sum + v.stock, 0);
+  if (!this.variants || this.variants.length === 0) return 0;
+
+  return this.variants.reduce((sum, v) => sum + (v.stock || 0), 0);
 });
 
 productSchema.set('toObject', { virtuals: true });

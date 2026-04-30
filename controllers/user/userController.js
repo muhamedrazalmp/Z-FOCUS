@@ -13,6 +13,9 @@ import Wishlist from '../../models/wishlist.js';
 import Order from '../../models/Order.js';
 import * as service from '../../service/user/auth.service.js';
 import UserOtp from '../../models/UserOtp.js';
+import Refund from '../../models/refundModel.js';
+import Coupon from '../../models/coupon.js';
+import Wallet from '../../models/walletModel.js';
 
 const getHomePage = async (req, res) => {
   try {
@@ -44,22 +47,17 @@ const getHomePage = async (req, res) => {
 
 const getProfilePage = async (req, res, next) => {
   try {
-    const userId = req.session.user?.id || req.user?._id;
-    
+    // Always use session as the source of truth
+    const userId = req.session.user?.id;
+
     if (!userId) {
       return res.redirect('/login');
     }
-   
-    // Support both Passport (Google) and session auth
-    let user;
-    if (req.user) {
-      user = req.user;
-    } else if (req.session.user) {
-      user = await User.findById(userId);
-    }
-    
+
+    const user = await User.findById(userId);
+
     if (!user || user.isBlocked) {
-      delete req.session.user;      
+      delete req.session.user;
       res.clearCookie('connect.sid');
       return res.redirect('/login');
     }
@@ -74,7 +72,6 @@ const getProfilePage = async (req, res, next) => {
     res.render('user/error/pageNotfound');
   }
 };
-
 const getEditProfile = async (req, res) => {
     try {
         const userId = req.session.user?.id || req.user?._id;
@@ -1013,9 +1010,16 @@ const getCartPage = async (req, res) => {
     
     let subtotal = 0;
     let totalMrp = 0;
-    let shipping = 0;
     let couponDiscount = 0;
 
+    let shipping = 0;
+
+    userCart.items.forEach(item => {
+      const category = item.product?.category;
+      if (category?.shippingCharge) {
+        shipping += category.shippingCharge * item.quantity;
+      }
+    });
     
     const items = userCart.items.map(item => {
       const product = item.product;
@@ -1102,7 +1106,7 @@ const updateCartQuantity = async (req,res) => {
     const stock = variant.stock;
 
     let MAX_LIMIT = 3;
-    const newQty = item.quantity + change;
+    const newQty = item.quantity ;
 
     if(newQty > MAX_LIMIT){
       return res.json({
@@ -1111,7 +1115,7 @@ const updateCartQuantity = async (req,res) => {
         });    
     }
 
-    if(newQty < 1){
+    if(newQty < 2){
       item.quantity = 1;
     }
 
@@ -1304,33 +1308,126 @@ const addAllToCart = async (req, res) => {
 };
 
 
+const applyCoupon = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { couponCode } = req.body;
+
+    if (!couponCode) {
+      return res.json({ success: false, message: "Enter coupon code" });
+    }
+
+    const cart = await Cart.findOne({ user: userId }).populate({
+      path: "items.product",
+      populate: { path: "category" }
+    });
+
+    if (!cart || cart.items.length === 0) {
+      return res.json({ success: false, message: "Cart is empty" });
+    }
+
+    let subtotal = 0;
+    let shippingCost = 0;
+
+    for (const item of cart.items) {
+      const product = item.product;
+      const variant = product.variants.find(
+        v => v._id.toString() === item.variant.toString()
+      );
+      if (!variant) continue;
+      subtotal += (variant.price || 0) * item.quantity;
+      if (product.category?.shippingCharge) {
+        shippingCost += product.category.shippingCharge;
+      }
+    }
+
+    const coupon = await Coupon.findOne({
+      code: couponCode.toUpperCase(),
+      isActive: true
+    });
+
+    if (!coupon) {
+      return res.json({ success: false, message: "Invalid coupon" });
+    }
+
+    if (coupon.expiryDate < new Date()) {
+      return res.json({ success: false, message: "Coupon expired" });
+    }
+
+    if (subtotal < coupon.minPurchase) {
+      return res.json({
+        success: false,
+        message: `Minimum ₹${coupon.minPurchase} required`
+      });
+    }
+
+    // ✅ FIX: Check overall max usage
+    if (coupon.maxUsage > 0 && coupon.usedCount >= coupon.maxUsage) {
+      return res.json({ success: false, message: "Coupon usage limit reached" });
+    }
+
+    // ✅ FIX: Check per-user usage limit
+    const userUsage = coupon.usedBy.find(
+      u => u.user.toString() === userId.toString()
+    );
+    if (userUsage && userUsage.count >= coupon.usagePerUser) {
+      return res.json({ success: false, message: "You have already used this coupon" });
+    }
+
+    let discount = 0;
+    if (coupon.discountType === "percentage") {
+      discount = (subtotal * coupon.discountValue) / 100;
+      if (coupon.maxDiscount) {
+        discount = Math.min(discount, coupon.maxDiscount);
+      }
+    } else {
+      discount = coupon.discountValue;
+    }
+    discount = Math.min(discount, subtotal);
+
+    const subtotalAfterDiscount = subtotal - discount;
+
+    req.session.appliedCoupon = { code: coupon.code };
+
+    return res.json({
+      success: true,
+      couponDiscount: discount,
+      subtotalAfterDiscount,
+      shippingCost
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.json({ success: false, message: "Something went wrong" });
+  }
+};
+
+
 const loadcheckout = async (req, res) => {
   try {
     const userId = req.session.user?.id || req.user?._id;
- 
+
     if (!userId) {
       return res.redirect("/login");
     }
- 
+
     const addresses = await Address
       .find({ user: userId })
       .sort({ isDefault: -1, createdAt: -1 });
- 
+
     const cart = await Cart.findOne({ user: userId })
-      .populate("items.product");
- 
+      .populate({
+        path: "items.product",
+        populate: { path: "category" }
+      });
+
     let cartTotalMrp = 0;
     let formattedItems = [];
     let couponDiscount = 0;
     let appliedCouponCode = null;
     let shippingCost = 0;
-    
-    // Get any applied coupon from session
-    if (req.session.appliedCoupon) {
-      appliedCouponCode = req.session.appliedCoupon.code;
-      couponDiscount = req.session.appliedCoupon.discount || 0;
-    }
- 
+
+    // ✅ FIX: Build cart totals FIRST before coupon check
     if (cart && cart.items.length > 0) {
       formattedItems = cart.items
         .map(item => {
@@ -1340,23 +1437,24 @@ const loadcheckout = async (req, res) => {
           const variant = product.variants.find(
             v => v._id.toString() === item.variant.toString()
           );
-
           if (!variant) return null;
 
           const price = variant.price || 0;
           const quantity = item.quantity;
           const total = price * quantity;
+
           cartTotalMrp += total;
-          
-          // Get stock from variant
-          const stock = variant.stock || 0;
-          
-          // Get variant name/size/color
+
+          const category = product.category;
+          if (category?.shippingCharge) {
+            shippingCost += category.shippingCharge;
+          }
+
           let variantName = "";
           if (variant.size) variantName += variant.size;
           if (variant.color) variantName += variantName ? `, ${variant.color}` : variant.color;
           if (!variantName) variantName = "Default";
- 
+
           return {
             id: product._id,
             productId: product._id,
@@ -1367,114 +1465,260 @@ const loadcheckout = async (req, res) => {
             quantity,
             price,
             total,
-            stock: stock,
+            stock: variant.stock || 0,
             unitPrice: price
           };
         }).filter(Boolean);
     }
-    
-    // Calculate subtotal after discount
+
+    // ✅ FIX: Coupon check runs AFTER cartTotalMrp is populated
+    if (req.session.appliedCoupon?.code) {
+      const coupon = await Coupon.findOne({
+        code: req.session.appliedCoupon.code,
+        isActive: true
+      });
+
+      if (coupon && coupon.expiryDate > new Date()) {
+
+        // ✅ FIX: Also re-check per-user usage here so a page refresh doesn't
+        //         re-apply a coupon the user already consumed at order placement
+        const userUsage = coupon.usedBy.find(
+          u => u.user.toString() === userId.toString()
+        );
+        const overUserLimit = userUsage && userUsage.count >= coupon.usagePerUser;
+        const overGlobalLimit = coupon.maxUsage > 0 && coupon.usedCount >= coupon.maxUsage;
+
+        if (!overUserLimit && !overGlobalLimit && cartTotalMrp >= coupon.minPurchase) {
+
+          if (coupon.discountType === "percentage") {
+            couponDiscount = (cartTotalMrp * coupon.discountValue) / 100;
+            if (coupon.maxDiscount) {
+              couponDiscount = Math.min(couponDiscount, coupon.maxDiscount);
+            }
+          } else {
+            couponDiscount = coupon.discountValue;
+          }
+
+          couponDiscount = Math.min(couponDiscount, cartTotalMrp);
+          appliedCouponCode = coupon.code;
+
+        } else {
+          req.session.appliedCoupon = null;
+        }
+
+      } else {
+        req.session.appliedCoupon = null;
+      }
+    }
+
     let cartSubtotalAfterDiscount = cartTotalMrp - couponDiscount;
     if (cartSubtotalAfterDiscount < 0) cartSubtotalAfterDiscount = 0;
-    
-    // Calculate shipping (free over $50 or based on your logic)
-    if (cartSubtotalAfterDiscount > 0 && cartSubtotalAfterDiscount < 50) {
-      shippingCost = 10;
-    } else {
-      shippingCost = 0;
-    }
-    
-    // Calculate final payable amount (including GST 18%)
+
     const gstAmount = cartSubtotalAfterDiscount * 0.18;
     const finalPayable = cartSubtotalAfterDiscount + gstAmount + shippingCost;
- 
+
     res.render("user/home/checkoutPage", {
       addresses,
       items: formattedItems,
-      cartTotalMrp: cartTotalMrp,
-      couponDiscount: couponDiscount,
-      cartSubtotalAfterDiscount: cartSubtotalAfterDiscount,
-      shippingCost: shippingCost,
-      finalPayable: finalPayable,
-      appliedCouponCode: appliedCouponCode,
-      cartTotal: cartTotalMrp // For backward compatibility
+      cartTotalMrp,
+      couponDiscount,
+      cartSubtotalAfterDiscount,
+      shippingCost,
+      finalPayable,
+      appliedCouponCode,
+      cartTotal: cartTotalMrp
     });
- 
+
   } catch (error) {
     console.error("loadcheckout error:", error);
     res.render("user/error/pageNotfound");
   }
 };
 
+export const getOrCreateWallet = async (userId) => {
+  let wallet = await Wallet.findOne({ user: userId });
+
+  if (!wallet) {
+    wallet = await Wallet.create({
+      user: userId,
+      balance: 0,
+      transactions: []
+    });
+  }
+
+  return wallet;
+};
+
+export const creditWallet = async (userId, amount, description, orderId = null) => {
+  const wallet = await getOrCreateWallet(userId);
+
+  const creditAmount = Number(amount);
+
+  if (isNaN(creditAmount) || creditAmount <= 0) {
+    throw new Error('Invalid credit amount');
+  }
+
+  wallet.balance = Number(wallet.balance) + creditAmount;
+
+  wallet.transactions.push({
+    type: 'credit',
+    amount: creditAmount,
+    description,
+    orderId,
+    balanceAfter: wallet.balance
+  });
+
+  await wallet.save();
+  return wallet;
+};
+
+export const debitWallet = async (userId, amount, description, orderId = null) => {
+  const wallet = await getOrCreateWallet(userId);
+
+  const debitAmount = Number(amount);
+
+  if (isNaN(debitAmount) || debitAmount <= 0) {
+    throw new Error('Invalid debit amount');
+  }
+
+  if (wallet.balance < debitAmount) {
+    throw new Error('Insufficient wallet balance');
+  }
+
+  wallet.balance = Number(wallet.balance) - debitAmount;
+
+  wallet.transactions.push({
+    type: 'debit',
+    amount: debitAmount,
+    description,
+    orderId,
+    balanceAfter: wallet.balance
+  });
+
+  await wallet.save();
+  return wallet;
+};
+
+const getWalletPage = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+
+    const wallet = await getOrCreateWallet(userId);
+
+    const transactions = wallet.transactions
+      ? [...wallet.transactions].reverse()
+      : [];
+
+    res.render('user/home/wallet', {
+      wallet,
+      transactions
+    });
+  } catch (error) {
+    console.error('getWalletPage error:', error);
+    res.render('user/error/pageNotfound');
+  }
+};
+
+const getWalletBalance = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+
+    const wallet = await getOrCreateWallet(userId);
+
+    res.json({
+      success: true,
+      balance: wallet.balance
+    });
+  } catch (error) {
+    console.error('getWalletBalance error:', error);
+    res.json({
+      success: false,
+      message: 'Could not fetch balance'
+    });
+  }
+};
+
+export const topupWallet = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { amount } = req.body;
+
+    const creditAmount = Number(amount);
+
+    if (!creditAmount || creditAmount <= 0) {
+      return res.json({ success: false, message: 'Invalid amount' });
+    }
+
+    const wallet = await getOrCreateWallet(userId);
+
+    wallet.balance += creditAmount;
+
+    wallet.transactions.push({
+      type: 'credit',
+      amount: creditAmount,
+      description: 'Wallet Top-up',
+      orderId: null,
+      balanceAfter: wallet.balance
+    });
+
+    await wallet.save();
+
+    return res.json({
+      success: true,
+      balance: wallet.balance
+    });
+
+  } catch (error) {
+    console.error('topupWallet error:', error);
+    return res.json({
+      success: false,
+      message: 'Wallet top-up failed'
+    });
+  }
+};
 
 const placeOrder = async (req, res) => {
   try {
     const userId = req.session.user?.id || req.user?._id;
-    console.log("=== placeOrder hit ===");
-    console.log("userId:", userId);
-    console.log("body:", req.body);
 
     const { selectedAddress, paymentMethod, appliedCoupon } = req.body;
     let couponDiscount = 0;
     let appliedCouponCode = null;
 
     if (!selectedAddress) {
-      console.log("No address");
       req.flash("error", "Please select a shipping address");
       return res.redirect("/checkout");
     }
+
     if (!paymentMethod) {
-      console.log("No payment method");
       req.flash("error", "Please select a payment method");
       return res.redirect("/checkout");
     }
 
     const address = await Address.findOne({ _id: selectedAddress, user: userId });
-    console.log("address found:", address);
     if (!address) {
       req.flash("error", "Invalid address selected");
       return res.redirect("/checkout");
     }
 
-    const cart = await Cart.findOne({ user: userId }).populate("items.product");
-    console.log("cart found:", cart);
-    console.log("cart items:", cart?.items?.length);
+    const cart = await Cart.findOne({ user: userId })
+      .populate({
+        path: "items.product",
+        populate: { path: "category" }
+      });
+
     if (!cart || cart.items.length === 0) {
       req.flash("error", "Your cart is empty");
       return res.redirect("/cart");
     }
 
-    // Check if coupon is applied from checkout page
-    if (appliedCoupon) {
-      const coupon = await Coupon.findOne({ 
-        code: appliedCoupon, 
-        isActive: true,
-        expiresAt: { $gt: new Date() }
-      });
-      if (coupon) {
-        // Check if user already used this coupon
-        const alreadyUsed = await Order.findOne({ 
-          user: userId, 
-          appliedCoupon: coupon.code 
-        });
-        if (!alreadyUsed) {
-          appliedCouponCode = coupon.code;
-          couponDiscount = coupon.discountType === 'percentage' 
-          ? (subtotal * coupon.discountValue / 100)
-          : coupon.discountValue;
-          // Limit discount to cart total
-          couponDiscount = Math.min(couponDiscount, cartTotalMrp);
-        }
-      }
-    }
-
-    // Calculate totals properly
     let subtotal = 0;
+    let shippingCost = 0;
     const orderItems = [];
-    
+
     for (const item of cart.items) {
       const product = item.product;
-      // Get the specific variant from the cart item
+
       const variant = product.variants.find(
         v => v._id.toString() === item.variant.toString()
       );
@@ -1483,112 +1727,156 @@ const placeOrder = async (req, res) => {
         req.flash("error", "Product variant not found");
         return res.redirect("/cart");
       }
-      
-      console.log("processing item:", product?.name, "variant:", variant?.name, "stock:", variant?.stock, "qty:", item.quantity);
 
       if (!product || product.isDeleted || !product.isActive) {
-        console.log("Product unavailable:", product?.name);
-        req.flash("error", `"${product?.name || "A product"}" is no longer available`);
+        req.flash("error", `"${product?.name}" is no longer available`);
         return res.redirect("/cart");
       }
 
-      const stock = variant?.stock ?? 0;
-      if (item.quantity > stock) {
-        console.log("Stock insufficient:", product.name, stock);
-        req.flash("error", `Only ${stock} unit(s) of "${product.name}" available`);
+      if (item.quantity > variant.stock) {
+        req.flash("error", `Only ${variant.stock} unit(s) available`);
         return res.redirect("/cart");
       }
 
-      const price = variant?.price || 0;
-      const itemTotal = price * item.quantity;
-      subtotal += itemTotal;
-      
-      orderItems.push({ 
-        product: product._id, 
-        quantity: item.quantity, 
+      const price = variant.price || 0;
+      subtotal += price * item.quantity;
+
+      const category = product.category;
+      if (category?.shippingCharge) {
+        shippingCost += category.shippingCharge;
+      }
+
+      orderItems.push({
+        product: product._id,
+        quantity: item.quantity,
         price,
-        variantName: variant?.name || 'Default',
+        variantName: variant.name || "Default",
         variantId: variant._id
       });
     }
 
-    // Apply coupon discount to subtotal
-    const subtotalAfterDiscount = subtotal - couponDiscount;
-    const gstAmount = subtotalAfterDiscount * 0.18;
-    const shippingCost = subtotalAfterDiscount > 500 ? 0 : 40;
-    const totalAmount = subtotalAfterDiscount + gstAmount + shippingCost;
+    const finalCouponCode =
+      req.session.appliedCoupon?.code ||
+      appliedCoupon ||
+      null;
 
-    console.log("subtotal:", subtotal);
-    console.log("couponDiscount:", couponDiscount);
-    console.log("subtotalAfterDiscount:", subtotalAfterDiscount);
-    console.log("gstAmount:", gstAmount);
-    console.log("shippingCost:", shippingCost);
-    console.log("totalAmount:", totalAmount);
-    console.log("orderItems:", orderItems.length);
+    if (finalCouponCode) {
+      const coupon = await Coupon.findOne({
+        code: finalCouponCode.toUpperCase(),
+        isActive: true
+      });
 
-    if (paymentMethod === "cod" && totalAmount > 1000000) {
-      console.log("COD limit exceeded");
-      req.flash("error", "COD not available above ₹10,000");
-      return res.redirect("/checkout");
+      if (
+        coupon &&
+        coupon.expiryDate > new Date() &&
+        subtotal >= coupon.minPurchase
+      ) {
+        const overGlobalLimit = coupon.maxUsage > 0 && coupon.usedCount >= coupon.maxUsage;
+        const userUsage = coupon.usedBy.find(
+          u => u.user.toString() === userId.toString()
+        );
+        const overUserLimit = userUsage && userUsage.count >= coupon.usagePerUser;
+
+        if (!overGlobalLimit && !overUserLimit) {
+          appliedCouponCode = coupon.code;
+
+          if (coupon.discountType === "percentage") {
+            couponDiscount = (subtotal * coupon.discountValue) / 100;
+            if (coupon.maxDiscount) {
+              couponDiscount = Math.min(couponDiscount, coupon.maxDiscount);
+            }
+          } else {
+            couponDiscount = coupon.discountValue;
+          }
+
+          couponDiscount = Math.min(couponDiscount, subtotal);
+
+          coupon.usedCount += 1;
+          if (userUsage) {
+            userUsage.count += 1;
+          } else {
+            coupon.usedBy.push({ user: userId, count: 1 });
+          }
+          await coupon.save();
+        }
+      }
     }
 
-    console.log("Creating order...");
-    
-    // Generate order ID manually (in case pre-save doesn't work)
+    req.session.appliedCoupon = null;
+
+    const subtotalAfterDiscount = subtotal - couponDiscount;
+    const gstAmount = subtotalAfterDiscount * 0.18;
+    const totalAmount = subtotalAfterDiscount + gstAmount + shippingCost;
+
     const orderCount = await Order.countDocuments();
-    const orderId = `ZF-${String(orderCount + 1).padStart(6, '0')}`;
-    
+    const orderId = `ZF-${String(orderCount + 1).padStart(6, "0")}`;
+
+    // ===============================
+    // 💳 WALLET PAYMENT INTEGRATION
+    // ===============================
+    let paymentStatus = "Pending";
+
+    if (paymentMethod === "wallet") {
+      const wallet = await Wallet.findOne({ user: userId });
+
+      if (!wallet || wallet.balance < totalAmount) {
+        req.flash("error", "Insufficient wallet balance");
+        return res.redirect("/checkout");
+      }
+
+      wallet.balance -= totalAmount;
+
+      wallet.transactions.push({
+        type: "debit",
+        amount: totalAmount,
+        description: "Order Payment",
+        orderId: null,
+        balanceAfter: wallet.balance
+      });
+
+      await wallet.save();
+
+      paymentStatus = "Paid";
+    }
+
+    // ===============================
+    // ORDER CREATION (UNCHANGED LOGIC)
+    // ===============================
     const newOrder = new Order({
       user: userId,
-      orderId: orderId,
+      orderId,
       items: orderItems.map(item => ({
         product: item.product,
         quantity: item.quantity,
         price: item.price,
-        status: 'Active'
+        status: "Active"
       })),
       address: selectedAddress,
       paymentMethod,
-      totalAmount: totalAmount,
-      status: paymentMethod === 'cod' ? 'Pending' : 'Pending',
+      totalAmount,
+      status: paymentStatus, // 🔥 only change
       appliedCoupon: appliedCouponCode,
-      couponDiscount: couponDiscount,
-      subtotal: subtotal,
-      gstAmount: gstAmount,
-      shippingCost: shippingCost
+      couponDiscount,
+      subtotal,
+      gstAmount,
+      shippingCost
     });
 
     await newOrder.save();
-    console.log("Order saved:", newOrder._id, "Order ID:", newOrder.orderId);
 
-    // Update stock for each item with specific variant
-    for (let i = 0; i < cart.items.length; i++) {
-      const item = cart.items[i];
-
+    for (const item of cart.items) {
       await Product.updateOne(
         { _id: item.product._id, "variants._id": item.variant },
         { $inc: { "variants.$.stock": -item.quantity } }
       );
-      
-      for (let i = 0; i < cart.items.length; i++) {
-        const item = cart.items[i];
-
-        await Product.updateOne(
-          { _id: item.product._id, "variants._id": item.variant },
-          { $inc: { "variants.$.stock": -item.quantity } }
-        );
-      }
     }
-    console.log("Stock decremented");
 
     await Cart.findOneAndDelete({ user: userId });
-    console.log("Cart cleared");
-    
 
     return res.redirect(`/order-success/${newOrder._id}`);
 
   } catch (error) {
-    console.error("placeOrder CATCH error:", error);
+    console.error("placeOrder error:", error);
     req.flash("error", "Something went wrong.");
     return res.redirect("/checkout");
   }
@@ -1644,7 +1932,16 @@ const getOrders = async (req, res) => {
       .populate("address")
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
-      .limit(limit);
+      .limit(limit)
+      .lean();
+
+
+      for (let order of orders) {
+        const refund = await Refund.findOne({ order: order._id }).lean();
+        order.refund = refund || null;
+
+        order.adminStatus = refund?.status || '';
+      }
  
     res.render("user/home/orders", {
       orders,
@@ -1670,8 +1967,10 @@ const getOrderDetail = async (req, res) => {
       .populate("address");
  
     if (!order) return res.redirect("/orders");
- 
-    res.render("user/home/order-detail", { order });
+
+    const refund = await Refund.findOne({ order: order._id });
+
+    res.render("user/home/order-detail", { order, refund }); // pass refund
  
   } catch (error) {
     console.error("getOrderDetail error:", error);
@@ -1716,48 +2015,6 @@ const cancelOrder = async (req, res) => {
   }
 };
  
-const cancelItem = async (req, res) => {
-  try {
-    const userId                = req.session.user?.id || req.user?._id;
-    const { id }                = req.params;
-    const { productId, reason } = req.body;   
- 
-    const order = await Order.findOne({ _id: id, user: userId });
-    if (!order) return res.status(404).json({ success: false, message: "Order not found" });
- 
-    if (!["Pending", "Processing"].includes(order.status)) {
-      return res.status(400).json({ success: false, message: "Items cannot be cancelled at this stage" });
-    }
- 
-    const item = order.items.find(i => i.product.toString() === productId);
-    if (!item) return res.status(404).json({ success: false, message: "Item not found" });
- 
-    if (item.status === "Cancelled") {
-      return res.status(400).json({ success: false, message: "Item already cancelled" });
-    }
-
-    await Product.findByIdAndUpdate(productId, {
-      $inc: { "variants.0.stock": item.quantity }
-    });
- 
-    item.status             = "Cancelled";
-    item.cancellationReason = reason || "";
- 
-    const allCancelled = order.items.every(i => i.status === "Cancelled");
-    if (allCancelled) {
-      order.status             = "Cancelled";
-      order.cancellationReason = "All items cancelled";
-    }
- 
-    await order.save();
-    return res.json({ success: true, message: "Item cancelled successfully" });
- 
-  } catch (error) {
-    console.error("cancelItem error:", error);
-    return res.status(500).json({ success: false, message: "Something went wrong" });
-  }
-};
- 
  
 const returnOrder = async (req, res) => {
   try {
@@ -1769,22 +2026,57 @@ const returnOrder = async (req, res) => {
       return res.redirect(`/orders/${id}`);
     }
 
-    const order = await Order.findOne({ _id: id, user: userId });
+    const order = await Order.findOne({ _id: id, user: userId })
+      .populate("items.product");
+
     if (!order) return res.redirect("/orders");
 
     if (order.status !== "Delivered") {
       return res.redirect(`/orders/${id}`);
     }
 
+    if (order.status === "Return Requested" || order.status === "Returned") {
+      return res.redirect(`/orders/${id}`);
+    }
+
     order.status = "Return Requested";
     order.returnReason = reason.trim();
-
     await order.save();
-    
+
+    for (const item of order.items) {
+
+      // ✅ SAFE PRODUCT ID (works even if populate fails)
+      const productId = item.product?._id || item.product;
+
+      if (!productId) continue;
+
+      const existingRefund = await Refund.findOne({
+        order: order._id,
+        product: productId
+      });
+
+      if (existingRefund) continue;
+
+      await Refund.create({
+        order: order._id,
+        user: userId,
+        product: productId,
+
+        orderId: order.orderId,
+        productName: item.product?.name || "Product",
+        productImage: item.product?.images?.[0] || "",
+
+        amount: item.price * item.quantity,
+        reason: reason.trim(),
+
+        status: "Requested"
+      });
+    }
+
     return res.redirect(`/orders/${id}`);
 
   } catch (error) {
-    console.error("returnOrder error:", error);
+    console.error("🔥 returnOrder error:", error); // <-- check this in terminal
     res.redirect("/orders");
   }
 };
@@ -1793,85 +2085,203 @@ const downloadInvoice = async (req, res) => {
   try {
     const userId = req.session.user?.id || req.user?._id;
     const { id } = req.params;
- 
+
     const order = await Order.findOne({ _id: id, user: userId })
       .populate("items.product")
       .populate("address")
       .populate("user");
- 
+
     if (!order) return res.redirect("/orders");
- 
+
     const PDFDocument = (await import("pdfkit")).default;
     const doc = new PDFDocument({ margin: 50, size: "A4" });
- 
+
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="ZFocus-Invoice-${order._id}.pdf"`);
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="ZFocus-Invoice-${order._id}.pdf"`
+    );
+
     doc.pipe(res);
- 
-    // Header
-    doc.fontSize(22).font("Helvetica-Bold").fillColor("#000").text("Z-FOCUS", 50, 50);
-    doc.fontSize(10).font("Helvetica").fillColor("#555").text("Premium Camera Equipment", 50, 76);
-    doc.moveTo(50, 95).lineTo(545, 95).strokeColor("#ccc").stroke();
- 
-    // Invoice meta
-    doc.fontSize(18).font("Helvetica-Bold").fillColor("#000").text("INVOICE", 50, 110);
-    doc.fontSize(10).font("Helvetica").fillColor("#444")
+
+    // ===== HEADER =====
+    doc.rect(0, 0, 595, 90).fill("#0a0a0a");
+
+    doc.fillColor("#D4AF37")
+      .fontSize(22)
+      .font("Helvetica-Bold")
+      .text("Z-FOCUS", 50, 30);
+
+    doc.fillColor("#ffffff")
+      .fontSize(10)
+      .font("Helvetica")
+      .text("Premium Camera Equipment", 50, 55);
+
+    // ===== INVOICE META =====
+    doc.fillColor("#000")
+      .fontSize(18)
+      .font("Helvetica-Bold")
+      .text("INVOICE", 50, 110);
+
+    doc.fontSize(10)
+      .font("Helvetica")
+      .fillColor("#444")
       .text(`Order ID : ${order.orderId}`, 50, 138)
-      .text(`Date     : ${new Date(order.createdAt).toLocaleDateString("en-IN", { day:"numeric", month:"long", year:"numeric" })}`, 50, 153)
+      .text(
+        `Date     : ${new Date(order.createdAt).toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })}`,
+        50,
+        153
+      )
       .text(`Status   : ${order.status}`, 50, 168)
       .text(`Payment  : ${order.paymentMethod.toUpperCase()}`, 50, 183);
- 
-    // Ship To
-    doc.fontSize(11).font("Helvetica-Bold").fillColor("#b8960c").text("Ship To", 350, 138);
+
+    // ===== SHIP TO =====
+    doc.fontSize(11)
+      .font("Helvetica-Bold")
+      .fillColor("#b8960c")
+      .text("Ship To", 350, 138);
+
     if (order.address) {
-      doc.fontSize(10).font("Helvetica").fillColor("#333")
+      doc.fontSize(10)
+        .font("Helvetica")
+        .fillColor("#333")
         .text(order.address.fullName, 350, 155)
         .text(order.address.street, 350, 170)
-        .text(`${order.address.city}, ${order.address.state} – ${order.address.pincode}`, 350, 185)
+        .text(
+          `${order.address.city}, ${order.address.state} – ${order.address.pincode}`,
+          350,
+          185
+        )
         .text(order.address.phone, 350, 200);
     }
- 
-    // Table header
-    const tableTop = 230;
-    doc.moveTo(50, tableTop - 5).lineTo(545, tableTop - 5).strokeColor("#aaa").stroke();
-    doc.fontSize(10).font("Helvetica-Bold").fillColor("#b8960c")
+
+    // ===== BILL TO =====
+    doc.fontSize(11)
+      .font("Helvetica-Bold")
+      .fillColor("#b8960c")
+      .text("Bill To", 50, 210);
+
+    doc.fontSize(10)
+      .font("Helvetica")
+      .fillColor("#333")
+      .text(order.user?.name || "Customer", 50, 225)
+      .text(order.user?.email || "", 50, 240);
+
+    // ===== TABLE HEADER =====
+    const tableTop = 270;
+
+    doc.moveTo(50, tableTop - 5).lineTo(545, tableTop - 5).stroke("#aaa");
+
+    doc.fontSize(10)
+      .font("Helvetica-Bold")
+      .fillColor("#b8960c")
       .text("Product", 50, tableTop)
       .text("Qty", 360, tableTop, { width: 60, align: "center" })
       .text("Price", 420, tableTop, { width: 70, align: "right" })
       .text("Total", 490, tableTop, { width: 55, align: "right" });
-    doc.moveTo(50, tableTop + 18).lineTo(545, tableTop + 18).strokeColor("#aaa").stroke();
- 
-    // Table rows
+
+    doc.moveTo(50, tableTop + 18).lineTo(545, tableTop + 18).stroke("#aaa");
+
+    // ===== TABLE ROWS =====
     let y = tableTop + 28;
+
     for (const item of order.items) {
-      const name  = item.product?.name || "Product";
+      const name = item.product?.name || "Product";
       const price = item.price;
       const total = price * item.quantity;
- 
-      doc.fontSize(10).font("Helvetica").fillColor("#222")
+
+      doc.fontSize(10)
+        .font("Helvetica")
+        .fillColor("#222")
         .text(name, 50, y, { width: 300 })
         .text(String(item.quantity), 360, y, { width: 60, align: "center" })
-        .text(`Rs.${price.toLocaleString("en-IN")}`, 420, y, { width: 70, align: "right" })
-        .text(`Rs.${total.toLocaleString("en-IN")}`, 490, y, { width: 55, align: "right" });
- 
+        .text(`Rs.${price.toLocaleString("en-IN")}`, 420, y, {
+          width: 70,
+          align: "right",
+        })
+        .text(`Rs.${total.toLocaleString("en-IN")}`, 490, y, {
+          width: 55,
+          align: "right",
+        });
+
       y += 22;
     }
- 
-    doc.moveTo(50, y + 5).lineTo(545, y + 5).strokeColor("#aaa").stroke();
- 
-    // Total
+
+    doc.moveTo(50, y + 5).lineTo(545, y + 5).stroke("#aaa");
+
+    // ===== ITEM COUNT =====
+    doc.fontSize(10)
+      .fillColor("#555")
+      .text(`Total Items: ${order.items.length}`, 50, y + 15);
+
+    // ===== PRICE BREAKDOWN =====
+    y += 40;
+
+    doc.fontSize(10)
+      .font("Helvetica")
+      .fillColor("#333")
+      .text("Subtotal", 360, y)
+      .text(`Rs.${order.subtotal.toLocaleString("en-IN")}`, 490, y, {
+        align: "right",
+      });
+
     y += 18;
-    doc.fontSize(11).font("Helvetica-Bold").fillColor("#b8960c")
+
+    if (order.couponDiscount > 0) {
+      doc.text("Coupon Discount", 360, y).text(
+        `- Rs.${order.couponDiscount.toLocaleString("en-IN")}`,
+        490,
+        y,
+        { align: "right" }
+      );
+      y += 18;
+    }
+
+    doc.text("GST (18%)", 360, y).text(
+      `Rs.${order.gstAmount.toLocaleString("en-IN")}`,
+      490,
+      y,
+      { align: "right" }
+    );
+
+    y += 18;
+
+    doc.text("Shipping", 360, y).text(
+      order.shippingCost > 0
+        ? `Rs.${order.shippingCost.toLocaleString("en-IN")}`
+        : "FREE",
+      490,
+      y,
+      { align: "right" }
+    );
+
+    y += 22;
+
+    // ===== FINAL TOTAL =====
+    doc.fontSize(12)
+      .font("Helvetica-Bold")
+      .fillColor("#000")
       .text("Total Amount", 360, y)
-      .text(`Rs.${order.totalAmount.toLocaleString("en-IN")}`, 490, y, { width: 55, align: "right" });
- 
-    // Footer
-    doc.fontSize(9).font("Helvetica").fillColor("#888")
-      .text("Thank you for shopping with Z-FOCUS.", 50, 750, { align: "center" })
-      .text("support@zfocus.com  |  www.zfocus.com", 50, 763, { align: "center" });
- 
+      .text(`Rs.${order.totalAmount.toLocaleString("en-IN")}`, 490, y, {
+        align: "right",
+      });
+
+    // ===== FOOTER =====
+    doc.fontSize(9)
+      .font("Helvetica")
+      .fillColor("#888")
+      .text("Thank you for shopping with Z-FOCUS.", 50, 750, {
+        align: "center",
+      })
+      .text("support@zfocus.com  |  www.zfocus.com", 50, 763, {
+        align: "center",
+      });
+
     doc.end();
- 
   } catch (error) {
     console.error("downloadInvoice error:", error);
     res.redirect("/orders");
@@ -1907,6 +2317,9 @@ export {
   clearWishlist,
   toggleWishlist,
   addAllToCart,
+  applyCoupon,
+  getWalletPage,
+  getWalletBalance,
   loadcheckout,
   placeOrder,
   orderSuccess,
@@ -1914,7 +2327,6 @@ export {
   getOrders,
   getOrderDetail,
   cancelOrder,
-  cancelItem,
   returnOrder,
   downloadInvoice
 };

@@ -315,6 +315,7 @@
     </style>
 </head>
 <body>
+    
 
 <div id="bg-moving-layer"></div>
 
@@ -378,7 +379,9 @@
                                     <div class="featured-badge">FEATURED</div>
                                 <% } %>
                                 
-                                <a href="/product/<%= product._id %>" class="d-block w-100 h-100 text-center">
+                               <a href="/product/<%= product._id %>"
+                                    onclick="return handleProductClick(event, <%= product.isActive ? 'true' : 'false' %>)"
+                                    class="d-block w-100 h-100 text-center">
                                     <img src="/uploads/<%= product.images?.[0] || 'product-placeholder.png' %>" alt="<%= product.name %>">
                                 </a>
 
@@ -497,6 +500,33 @@
         }
     }
 
+
+function showInactiveMsg() {
+    Swal.fire({
+        icon: "error",
+        title: "Product Disabled",
+        text: "Admin has disabled this product.",
+        background: "#111",
+        color: "#fff"
+    });
+    return false; // stops navigation
+}
+function handleProductClick(event, isActive) {
+    if (isActive === false || isActive === "false") {
+        event.preventDefault();
+
+        Swal.fire({
+            icon: "error",
+            title: "Product Disabled",
+            text: "Admin has disabled this product.",
+            background: "#111",
+            color: "#fff"
+        });
+
+        return false;
+    }
+    return true;
+}
 </script>
 </body>
 </html>

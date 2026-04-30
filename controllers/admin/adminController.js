@@ -1,6 +1,9 @@
 import User from '../../models/userschema.js';
 import Product from '../../models/products.js';
 import Category from '../../models/category.js';
+import Order from '../../models/Order.js';
+import Refund from '../../models/refundModel.js';
+import Coupon from '../../models/coupon.js';
 import bcrypt from 'bcrypt';
 import path from 'path';
 import fs from 'fs';
@@ -19,24 +22,15 @@ export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
-      return res.render('user/Auth/login', {
-        message: 'Email and password are required'
-      });
-    }
-
-    
+    // Admin login
     if (
       email === process.env.ADMIN_EMAIL &&
       password === process.env.ADMIN_PASSWORD
     ) {
       req.session.isAdmin = true;
-      req.session.isUser = false;
-
       return res.redirect('/admin/customers');
     }
 
-    
     const user = await User.findOne({ email });
 
     if (!user) {
@@ -48,17 +42,19 @@ export const login = async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
+      req.session.user = null;
+      req.session.isUser = false;
+
       return res.render('user/Auth/login', {
         message: 'Invalid credentials'
       });
     }
 
+    // Success login
     req.session.user = user._id;
     req.session.isUser = true;
-    req.session.isAdmin = false;
 
     return res.redirect('/');
-
   } catch (error) {
     console.error(error);
     res.status(500).render('user/error/pageNotFound');
@@ -69,7 +65,7 @@ export const login = async (req, res) => {
 export const showCustomers = async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
-    const limit = 5; // customers per page
+    const limit = 5;
     const skip = (page - 1) * limit;
 
     const totalCustomers = await User.countDocuments({ role: 'user' });
@@ -80,15 +76,45 @@ export const showCustomers = async (req, res) => {
       .limit(limit)
       .lean();
 
-    const formattedCustomers = customers.map(user => ({
-      _id: user._id,
-      name: user.fullname || user.username,
-      email: user.email,
-      isBlocked: user.isBlocked,
-      orderCount: 0,
-      totalSpent: 0,
-      createdAt: user.createdAt
-    }));
+    // 🔥 Aggregate orders by user
+    const orderData = await Order.aggregate([
+      {
+        $match: {
+          user: { $in: customers.map(c => c._id) }
+        }
+      },
+      {
+        $group: {
+          _id: "$user",
+          orderCount: { $sum: 1 },
+          totalSpent: { $sum: "$totalAmount" }
+        }
+      }
+    ]);
+
+    // Convert to map for easy lookup
+    const orderMap = {};
+    orderData.forEach(o => {
+      orderMap[o._id.toString()] = {
+        orderCount: o.orderCount,
+        totalSpent: o.totalSpent
+      };
+    });
+
+    // Attach order data to users
+    const formattedCustomers = customers.map(user => {
+      const data = orderMap[user._id.toString()] || {};
+
+      return {
+        _id: user._id,
+        name: user.fullname || user.username,
+        email: user.email,
+        isBlocked: user.isBlocked,
+        orderCount: data.orderCount || 0,
+        totalSpent: data.totalSpent || 0,
+        createdAt: user.createdAt
+      };
+    });
 
     const totalPages = Math.ceil(totalCustomers / limit);
 
@@ -98,6 +124,7 @@ export const showCustomers = async (req, res) => {
       totalPages,
       currentRoute: req.path
     });
+
   } catch (error) {
     console.error('Error loading customers:', error);
     res.status(500).send('Server Error');
@@ -207,8 +234,6 @@ export const loadCategory = async (req, res) => {
   }
 };
 
-
-
 export const getCategory = async (req, res) => {
   try {
     const category = await Category.findById(req.params.id);
@@ -224,11 +249,9 @@ export const getCategory = async (req, res) => {
   }
 };
 
-
-
 export const createCategory = async (req, res) => {
   try {
-    const { name, description } = req.body;
+    const { name, description, shippingCharge } = req.body; // FIXED: Added shippingCharge to destructuring
 
     const existing = await Category.findOne({ name });
     if (existing) {
@@ -238,6 +261,7 @@ export const createCategory = async (req, res) => {
     const newCategory = new Category({
       name,
       description,
+      shippingCharge: shippingCharge || 0, // FIXED: Now using the destructured variable
       image: req.file ? req.file.filename : null
     });
 
@@ -250,15 +274,14 @@ export const createCategory = async (req, res) => {
   }
 };
 
-
-
 export const updateCategory = async (req, res) => {
   try {
-    const { name, description } = req.body;
+    const { name, description, shippingCharge } = req.body; // FIXED: Added shippingCharge to destructuring
 
     const updateData = {
       name,
-      description
+      description,
+      shippingCharge: shippingCharge || 0 // FIXED: Now using the destructured variable
     };
 
     if (req.file) {
@@ -273,8 +296,6 @@ export const updateCategory = async (req, res) => {
     res.json({ success: false, message: "Error updating category" });
   }
 };
-
-
 
 export const toggleCategoryStatus = async (req, res) => {
   try {
@@ -292,7 +313,6 @@ export const toggleCategoryStatus = async (req, res) => {
     res.json({ success: false });
   }
 };
-
 
 
 
@@ -586,8 +606,568 @@ export const deleteProduct = async (req, res) => {
   }
 };
 
+
+
+
+export const showOrders = async (req, res) => {
+  try {
+    const orders = await Order.find()
+      .populate('user', 'name email username')  // Added 'username' to populate
+      .populate('items.product', 'name price images')
+      .sort({ createdAt: -1 });
+
+    // Calculate statistics
+    const stats = {
+      pending: orders.filter(o => o.status === 'Pending').length,
+      processing: orders.filter(o => o.status === 'Processing').length,
+      shipped: orders.filter(o => o.status === 'Shipped').length,
+      delivered: orders.filter(o => o.status === 'Delivered').length,
+      cancelled: orders.filter(o => o.status === 'Cancelled').length,
+      totalRevenue: orders.filter(o => o.status === 'Delivered').reduce((sum, o) => sum + o.totalAmount, 0)
+    };
+
+    // attach userDetails (for your EJS)
+    const formattedOrders = orders.map(order => ({
+      ...order.toObject(),
+      userDetails: order.user
+    }));
+
+    res.render('admin/orders', {
+      orders: formattedOrders,
+      stats: stats,
+      currentRoute: '/admin/orders'
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).render('user/error/pageNotFound');
+  }
+};
+
+export const updateOrderStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    const order = await Order.findById(id);
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    // Prevent status updates for cancelled orders
+    if (order.status === 'Cancelled') {
+      return res.status(400).json({ success: false, message: 'Cannot update cancelled order' });
+    }
+
+    const oldStatus = order.status;
+    order.status = status;
+
+    if (status === 'Delivered') {
+      order.deliveredAt = new Date();
+    }
+
+    // If status is changed to cancelled, cancel all items
+    if (status === 'Cancelled' && oldStatus !== 'Cancelled') {
+      order.items.forEach(item => {
+        item.status = 'Cancelled';
+      });
+    }
+
+    await order.save();
+
+    res.json({ success: true, message: 'Order status updated successfully' });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+export const cancelOrder = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const order = await Order.findById(id);
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    // Check if order can be cancelled (only Pending or Processing)
+    if (!['Pending', 'Processing'].includes(order.status)) {
+      return res.status(400).json({ 
+        success: false, 
+        message: `Cannot cancel order with status: ${order.status}. Only Pending or Processing orders can be cancelled.` 
+      });
+    }
+
+    order.status = 'Cancelled';
+
+    // cancel all items too
+    order.items.forEach(item => {
+      item.status = 'Cancelled';
+    });
+
+    await order.save();
+
+    res.json({ success: true, message: 'Order cancelled successfully' });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+export const viewOrder = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id)
+      .populate('user', 'name email phone address username')  
+      .populate('items.product', 'name price images description')
+      .populate('address');
+
+    if (!order) {
+      return res.redirect('/admin/orders');
+    }
+
+    // Calculate order summary
+    const orderSummary = {
+      subtotal: order.items.reduce((sum, item) => sum + (item.price * item.quantity), 0),
+      tax: order.tax || 0,
+      shipping: order.shippingCost || 0,
+      total: order.totalAmount,
+      itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0)
+    };
+
+    res.render('admin/orderDetails', { 
+      order: order.toObject(),
+      orderSummary,
+      currentRoute: '/admin/orders'
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.redirect('/admin/orders');
+  }
+};
+
+export const exportOrdersCSV = async (req, res) => {
+  try {
+    const orders = await Order.find().populate('user', 'name email username');  // Added 'username' to populate
+
+    let csv = 'Order ID,Customer Name,Username,Email,Total Amount,Status,Order Date,Items Count\n';  // Added Username column
+
+    orders.forEach(o => {
+      const itemCount = o.items.reduce((sum, item) => sum + item.quantity, 0);
+      csv += `"${o.orderId}","${o.user?.name || 'Guest'}","${o.user?.username || 'N/A'}","${o.user?.email || 'N/A'}","${o.totalAmount}","${o.status}","${new Date(o.createdAt).toLocaleDateString()}","${itemCount}"\n`;
+    });
+
+    res.header('Content-Type', 'text/csv');
+    res.attachment(`orders_${new Date().toISOString().split('T')[0]}.csv`);
+    return res.send(csv);
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: 'Error exporting orders' });
+  }
+};
+
+export const printOrder = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id)
+      .populate('user', 'name email phone address username')  // Added 'username' to populate
+      .populate('items.product', 'name price');
+
+    if (!order) {
+      return res.redirect('/admin/orders');
+    }
+
+    res.render('admin/printOrder', { order: order.toObject() });
+  } catch (error) {
+    console.error(error);
+    res.redirect('/admin/orders');
+  }
+};
+
+export const bulkUpdateStatus = async (req, res) => {
+  try {
+    const { orderIds, status } = req.body;
+
+    if (!orderIds || !orderIds.length) {
+      return res.status(400).json({ success: false, message: 'No orders selected' });
+    }
+
+    const result = await Order.updateMany(
+      { _id: { $in: orderIds }, status: { $ne: 'Cancelled' } },
+      { $set: { status: status, ...(status === 'Delivered' ? { deliveredAt: new Date() } : {}) } }
+    );
+
+    res.json({ 
+      success: true, 
+      message: `${result.modifiedCount} orders updated successfully`,
+      modifiedCount: result.modifiedCount
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+export const getRefundRequests = async (req, res) => {
+  try {
+    const requests = await Refund.find()
+      .sort({ createdAt: -1 });
+
+    const stats = {
+      pendingRefunds: await Refund.countDocuments({ status: "Requested" }),
+      approvedRefunds: await Refund.countDocuments({ status: "Approved" }),
+      totalRefunded: (await Refund.find({ status: "Refunded" }))
+        .reduce((sum, r) => sum + r.amount, 0)
+    };
+
+    res.render("admin/refunds", { requests, stats ,currentRoute: req.path  });
+
+  } catch (err) {
+    console.error(err);
+    res.redirect("/admin");
+  }
+};
+
+export const getRefundsAPI = async (req, res) => {
+  try {
+    const refunds = await Refund.find()
+      .sort({ createdAt: -1 })
+      .populate("user", "name email");
+
+    res.json(refunds);
+  } catch (error) {
+    console.error("Error fetching refunds:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const updateRefundStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, notes } = req.body;
+
+    const refund = await Refund.findById(id);
+    if (!refund) {
+      return res.json({ success: false, message: "Refund not found" });
+    }
+
+    refund.adminStatus = status;
+    refund.adminNotes = notes;
+
+    await refund.save();
+
+    return res.json({ success: true });
+
+  } catch (error) {
+    console.error(error);
+    res.json({ success: false, message: "Server error" });
+  }
+};
+
+
+
+export const getCouponsPage = async (req, res) => {
+  try {
+    const coupons = await Coupon.find().sort({ createdAt: -1 });
+
+    // simple stats
+    const totalDiscountGiven = 0; // you can calculate later if needed
+
+    res.render('admin/coupons', {
+      coupons,
+      stats: { totalDiscountGiven },
+      currentRoute: req.path 
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).send('Server Error');
+  }
+};
+
+export const addCoupon = async (req, res) => {
+  try {
+    const {
+      code,
+      discountType,
+      discountValue,
+      minPurchase,
+      expiryDate
+    } = req.body;
+
+    // check duplicate
+    const existing = await Coupon.findOne({ code: code.toUpperCase() });
+    if (existing) {
+      return res.json({ success: false, message: 'Coupon already exists' });
+    }
+
+    const newCoupon = new Coupon({
+      code,
+      discountType,
+      discountValue,
+      minPurchase,
+      expiryDate,
+      description: `${discountValue}${discountType === 'percentage' ? '%' : '₹'} OFF`
+    });
+
+    await newCoupon.save();
+
+    res.json({ success: true });
+
+  } catch (error) {
+    console.error(error);
+    res.json({ success: false, message: 'Server error' });
+  }
+};
+
+export const editCoupon = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const {
+      code,
+      discountType,
+      discountValue,
+      minPurchase,
+      expiryDate
+    } = req.body;
+
+    await Coupon.findByIdAndUpdate(id, {
+      code,
+      discountType,
+      discountValue,
+      minPurchase,
+      expiryDate,
+      description: `${discountValue}${discountType === 'percentage' ? '%' : '₹'} OFF`
+    });
+
+    res.json({ success: true });
+
+  } catch (error) {
+    console.error(error);
+    res.json({ success: false });
+  }
+};
+
+
+export const deleteCoupon = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    await Coupon.findByIdAndDelete(id);
+
+    res.json({ success: true });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false });
+  }
+};
+
+
+
+export const getSalesReport = async (req, res) => {
+  try {
+    const { range, startDate, endDate } = req.query;
+
+    let filter = {};
+
+    const now = new Date();
+    let start, end;
+
+    // ---------------------------
+    // RANGE FILTER
+    // ---------------------------
+    if (range === "daily") {
+      start = new Date(now.setHours(0, 0, 0, 0));
+      end = new Date();
+    }
+
+    if (range === "weekly") {
+      const day = now.getDay();
+      start = new Date(now);
+      start.setDate(now.getDate() - day);
+      start.setHours(0, 0, 0, 0);
+      end = new Date();
+    }
+
+    if (range === "yearly") {
+      start = new Date(now.getFullYear(), 0, 1);
+      end = new Date();
+    }
+
+    // ---------------------------
+    // CUSTOM DATE FILTER
+    // ---------------------------
+    if (startDate && endDate) {
+      start = new Date(startDate);
+      end = new Date(endDate);
+    }
+
+    if (start && end) {
+      filter.createdAt = { $gte: start, $lte: end };
+    }
+
+    // ---------------------------
+    // FETCH ORDERS
+    // ---------------------------
+    const orders = await Order.find(filter)
+      .populate("user", "name email")
+      .sort({ createdAt: -1 });
+
+    // ---------------------------
+    // CALCULATE STATS
+    // ---------------------------
+    let totalOrders = orders.length;
+    let totalAmount = 0;
+    let totalDiscount = 0;
+
+    orders.forEach((order) => {
+      totalAmount += order.totalAmount || 0;
+      totalDiscount += order.couponDiscount || 0;
+    });
+
+    const stats = {
+      totalOrders,
+      totalAmount,
+      totalDiscount,
+    };
+
+    // ---------------------------
+    // RENDER EJS PAGE
+    // ---------------------------
+    return res.render("admin/salesReport", {
+      orders,
+      stats,
+      range: range || "",
+      startDate: startDate || "",
+      endDate: endDate || "",
+      currentRoute: req.path 
+    });
+  } catch (err) {
+    console.error("Sales Report Error:", err);
+    return res.status(500).send("Internal Server Error");
+  }
+};
+
+export const getAdminDashboard = async (req, res) => {
+  try {
+    const filter = req.query.filter || 'monthly';
+    let grouping = {};
+    let sortOrder = {};
+
+    // Dynamic grouping based on filter
+    if (filter === 'yearly') {
+      grouping = { year: { $year: "$createdAt" } };
+      sortOrder = { "_id.year": 1 };
+    } else if (filter === 'daily') {
+      grouping = { 
+        year: { $year: "$createdAt" }, 
+        month: { $month: "$createdAt" }, 
+        day: { $dayOfMonth: "$createdAt" } 
+      };
+      sortOrder = { "_id.year": 1, "_id.month": 1, "_id.day": 1 };
+    } else {
+      // Default: Monthly
+      grouping = { 
+        year: { $year: "$createdAt" }, 
+        month: { $month: "$createdAt" } 
+      };
+      sortOrder = { "_id.year": 1, "_id.month": 1 };
+    }
+
+    const sales = await Order.aggregate([
+      { $group: { _id: grouping, revenue: { $sum: "$totalAmount" } } },
+      { $sort: sortOrder }
+    ]);
+
+    // Format labels for the graph
+    const chartLabels = sales.map(s => {
+      if (filter === 'yearly') return `${s._id.year}`;
+      if (filter === 'daily') return `${s._id.day}/${s._id.month}/${s._id.year}`;
+      return `${s._id.month}/${s._id.year}`;
+    });
+    
+    const chartData = sales.map(s => s.revenue);
+
+    // --- Keep your existing Top Products, Categories, and Brands logic here ---
+    // =========================
+    // TOP PRODUCTS
+    // =========================
+    const topProducts = await Order.aggregate([
+      { $unwind: "$items" },
+      { $group: { _id: "$items.product", totalSold: { $sum: "$items.quantity" } } },
+      { $sort: { totalSold: -1 } },
+      { $limit: 10 },
+      { $lookup: { from: "products", localField: "_id", foreignField: "_id", as: "product" } },
+      { $unwind: "$product" },
+      { $project: { name: "$product.name", totalSold: 1 } }
+    ]);
+
+    // =========================
+    // TOP CATEGORIES
+    // =========================
+    const topCategories = await Order.aggregate([
+      { $unwind: "$items" },
+      { $lookup: { from: "products", localField: "items.product", foreignField: "_id", as: "product" } },
+      { $unwind: "$product" },
+      { $lookup: { from: "categories", localField: "product.category", foreignField: "_id", as: "category" } },
+      { $unwind: "$category" },
+      { $group: { _id: "$category._id", name: { $first: "$category.name" }, count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+      { $limit: 10 }
+    ]);
+
+    // =========================
+    // TOP BRANDS
+    // =========================
+    const topBrands = await Order.aggregate([
+      { $unwind: "$items" },
+      { $lookup: { from: "products", localField: "items.product", foreignField: "_id", as: "product" } },
+      { $unwind: "$product" },
+      { $group: { _id: "$product.brand", revenue: { $sum: { $multiply: ["$items.quantity", "$items.price"] } } } },
+      { $sort: { revenue: -1 } },
+      { $limit: 10 },
+      { $project: { name: "$_id", revenue: 1, _id: 0 } }
+    ]);
+
+    const cleanedBrands = topBrands.map(b => ({
+      name: b.name || "Unknown",
+      revenue: b.revenue || 0
+    }));
+
+    return res.render("admin/dashboard", {
+      chartLabels,
+      chartData,
+      topProducts,
+      topCategories,
+      topBrands: cleanedBrands,
+      currentFilter: filter, // Added to keep track of active UI button
+      currentRoute: req.path
+    });
+
+  } catch (err) {
+    console.error("Dashboard Error:", err);
+    return res.status(500).send("Server Error");
+  }
+};
+
+
 export const logout = (req, res) => {
-  req.session.destroy(() => {
-    res.redirect('/admin/login');
+  req.session.isAdmin = null;
+
+  req.session.destroy((err) => {
+    if (err) {
+      console.log(err);
+      return res.redirect('/admin/customers');
+    }
+
+    res.clearCookie('admin.sid');
+    return res.redirect('/admin');
   });
 };

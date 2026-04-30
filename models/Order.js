@@ -46,7 +46,7 @@ const orderSchema = new mongoose.Schema({
   },
   paymentMethod: {
     type: String,
-    enum: ['card', 'cod', 'razorpay'],
+    enum: ['wallet', 'cod', 'razorpay'],
     required: true
   },
   totalAmount: {
@@ -56,7 +56,7 @@ const orderSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned'],
+    enum: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned','Paid'],
     default: 'Pending'
   },
   cancellationReason: {

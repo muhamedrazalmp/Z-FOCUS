@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coupon Management | Z-Focus</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        :root {
+            --deep-black: #050505;
+            --gold: #D4AF37;
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-muted: #a0a0a0;
+            --card-bg: rgba(20, 20, 20, 0.6);
+        }
+
+        body { 
+            background-color: var(--deep-black); 
+            color: #fff; 
+            font-family: 'Outfit', sans-serif; 
+            overflow-x: hidden;
+        }
+
+        #bg-moving-layer {
+            position: fixed;
+            top: -10%; left: -10%;
+            width: 120%; height: 120%;
+            background: linear-gradient(rgba(5, 5, 5, 0.85), rgba(5, 5, 5, 0.85)), 
+                        url('/images/wallpaperflare.com_wallpaper.jpg');
+            background-size: cover;
+            z-index: -1;
+        }
+
+        .main-content { 
+            margin-left: 240px; 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            position: relative; 
+        }
+
+        .page-header { padding: 40px; display: flex; justify-content: space-between; align-items: center; }
+
+        /* Stats Section */
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 0 40px 30px;
+        }
+
+        .stat-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 24px;
+            text-align: center;
+            transition: 0.3s;
+        }
+        .stat-card:hover { border-color: var(--gold); transform: translateY(-3px); }
+        .stat-number { font-size: 1.8rem; font-weight: 800; color: var(--gold); }
+        .stat-label { color: var(--text-muted); font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; }
+
+        /* Coupon Cards */
+        .coupon-container { padding: 0 40px 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px; }
+        .coupon-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .coupon-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 4px; height: 100%;
+            background: var(--gold);
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .status-active { background: rgba(34, 197, 94, 0.1); color: #22c55e; border: 1px solid #22c55e44; }
+        .status-expired { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid #ef444444; }
+
+        .btn-gold {
+            background: var(--gold);
+            color: #000;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 10px 24px;
+            transition: 0.3s;
+        }
+        .btn-gold:hover { background: #b8962d; transform: scale(1.05); }
+
+        .coupon-code {
+            background: rgba(212, 175, 55, 0.1);
+            border: 1px dashed var(--gold);
+            color: var(--gold);
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .swal2-popup { background: #0f1218 !important; color: #fff !important; border: 1px solid var(--glass-border) !important; }
+        input, select, textarea { background-color: #1a1a1a !important; color: white !important; border: 1px solid var(--glass-border) !important; }
+    </style>
+</head>
+<body>
+
+    <div id="bg-moving-layer"></div>
+
+    <%- include('../partials/adminSidebar') %>
+
+    <div class="main-content">
+        <%- include('../partials/adminHeader') %>
+
+        <div class="page-header">
+            <div>
+                <h4 class="mb-1 fw-bold text-white">Coupon Management</h4>
+                <p class="text-muted small mb-0">Create and manage promotional discount codes.</p>
+            </div>
+            <button onclick="openCreateModal()" class="btn-gold">
+                <i class="bi bi-plus-lg me-2"></i>New Coupon
+            </button>
+        </div>
+
+        <section class="stats-summary">
+            <div class="stat-card">
+                <div class="stat-number"><%= coupons.length %></div>
+                <div class="stat-label">Total Coupons</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number"><%= coupons.filter(c => new Date(c.expiryDate) > new Date()).length %></div>
+                <div class="stat-label">Active Now</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">₹<%= stats.totalDiscountGiven || '0.00' %></div>
+                <div class="stat-label">Value Generated</div>
+            </div>
+        </section>
+
+        <div class="coupon-container">
+            <% if (coupons && coupons.length > 0) { %>
+                <% coupons.forEach(coupon => { %>
+                    <div class="coupon-card">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <span class="coupon-code"><%= coupon.code %></span>
+                                <div class="mt-2 small fw-semibold" style="color: #f87171;">
+                                    Expires: <%= new Date(coupon.expiryDate).toLocaleDateString() %>
+                                </div>
+                            </div>
+                            <span class="status-badge <%= new Date(coupon.expiryDate) > new Date() ? 'status-active' : 'status-expired' %>">
+                                <%= new Date(coupon.expiryDate) > new Date() ? 'Active' : 'Expired' %>
+                            </span>
+                        </div>
+
+                        <div class="mb-3">
+                            <h6 class="mb-1 text-white fw-bold"><%= coupon.description %></h6>
+                            <div class="text-gold fw-bold">
+                              <%= coupon.discountType === 'percentage' ? coupon.discountValue + '%' : '₹' + coupon.discountValue %>
+                            </div>
+                            <p style="font-size: 0.75rem; color: #9ca3af; font-weight: 500;">Min Purchase: ₹<%= coupon.minPurchase %></p>
+                        </div>
+
+                        <div class="d-flex gap-2 pt-2 border-top border-secondary">
+                            <button onclick="deleteCoupon('<%= coupon._id %>')" class="btn btn-sm btn-outline-danger flex-grow-1">
+                                <i class="bi bi-trash"></i> Delete
+                            </button>
+                            <button onclick="editCoupon('<%= JSON.stringify(coupon) %>')" class="btn btn-sm btn-outline-light flex-grow-1">
+                                <i class="bi bi-pencil"></i> Edit
+                            </button>
+                        </div>
+                    </div>
+                <% }) %>
+            <% } else { %>
+                <div class="col-12 text-center py-5 border border-secondary rounded-4" style="background: var(--glass)">
+                    <i class="bi bi-ticket-perforated text-muted" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-2">No coupons available. Create your first one!</p>
+                </div>
+            <% } %>
+        </div>
+
+        <%- include('../partials/adminFooter') %>
+    </div>
+
+    <script>
+        // Parallax Effect
+        document.addEventListener('mousemove', (e) => {
+            const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
+            const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
+            const bg = document.getElementById('bg-moving-layer');
+            if(bg) bg.style.transform = `translate(${moveX}px, ${moveY}px)`;
+        });
+
+        async function openCreateModal() {
+            const { value: formValues } = await Swal.fire({
+                title: 'Create New Coupon',
+                background: '#0f1218',
+                color: '#fff',
+                html: `
+                    <div class="text-start px-2">
+                        <div class="mb-3">
+                            <label class="small text-gold fw-bold">Coupon Code</label>
+                            <input id="c-code" class="form-control" placeholder="E.g. ZFOCUS50">
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="small text-gold fw-bold">Type</label>
+                                <select id="c-type" class="form-select">
+                                    <option value="percentage">Percentage</option>
+                                    <option value="fixed">Fixed Amount</option>
+                                </select>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="small text-gold fw-bold">Value</label>
+                                <input id="c-value" type="number" class="form-control">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="small text-gold fw-bold">Min Purchase Amount</label>
+                            <input id="c-min" type="number" class="form-control">
+                        </div>
+                        <div class="mb-3">
+                            <label class="small text-gold fw-bold">Expiry Date</label>
+                            <input id="c-expiry" type="date" class="form-control">
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonColor: '#D4AF37',
+                confirmButtonText: 'Generate Coupon',
+                preConfirm: () => {
+                    return {
+                        code: document.getElementById('c-code').value,
+                        discountType: document.getElementById('c-type').value,
+                        discountValue: document.getElementById('c-value').value,
+                        minPurchase: document.getElementById('c-min').value,
+                        expiryDate: document.getElementById('c-expiry').value
+                    }
+                }
+            });
+
+            if (formValues) {
+                // Perform Fetch POST to /admin/coupons
+                submitCoupon(formValues);
+            }
+        }
+
+        async function submitCoupon(data) {
+            try {
+                const response = await fetch('/admin/coupons/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (result.success) {
+                    Swal.fire({ icon: 'success', title: 'Coupon Created', background: '#0f1218', color: '#fff' })
+                    .then(() => location.reload());
+                }
+            } catch (err) {
+                Swal.fire('Error', 'Failed to create coupon', 'error');
+            }
+        }
+
+        async function deleteCoupon(id) {
+            const confirm = await Swal.fire({
+                title: 'Are you sure?',
+                text: "This coupon will be permanently removed.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                background: '#0f1218',
+                color: '#fff'
+            });
+
+            if (confirm.isConfirmed) {
+                try {
+                    const response = await fetch(`/admin/coupons/${id}`, { method: 'DELETE' });
+                    if (response.ok) location.reload();
+                } catch (err) {
+                    Swal.fire('Error', 'Delete failed', 'error');
+                }
+            }
+        }
+
+
+        async function editCoupon(data) {
+            const coupon = JSON.parse(data);
+
+            const { value: formValues } = await Swal.fire({
+                title: 'Edit Coupon',
+                background: '#0f1218',
+                color: '#fff',
+                html: `
+                    <input id="c-code" class="form-control mb-2" value="${coupon.code}">
+                    <input id="c-value" type="number" class="form-control mb-2" value="${coupon.discountValue}">
+                    <input id="c-min" type="number" class="form-control mb-2" value="${coupon.minPurchase}">
+                    <input id="c-expiry" type="date" class="form-control" value="${coupon.expiryDate.split('T')[0]}">
+                `,
+                preConfirm: () => ({
+                    code: document.getElementById('c-code').value,
+                    discountValue: document.getElementById('c-value').value,
+                    minPurchase: document.getElementById('c-min').value,
+                    expiryDate: document.getElementById('c-expiry').value,
+                    discountType: coupon.discountType
+                })
+            });
+
+            if (formValues) {
+                await fetch(`/admin/coupons/${coupon._id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formValues)
+                });
+
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>

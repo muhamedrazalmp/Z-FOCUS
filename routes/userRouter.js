@@ -51,7 +51,13 @@ userRouter.post('/update-cart-qty', ensureAuth, userController.updateCartQuantit
 
 // CHECKOUT ROUTES
 userRouter.get('/checkout', ensureAuth, userController.loadcheckout);
-userRouter.post('/place-order', ensureAuth, userController.placeOrder);  
+userRouter.post('/place-order', ensureAuth, userController.placeOrder);
+userRouter.post('/apply-coupon', ensureAuth, userController.applyCoupon);  
+
+//WALLET ROUTES
+userRouter.get('/wallet', ensureAuth, userController.getWalletPage);
+userRouter.get('/wallet/balance', ensureAuth, userController.getWalletBalance);
+userRouter.post('/wallet/topup', ensureAuth, userController.topupWallet);
 
 // ORDER ROUTES
 userRouter.get('/order-success/:id', ensureAuth, userController.orderSuccess);
@@ -60,7 +66,6 @@ userRouter.get('/orders', ensureAuth, userController.getOrders);
 userRouter.get('/orders/:id', ensureAuth, userController.getOrderDetail);
  
 userRouter.post('/orders/:id/cancel', ensureAuth, userController.cancelOrder);
-userRouter.post('/orders/:id/cancel-item', ensureAuth, userController.cancelItem);
 userRouter.post('/orders/:id/return', ensureAuth, userController.returnOrder);
 userRouter.get('/orders/:id/invoice', ensureAuth, userController.downloadInvoice);
 

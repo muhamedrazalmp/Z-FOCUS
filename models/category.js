@@ -21,7 +21,11 @@ const categorySchema = new mongoose.Schema({
   isDeleted: {
     type: Boolean,
     default: false
-  }
+  },
+  shippingCharge: {
+    type: Number,
+    default: 0
+  },
 }, { timestamps: true });
 
 export default mongoose.model("category", categorySchema);

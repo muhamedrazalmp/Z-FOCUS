@@ -332,6 +332,28 @@
     </div>
 
     <div class="order-card">
+        <% if (refund) { %>
+            <div class="shipping-info mt-4">
+                <h3 class="section-title">Return / Refund Status</h3>
+
+                <div class="info-row">
+                    <span class="info-label">Request Status:</span>
+                    <span class="info-value"><%= refund.status %></span>
+                </div>
+
+                <div class="info-row">
+                    <span class="info-label">Admin Decision:</span>
+                    <span class="info-value"><%= refund.adminStatus %></span>
+                </div>
+
+                <% if (refund.adminNotes) { %>
+                <div class="info-row">
+                    <span class="info-label">Admin Note:</span>
+                    <span class="info-value"><%= refund.adminNotes %></span>
+                </div>
+                <% } %>
+            </div>
+        <% } %>
         <div class="order-header">
             <div>
                 <div class="order-id">#<%= order.orderId %></div>
@@ -393,30 +415,45 @@
             </div>
             <div class="info-row">
                 <span class="info-label">Payment Status:</span>
-                <span class="info-value">Completed</span>
+                <span class="info-value">
+                    <%= order.paymentMethod === 'cod' ? 'Pending' : 'Completed' %>
+                </span>
             </div>
         </div>
 
         <div class="order-summary">
             <h3 class="section-title">Order Summary</h3>
+
             <div class="summary-row">
                 <span>Subtotal</span>
-                <span>₹<%= order.totalAmount.toLocaleString() %></span>
+                <span>₹<%= order.subtotal.toLocaleString() %></span>
             </div>
+
+            <% if (order.couponDiscount > 0) { %>
+            <div class="summary-row">
+                <span>Coupon Discount</span>
+                <span class="text-success">-₹<%= order.couponDiscount.toLocaleString() %></span>
+            </div>
+            <% } %>
+
+            <div class="summary-row">
+                <span>GST (18%)</span>
+                <span>₹<%= order.gstAmount.toLocaleString() %></span>
+            </div>
+
             <div class="summary-row">
                 <span>Shipping</span>
-                <span>FREE</span>
+                <span><%= order.shippingCost > 0 ? "₹" + order.shippingCost.toLocaleString() : "FREE" %></span>
             </div>
-            <div class="summary-row">
-                <span>Tax</span>
-                <span>Included</span>
-            </div>
+
             <div class="summary-row">
                 <span class="total-amount">Total Amount</span>
                 <span class="total-amount">₹<%= order.totalAmount.toLocaleString() %></span>
             </div>
         </div>
+        
 
+        <% if (!refund) { %>
         <!-- Order Timeline -->
         <div class="timeline">
             <h3 class="section-title">Order Timeline</h3>
@@ -447,6 +484,7 @@
                 </div>
             </div>
         </div>
+        <% } %>
 
         <div class="action-buttons">
             <button class="btn-action" onclick="window.print()">

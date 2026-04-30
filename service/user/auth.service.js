@@ -73,18 +73,22 @@ export const verifyEmailChanged = async (userId, otp) => {
 
 
 // ===== RESEND OTP =====
-export const resendOtpForUser = async (userId, email, name) => {
-  const otp = generateOtp();
-  const otpExpiry = Date.now() + 5 * 60 * 1000;
-
+export const resendOtpForUser = async (userId) => {
   const user = await User.findById(userId);
   if (!user) return null;
 
-  user.otp = otp;
-  user.otpExpiryAt = otpExpiry;
-  await user.save();
+  const otp = generateOtp();
 
-  await sendOtpEmail(email, otp, name);
+  // Delete old OTP records and create a fresh one
+  await UserOtp.deleteMany({ user: userId });
+  await UserOtp.create({
+    user: userId,
+    otp,
+    pendingEmail: user.email,
+    expiresAt: new Date(Date.now() + 1 * 60 * 1000)
+  });
+
+  await sendOtpEmail(user.email, otp);
   return otp;
 };
 
@@ -94,7 +98,7 @@ export const forgotPasswordOtp = async (email, name) => {
   if (!user) return null;
 
   const otp = generateOtp();
-  const otpExpiry = Date.now() + 5 * 60 * 1000;
+  const otpExpiry = Date.now() + 3 * 60 * 1000;
 
   user.otp = otp;
   user.otpExpiryAt = otpExpiry;

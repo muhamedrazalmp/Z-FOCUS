@@ -12,23 +12,49 @@
         :root {
             --bg-dark: #080a0f;
             --card-bg: rgba(18, 22, 30, 0.95);
-            --electric-gold: #ffb703;
+            --electric-red: #ffb703; /* Kept variable name from page 1 for consistency */
             --vibrant-cyan: #00f2ff;
             --text-muted: #8e94a5;
+            --error-red: #ff4d4d;
             --accent-gradient: linear-gradient(135deg, #ffb703, #000000);
         }
 
         body {
             background-color: var(--bg-dark);
+            /* Matched background style from Page 1 */
             background-image: 
-                radial-gradient(circle at 10% 20%, rgba(255, 183, 3, 0.05) 0%, transparent 40%),
-                radial-gradient(circle at 90% 80%, rgba(0, 242, 255, 0.05) 0%, transparent 40%);
+                linear-gradient(rgba(8, 10, 15, 0.8), rgba(8, 10, 15, 0.8)), 
+                url('/images/pexels-lilartsy-1213447.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
             color: #ffffff;
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
             min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
-        /* Logo with Glow */
+        .page-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* Unified Card Style with Page 1 */
+        .glass-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 50px 60px !important;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
+            max-width: 500px;
+            width: 100%;
+        }
+
         .logo-box {
             background: var(--accent-gradient);
             width: 50px;
@@ -41,41 +67,6 @@
             box-shadow: 0 0 20px rgba(255, 183, 3, 0.4);
         }
 
-        /* Glassmorphism Card */
-        .glass-card {
-            background: var(--card-bg);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 24px;
-            padding: 40px !important;
-            backdrop-filter: blur(20px);
-            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
-        }
-
-        /* OTP Input Styling */
-        .otp-field {
-            background-color: rgba(255, 255, 255, 0.03);
-            border: 1.5px solid rgba(255, 255, 255, 0.08);
-            border-radius: 12px;
-            color: white;
-            letter-spacing: 0.8rem;
-            font-size: 1.8rem;
-            font-weight: 800;
-            text-align: center;
-            padding: 12px;
-            width: 100%;
-            max-width: 280px;
-            transition: all 0.3s ease;
-        }
-
-        .otp-field:focus {
-            background-color: rgba(255, 255, 255, 0.07);
-            border-color: var(--vibrant-cyan);
-            box-shadow: 0 0 15px rgba(0, 242, 255, 0.15);
-            color: white;
-            outline: none;
-        }
-
-        /* Custom Icon Circle */
         .icon-circle {
             background: rgba(0, 242, 255, 0.1);
             border: 1px solid rgba(0, 242, 255, 0.2);
@@ -87,11 +78,34 @@
             margin: 0 auto;
             border-radius: 50%;
             box-shadow: 0 0 15px rgba(0, 242, 255, 0.1);
+            text-shadow: 0 0 8px rgba(0, 242, 255, 0.5);
         }
 
-        /* Buttons */
+        /* OTP Input Styling updated to match Page 1 form-control feel */
+        .otp-field {
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1.5px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            color: white;
+            letter-spacing: 0.8rem;
+            font-size: 1.8rem;
+            font-weight: 800;
+            text-align: center;
+            padding: 12px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .otp-field:focus {
+            background-color: rgba(255, 255, 255, 0.07);
+            border-color: var(--vibrant-cyan);
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.15);
+            outline: none;
+        }
+
+        /* Button styled exactly like Page 1 */
         .btn-submit {
-            background: var(--accent-gradient);
+            background: linear-gradient(90deg, var(--electric-red), #ffb703);
             border: none;
             border-radius: 12px;
             color: #000;
@@ -99,94 +113,100 @@
             font-weight: 800;
             text-transform: uppercase;
             box-shadow: 0 8px 20px rgba(255, 183, 3, 0.3);
-            transition: all 0.3s;
+            transition: 0.3s;
+            width: 100%;
         }
 
         .btn-submit:hover:not(:disabled) {
-            transform: scale(1.02);
+            transform: translateY(-2px);
             box-shadow: 0 12px 25px rgba(255, 183, 3, 0.5);
         }
 
         .btn-link-custom {
-            color: var(--electric-gold);
+            color: var(--electric-red);
             text-decoration: none;
             font-weight: 600;
-            transition: opacity 0.2s;
+            transition: 0.2s;
         }
 
-        .btn-link-custom:disabled {
-            color: var(--text-muted);
-            cursor: not-allowed;
+        .btn-link-custom:hover:not(:disabled) {
+            color: #ffffff;
         }
 
         .text-cyan { color: var(--vibrant-cyan); }
-        .text-gold { color: var(--electric-gold); }
     </style>
 </head>
 <body>
 
 <%- include('../../partials/header') %>
 
-<main class="container py-5 mt-4">
-    <div class="row justify-content-center">
-        <div class="col-md-6 col-lg-5 text-center">
+<main class="page-content">
+    <div class="glass-card text-center">
+        
+        <div class="logo-box mb-4">
+            <span class="h3 fw-bold m-0 text-dark">Z</span>
+        </div>
+
+        <h2 class="fw-bold text-white mb-2">Verify Email</h2>
+        <p class="text-secondary small mb-4">Complete your <span class="text-white fw-bold">Z-FOCUS</span> registration</p>
+
+        <div class="icon-circle mb-4">
+            <i class="bi bi-envelope-check-fill fs-3 text-cyan"></i>
+        </div>
+
+        <h5 class="fw-bold text-white mb-1">Check your inbox</h5>
+        <p class="text-secondary small mb-4">
+            We sent a 6-digit verification code to<br>
+            <strong class="text-white"><%= typeof email !== 'undefined' ? email : 'your email' %></strong>
+        </p>
+
+        <% if (typeof messages !== 'undefined') { %>
+            <% if (messages.error && messages.error.length > 0) { %>
+                <div class="alert alert-danger border-0 bg-danger bg-opacity-10 text-start mb-4 small" role="alert" style="color: var(--error-red)">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <%= messages.error[0] %>
+                </div>
+            <% } %>
+            <% if (messages.success && messages.success.length > 0) { %>
+                <div class="alert alert-success border-0 bg-success bg-opacity-10 text-start mb-4 small" role="alert">
+                    <i class="bi bi-check-circle-fill me-2"></i>
+                    <%= messages.success[0] %>
+                </div>
+            <% } %>
+        <% } %>
+
+        <form action="/signup-verify" method="POST" id="otpForm">
+            <div class="mb-4">
+                <input
+                    type="text"
+                    id="otp"
+                    name="otp"
+                    class="otp-field"
+                    maxlength="6"
+                    inputmode="numeric"
+                    pattern="[0-9]{6}"
+                    required
+                    autocomplete="one-time-code"
+                    placeholder="••••••"
+                >
+                <div class="form-text mt-3 text-muted small">Enter the 6-digit code provided in the email</div>
+            </div>
+
+            <button type="submit" class="btn btn-submit mb-4" id="verifyBtn">
+                Verify & Proceed <i class="bi bi-shield-check ms-2"></i>
+            </button>
+        </form>
+
+        <div class="pt-4 border-top border-white border-opacity-10">
+            <p class="text-secondary small mb-2">
+                Resend code in <span id="otp-timer" class="text-white fw-bold">01:00</span>
+            </p>
             
-            <div class="logo-box mb-4">
-                <span class="h3 fw-black m-0 text-dark">Z</span>
-            </div>
-
-            <h1 class="fw-bold display-6 text-white mb-2">Verify Email</h1>
-            <p class="text-secondary mb-5">Complete your <span class="text-white fw-bold">Z-FOCUS</span> registration</p>
-
-            <div class="glass-card">
-                
-                <div class="icon-circle mb-4">
-                    <i class="bi bi-envelope-check-fill fs-3 text-cyan"></i>
-                </div>
-
-                <h5 class="fw-bold text-white mb-2">Check your inbox</h5>
-                <p class="text-secondary small mb-4">
-                    We sent a 6-digit verification code to<br>
-                    <strong class="text-white">john@example.com</strong>
-                </p>
-
-                <form action="/signup-verify" method="POST" id="otpForm">
-                    <div class="mb-4">
-                        <input
-                            type="text"
-                            id="otp"
-                            name="otp"
-                            class="otp-field mx-auto d-block"
-                            maxlength="6"
-                            inputmode="numeric"
-                            pattern="[0-9]{6}"
-                            required
-                            autocomplete="one-time-code"
-                            placeholder="******"
-                        >
-                        <div class="form-text mt-3 text-muted">Enter the 6-digit code provided in the email</div>
-                    </div>
-
-                    <button type="submit" class="btn btn-submit w-100 mb-4" id="verifyBtn">
-                        Verify & Proceed <i class="bi bi-shield-check ms-2"></i>
-                    </button>
-                </form>
-
-                <hr class="border-secondary opacity-25 my-4">
-
-                <div class="text-center">
-                    <p class="text-secondary small mb-2">
-                        Resend code in <span id="otp-timer" class="text-gold fw-bold">01:00</span>
-                    </p>
-
-                    
-                <form action="/resend-otp" method="POST">
-                    <button id="resendBtn" type="submit" class="btn btn-link-custom btn-sm">
-                        Resend Verification Code
-                    </button>
-                </form>
-                </div>
-            </div>
+            <form action="/resend-otp" method="POST">
+                <button id="resendBtn" type="submit" class="btn btn-link-custom btn-sm p-0" disabled>
+                    Resend Verification Code
+                </button>
+            </form>
         </div>
     </div>
 </main>
@@ -205,30 +225,29 @@
         timeLeft--;
         const minutes = Math.floor(timeLeft / 60);
         const seconds = timeLeft % 60;
-
         timerEl.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 
         if (timeLeft <= 0) {
             clearInterval(timer);
-            timerEl.parentElement.style.display = 'none'; // Hide "Resend in..." text
+            timerEl.closest('p').style.opacity = '0.5';
             resendBtn.disabled = false;
         }
     }, 1000);
 
-    // Input constraints
+    // Input: numbers only
     const otpInput = document.getElementById('otp');
-    otpInput.addEventListener('input', function (e) {
+    otpInput.addEventListener('input', function () {
         this.value = this.value.replace(/[^0-9]/g, '');
     });
 
     // Button loading state on submit
     const otpForm = document.getElementById('otpForm');
     const verifyBtn = document.getElementById('verifyBtn');
-    
+
     otpForm.addEventListener('submit', () => {
-        if(otpInput.value.length === 6) {
+        if (otpInput.value.length === 6) {
             verifyBtn.disabled = true;
-            verifyBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verifying...';
+            verifyBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>VERIFYING...';
         }
     });
 </script>

@@ -297,16 +297,6 @@
                 <div class="summary-card sticky-top" style="top: 100px;">
                     <h5 class="fw-bold mb-4" style="letter-spacing: 1px;">Order Summary</h5>
 
-                    <form action="/apply-coupon" method="POST" class="mb-4">
-                        <div class="input-group">
-                            <input type="text" name="couponCode" class="form-control coupon-input" placeholder="Coupon Code">
-                            <button class="btn btn-apply px-3" type="submit">Apply</button>
-                        </div>
-                        <p class="mt-2 mb-0" style="font-size:0.75rem; color: var(--text-muted);">
-                            Use <span class="text-gold fw-bold">Z-FOCUS10</span> for extra savings
-                        </p>
-                    </form>
-
                     <div class="summary-row d-flex justify-content-between mb-2">
                         <span style="color: #fff;">Total MRP</span>
                         <span style="color: #fff;">₹<%= cart.totalMrp.toLocaleString() %></span>
@@ -432,6 +422,7 @@
                 console.error(err);
             }
         }
+
     </script>
 </body>
 </html>

@@ -8,19 +8,18 @@ export const ensureAuth = (req, res, next) => {
 };
 
 export const ensureAdmin = (req, res, next) => {
-    if (req.session && req.session.isAdmin) {
-        return next();
-    }
-    req.flash('error', 'Admin access required');
-    return res.redirect('/admin/login');
+  if (req.session && req.session.isAdmin === true) {
+    return next();
+  }
+  return res.redirect('/admin');
 };
 
 
 export const setLoginState = (req, res, next) => {
-  res.locals.isLoggedIn = !!req.session.userId;
+  res.locals.isLoggedIn = !!req.session.user;
   res.locals.userName = req.session.userName || null;
   res.locals.isAdmin = !!req.session.isAdmin;
-  next(); // 
+  next();
 };
 
 export const redirectIfAdmin = (req, res, next) => {

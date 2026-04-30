@@ -33,6 +33,28 @@ router.patch('/products/:id/toggle-status', ensureAdmin, adminController.toggleP
 
 router.delete('/products/:id',  ensureAdmin,  adminController.deleteProduct);
 
-router.post('/logout', adminController.logout);
+router.get('/orders', ensureAdmin, adminController.showOrders);
+router.patch('/orders/:id/status', ensureAdmin, adminController.updateOrderStatus);
+router.patch('/orders/:id/cancel', ensureAdmin, adminController.cancelOrder);
+router.get('/orders/:id', ensureAdmin, adminController.viewOrder);
+router.get('/orders/:id/print', ensureAdmin, adminController.printOrder);
+router.get('/orders/export/csv', ensureAdmin, adminController.exportOrdersCSV);
+router.post('/orders/bulk-update', ensureAdmin, adminController.bulkUpdateStatus);
+
+// Refund Page
+router.get('/refunds', ensureAdmin, adminController.getRefundRequests);
+router.get('/refunds/api', ensureAdmin, adminController.getRefundsAPI);
+router.patch('/refunds/:id/status', ensureAdmin, adminController.updateRefundStatus);
+
+//Coupon 
+router.get('/coupons', ensureAdmin,adminController.getCouponsPage);
+
+router.post('/coupons/add', ensureAdmin, adminController.addCoupon);
+router.put('/coupons/:id', ensureAdmin,adminController.editCoupon);
+router.delete('/coupons/:id', ensureAdmin,adminController.deleteCoupon);
+
+router.get("/sales-report",ensureAdmin, adminController.getSalesReport);
+
+router.get("/dashboard",ensureAdmin, adminController.getAdminDashboard);
 
 export default router;

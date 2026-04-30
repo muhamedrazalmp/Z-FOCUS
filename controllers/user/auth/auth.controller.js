@@ -8,23 +8,22 @@ export const getHomePage = async (req, res) => {
   try {
     const userId = req.session.user?.id || req.user?._id;
 
-    if (!userId) {
-      return res.redirect('/login');
-    }
+    let user = null;
 
-    const user = await User.findById(userId);
+    if (userId) {
+      user = await User.findById(userId);
 
-    if (!user || user.isBlocked) {
-      delete req.session.user      
-
-      res.clearCookie('connect.sid');
-      return res.redirect('/user/login');
+      if (!user || user.isBlocked) {
+        delete req.session.user;
+        res.clearCookie('connect.sid');
+        user = null;
+      }
     }
 
     render.renderHome(req, res);
 
   } catch (error) {
-    res.render("user/error/pageNotfound")
+    res.render("user/error/pageNotfound");
   }
 };
 
@@ -246,7 +245,7 @@ export const logout = (req, res) => {
 
     delete req.session.user
 
-    res.clearCookie('connect.sid');
+    res.clearCookie('zfocus.sid');
     res.redirect('/');
   } catch (error) {
     handleError(res, error, 'user/error/pageNotfound');

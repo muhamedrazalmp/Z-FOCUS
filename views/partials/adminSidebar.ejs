@@ -142,6 +142,7 @@
         border: 1px solid rgba(212, 175, 55, 0.2);
     }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <div class="sidebar">
     <div class="sidebar-brand">
@@ -190,16 +191,39 @@
             <i class="bi bi-arrow-left-right"></i> Return/Refund
         </a>
 
-        <a href="/admin/sales" 
+        <a href="/admin/sales-report" 
             class="nav-link <%= currentRoute === '/admin/sales' ? 'active' : '' %>">
             <i class="bi bi-graph-up-arrow"></i> Sales Report
         </a>
     </div>
     
     <div class="sidebar-bottom">
-        <a href="/admin/logout" class="nav-link logout-btn">
-            <i class="bi bi-box-arrow-left"></i> 
-            <span>Logout</span>
-        </a>
+        <form id="logoutForm" action="/admin/logout" method="POST">
+            <button type="submit" class="nav-link logout-btn" style="border:none; background:none; width:100%; text-align:left;">
+                <i class="bi bi-box-arrow-left"></i> 
+                <span>Logout</span>
+            </button>
+        </form>
     </div>
 </div>
+<script>
+    const logoutForm = document.getElementById('logoutForm');
+
+    logoutForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        Swal.fire({
+            title: 'Are you sure?',
+            text: "You will be logged out of admin panel",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#D4AF37',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Yes, logout'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                logoutForm.submit();
+            }
+        });
+    });
+</script>

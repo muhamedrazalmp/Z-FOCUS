@@ -26,7 +26,9 @@ const cartSchema = new mongoose.Schema({
         min: 1
       }
     }
-  ]
+  ],
+  couponCode: { type: String },
+  couponDiscount: { type: Number, default: 0 }
 
 }, { timestamps: true });
 

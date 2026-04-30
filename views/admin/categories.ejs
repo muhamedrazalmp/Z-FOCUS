@@ -314,7 +314,6 @@
         if(bg) bg.style.transform = `translate(${moveX}px, ${moveY}px)`;
     });
 
-    // Search filter function
     function filterTable() {
         const input = document.getElementById("categorySearch");
         const filter = input.value.toLowerCase();
@@ -336,7 +335,7 @@
         document.getElementById("categoryCount").innerText = `${count} categories found`;
     }
 
-    // Add Category
+    // ✅ ADD CATEGORY (WITH SHIPPING)
     function addCategory() {
         Swal.fire({
             title: 'Add New Category',
@@ -344,156 +343,110 @@
                 <div class="text-start">
                     <div class="mb-3">
                         <label class="form-label">Category Name</label>
-                        <input type="text" id="categoryName" class="form-control" placeholder="Enter category name">
+                        <input type="text" id="categoryName" class="form-control">
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Description</label>
-                        <textarea id="categoryDesc" class="form-control" rows="3" placeholder="Enter category description"></textarea>
+                        <textarea id="categoryDesc" class="form-control"></textarea>
                     </div>
+
+                    <!-- ✅ NEW FIELD -->
+                    <div class="mb-3">
+                        <label class="form-label">Shipping Charge</label>
+                        <input type="number" id="categoryShipping" class="form-control">
+                    </div>
+
                     <div class="mb-3">
                         <label class="form-label">Category Image</label>
-                        <input type="file" id="categoryImage" class="form-control" accept="image/*">
+                        <input type="file" id="categoryImage" class="form-control">
                     </div>
                 </div>
             `,
             showCancelButton: true,
-            confirmButtonColor: '#D4AF37',
-            cancelButtonColor: '#1e222d',
             confirmButtonText: 'Create Category',
-            background: '#0f1218',
-            color: '#fff',
             preConfirm: () => {
-                const name = document.getElementById('categoryName').value;
-                const desc = document.getElementById('categoryDesc').value;
-                
-                if (!name || !name.trim()) {
-                    Swal.showValidationMessage('Please enter a category name');
-                    return false;
-                }
-                
-                return { name, desc };
+                return {
+                    name: document.getElementById('categoryName').value,
+                    desc: document.getElementById('categoryDesc').value,
+                    shipping: document.getElementById('categoryShipping').value
+                };
             }
         }).then((result) => {
             if (result.isConfirmed) {
-                const { name, desc } = result.value;
-                
                 const formData = new FormData();
-                formData.append('name', name);
-                formData.append('description', desc);
-                
+                formData.append('name', result.value.name);
+                formData.append('description', result.value.desc);
+                formData.append('shippingCharge', result.value.shipping);
+
                 const imageFile = document.getElementById('categoryImage').files[0];
-                if (imageFile) {
-                    formData.append('image', imageFile);
-                }
-                
+                if (imageFile) formData.append('image', imageFile);
+
                 fetch('/admin/categories', {
                     method: 'POST',
                     body: formData
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        Swal.fire({
-                            title: 'Success!',
-                            text: 'Category created successfully',
-                            icon: 'success',
-                            timer: 1500,
-                            showConfirmButton: false,
-                            background: '#0f1218',
-                            color: '#fff'
-                        });
-                        location.reload();
-                    } else {
-                        Swal.fire('Error', data.message || 'Failed to create category', 'error');
-                    }
-                })
-                .catch(error => {
-                    Swal.fire('Error', 'Something went wrong', 'error');
-                });
+                }).then(res => res.json())
+                .then(data => location.reload());
             }
         });
     }
 
-    // Edit Category
+    // ✅ EDIT CATEGORY (WITH SHIPPING)
     function editCategory(categoryId) {
-        // Fetch current category data
         fetch(`/admin/categories/${categoryId}`)
-            .then(response => response.json())
-            .then(category => {
-                Swal.fire({
-                    title: 'Edit Category',
-                    html: `
-                        <div class="text-start">
-                            <div class="mb-3">
-                                <label class="form-label">Category Name</label>
-                                <input type="text" id="categoryName" class="form-control" value="${category.name}">
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Description</label>
-                                <textarea id="categoryDesc" class="form-control" rows="3">${category.description || ''}</textarea>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Category Image</label>
-                                <input type="file" id="categoryImage" class="form-control" accept="image/*">
-                            </div>
+        .then(res => res.json())
+        .then(category => {
+            Swal.fire({
+                title: 'Edit Category',
+                html: `
+                    <div class="text-start">
+                        <div class="mb-3">
+                            <label>Name</label>
+                            <input type="text" id="categoryName" class="form-control" value="${category.name}">
                         </div>
-                    `,
-                    showCancelButton: true,
-                    confirmButtonColor: '#D4AF37',
-                    cancelButtonColor: '#1e222d',
-                    confirmButtonText: 'Update Category',
-                    background: '#0f1218',
-                    color: '#fff',
-                    preConfirm: () => {
-                        const name = document.getElementById('categoryName').value;
-                        const desc = document.getElementById('categoryDesc').value;
-                        
-                        if (!name || !name.trim()) {
-                            Swal.showValidationMessage('Please enter a category name');
-                            return false;
-                        }
-                        
-                        return { name, desc };
-                    }
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        const { name, desc } = result.value;
-                        
-                        const formData = new FormData();
-                        formData.append('name', name);
-                        formData.append('description', desc);
-                        
-                        const imageFile = document.getElementById('categoryImage').files[0];
-                        if (imageFile) {
-                            formData.append('image', imageFile);
-                        }
-                        
-                        fetch(`/admin/categories/${categoryId}`, {
-                            method: 'PUT',
-                            body: formData
-                        })
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.success) {
-                                Swal.fire({
-                                    title: 'Success!',
-                                    text: 'Category updated successfully',
-                                    icon: 'success',
-                                    timer: 1500,
-                                    showConfirmButton: false,
-                                    background: '#0f1218',
-                                    color: '#fff'
-                                });
-                                location.reload();
-                            } else {
-                                Swal.fire('Error', data.message || 'Failed to update category', 'error');
-                            }
-                        });
-                    }
-                });
-            });
-    }
+                        <div class="mb-3">
+                            <label>Description</label>
+                            <textarea id="categoryDesc" class="form-control">${category.description || ''}</textarea>
+                        </div>
 
+                        <!-- ✅ NEW FIELD -->
+                        <div class="mb-3">
+                            <label>Shipping Charge</label>
+                            <input type="number" id="categoryShipping" class="form-control" value="${category.shippingCharge || 0}">
+                        </div>
+
+                        <div class="mb-3">
+                            <input type="file" id="categoryImage" class="form-control">
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Update',
+                preConfirm: () => {
+                    return {
+                        name: document.getElementById('categoryName').value,
+                        desc: document.getElementById('categoryDesc').value,
+                        shipping: document.getElementById('categoryShipping').value
+                    };
+                }
+            }).then(result => {
+                if (result.isConfirmed) {
+                    const formData = new FormData();
+                    formData.append('name', result.value.name);
+                    formData.append('description', result.value.desc);
+                    formData.append('shippingCharge', result.value.shipping);
+
+                    const imageFile = document.getElementById('categoryImage').files[0];
+                    if (imageFile) formData.append('image', imageFile);
+
+                    fetch(`/admin/categories/${categoryId}`, {
+                        method: 'PUT',
+                        body: formData
+                    }).then(res => res.json())
+                    .then(data => location.reload());
+                }
+            });
+        });
+    }
     // Toggle Category Status
     function toggleStatus(categoryId) {
         Swal.fire({

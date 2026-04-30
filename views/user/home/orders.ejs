@@ -428,15 +428,38 @@
     <!-- Orders List -->
     <div class="orders-list">
         <% if (orders && orders.length > 0) { %>
-            <% orders.forEach(order => { %>
+            <% orders.forEach(order => { 
+                const baseStatus = order.status || '';
+                const adminStatus = order.adminStatus || '';
+                let displayStatus = baseStatus;
+
+                if (baseStatus.toLowerCase().includes('return')) {
+                    displayStatus = adminStatus 
+                        ? `${baseStatus} - ${adminStatus}` 
+                        : baseStatus;
+                }
+
+                const statusClass = displayStatus.toLowerCase().replace(/\s+/g, '-');
+            %>
+
                 <div class="order-card">
                     <div class="order-header">
                         <div>
                             <div class="order-id">#<%= order.orderId %></div>
-                            <div class="order-date"><%= new Date(order.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) %></div>
+                            <div class="order-date">
+                                <%= new Date(order.createdAt).toLocaleDateString('en-US', { 
+                                    year: 'numeric', month: 'short', day: 'numeric', 
+                                    hour: '2-digit', minute: '2-digit' 
+                                }) %>
+                            </div>
                         </div>
+
                         <div class="d-flex align-items-center gap-3">
-                            <span class="status-badge status-<%= order.status.toLowerCase() %>"><%= order.status %></span>
+                            <!-- ✅ UPDATED STATUS -->
+                            <span class="status-badge status-<%= statusClass %>">
+                                <%= displayStatus %>
+                            </span>
+
                             <button class="btn-action" onclick="toggleDetails('<%= order._id %>')">
                                 <i class="bi bi-chevron-down" id="chevron-<%= order._id %>"></i>
                             </button>
@@ -448,81 +471,116 @@
                             <% order.items.forEach(item => { %>
                                 <div class="order-item">
                                     <% if (item.product && item.product.images && item.product.images.length > 0) { %>
-                                        <img src="/uploads/<%= item.product.images[0] %>" class="item-image" alt="<%= item.product.name %>">
+                                        <img src="/uploads/<%= item.product.images[0] %>" class="item-image">
                                     <% } else { %>
                                         <div class="item-image d-flex align-items-center justify-content-center bg-secondary">
                                             <i class="bi bi-image text-muted"></i>
                                         </div>
                                     <% } %>
+
                                     <div class="item-details">
-                                        <div class="item-name"><%= item.product ? item.product.name : 'Unknown Product' %></div>
+                                        <div class="item-name">
+                                            <%= item.product ? item.product.name : 'Unknown Product' %>
+                                        </div>
                                         <div class="item-meta">Quantity: <%= item.quantity %></div>
                                         <div class="item-meta"><%= item.status || 'Active' %></div>
                                     </div>
-                                    <div class="item-price">₹<%= (item.price * item.quantity).toLocaleString() %></div>
+
+                                    <div class="item-price">
+                                        ₹<%= (item.price * item.quantity).toLocaleString() %>
+                                    </div>
                                 </div>
                             <% }) %>
                         <% } %>
                     </div>
 
-                    <!-- Order Timeline -->
+                    <!-- ✅ NEW RETURN TIMELINE -->
+                    <% if (baseStatus.toLowerCase().includes('return')) { %>
                     <div class="timeline-section" id="timeline-<%= order._id %>" style="display: none;">
-                        <div class="timeline-title">Order Timeline</div>
+                        <div class="timeline-title">Return Status</div>
+
                         <div class="timeline-steps">
+
                             <div class="timeline-step">
                                 <div class="step-icon completed">
                                     <i class="bi bi-check"></i>
                                 </div>
-                                <div class="step-label">Order Placed</div>
+                                <div class="step-label">Return Requested</div>
                             </div>
+
+                            <% if (adminStatus === 'Approved') { %>
                             <div class="timeline-step">
-                                <div class="step-icon <%= order.status === 'Processing' || order.status === 'Shipped' || order.status === 'Delivered' ? 'completed' : '' %>">
-                                    <%= order.status === 'Processing' || order.status === 'Shipped' || order.status === 'Delivered' ? '<i class="bi bi-check"></i>' : '2' %>
+                                <div class="step-icon completed">
+                                    <i class="bi bi-check"></i>
                                 </div>
-                                <div class="step-label">Processing</div>
+                                <div class="step-label">Approved</div>
                             </div>
+
                             <div class="timeline-step">
-                                <div class="step-icon <%= order.status === 'Shipped' || order.status === 'Delivered' ? 'completed' : '' %>">
-                                    <%= order.status === 'Shipped' || order.status === 'Delivered' ? '<i class="bi bi-check"></i>' : '3' %>
+                                <div class="step-icon active">
+                                    <i class="bi bi-telephone"></i>
                                 </div>
-                                <div class="step-label">Shipped</div>
+                                <div class="step-label">We will contact you</div>
                             </div>
+                            <% } %>
+
+                            <% if (adminStatus === 'Rejected') { %>
                             <div class="timeline-step">
-                                <div class="step-icon <%= order.status === 'Delivered' ? 'completed' : order.status === 'Shipped' ? 'active' : '' %>">
-                                    <%= order.status === 'Delivered' ? '<i class="bi bi-check"></i>' : '4' %>
+                                <div class="step-icon completed" style="background:#dc3545;border-color:#dc3545;color:#fff;">
+                                    <i class="bi bi-x"></i>
                                 </div>
-                                <div class="step-label">Delivered</div>
+                                <div class="step-label">Rejected</div>
                             </div>
+                            <% } %>
+
+                            <% if (adminStatus === 'Refunded') { %>
+                            <div class="timeline-step">
+                                <div class="step-icon completed" style="background:#28a745;border-color:#28a745;color:#fff;">
+                                    <i class="bi bi-cash"></i>
+                                </div>
+                                <div class="step-label">Refunded</div>
+                            </div>
+                            <% } %>
+
                         </div>
                     </div>
+                    <% } %>
 
                     <div class="order-footer">
                         <div class="order-total">₹<%= order.totalAmount.toLocaleString() %></div>
+
                         <div class="action-buttons">
+
                             <button class="btn-action" onclick="viewOrder('<%= order._id %>')">
                                 <i class="bi bi-eye"></i> View Details
                             </button>
+
                             <% if (order.address) { %>
-                                <button class="btn-action" onclick="trackOrder('<%= order._id %>')">
-                                    <i class="bi bi-truck"></i> Track
-                                </button>
+                            <button class="btn-action" onclick="trackOrder('<%= order._id %>')">
+                                <i class="bi bi-truck"></i> Track
+                            </button>
                             <% } %>
+
                             <button class="btn-action" onclick="downloadInvoice('<%= order._id %>')">
                                 <i class="bi bi-download"></i> Invoice
                             </button>
-                            <% if (['Pending', 'Processing'].includes(order.status)) { %>
-                                <button class="btn-action btn-danger" onclick="cancelOrder('<%= order._id %>')">
-                                    <i class="bi bi-x-circle"></i> Cancel
-                                </button>
+
+                            <% if (['Pending', 'Processing'].includes(baseStatus)) { %>
+                            <button class="btn-action btn-danger" onclick="cancelOrder('<%= order._id %>')">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </button>
                             <% } %>
-                            <% if (order.status === 'Delivered') { %>
-                                <button class="btn-action" onclick="returnOrder('<%= order._id %>')">
-                                    <i class="bi bi-arrow-return-left"></i> Return
-                                </button>
+
+                            <% if (baseStatus === 'Delivered') { %>
+                            <button class="btn-action" onclick="returnOrder('<%= order._id %>')">
+                                <i class="bi bi-arrow-return-left"></i> Return
+                            </button>
                             <% } %>
+
                         </div>
                     </div>
                 </div>
+
             <% }) %>
         <% } else { %>
             <div class="empty-orders">
@@ -736,9 +794,8 @@ function returnOrder(orderId) {
                 },
                 body: JSON.stringify({ reason, comments })
             })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
+            .then(response => {
+                if (response.ok) {
                     Swal.fire({
                         title: 'Return Requested!',
                         text: 'Your return request has been submitted successfully',
@@ -746,14 +803,13 @@ function returnOrder(orderId) {
                         timer: 1500,
                         showConfirmButton: false
                     });
-                    location.reload();
+                    setTimeout(() => {
+                        window.location.href = '/orders';
+                    }, 1500);
                 } else {
-                    Swal.fire('Error', data.message || 'Failed to submit return request', 'error');
+                    throw new Error('Request failed');
                 }
             })
-            .catch(error => {
-                Swal.fire('Error', 'Something went wrong', 'error');
-            });
         }
     });
 }

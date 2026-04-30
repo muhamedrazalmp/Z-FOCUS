@@ -9,7 +9,7 @@ export const sendOtpEmail = async (email, otp) => {
       html: `
         <h2>Your OTP</h2>
         <p><b>${otp}</b></p>
-        <p>Valid for 5 minutes</p>
+        <p>Valid for 3 minutes</p>
       `,
     })
 

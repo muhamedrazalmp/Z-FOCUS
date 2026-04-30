@@ -31,7 +31,10 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 
 //  Session config
-app.use(
+app.use((req, res, next) => {
+  if (req.path.startsWith('/admin')) {
+    return next(); 
+  }
   session({
     name: 'zfocus.sid',
     secret: process.env.SESSION_SECRET,
@@ -45,7 +48,27 @@ app.use(
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 1000 * 60 * 60 * 24, // 1 day
+      maxAge: 1000 * 60 * 60 * 24,
+    },
+  })(req, res, next);
+});
+// ADMIN SESSION (NEW - separate session)
+app.use(
+  '/admin',
+  session({
+    name: 'admin.sid',
+    secret: process.env.SESSION_SECRET + '_admin',
+    resave: false,
+    saveUninitialized: false,
+    store: MongoStore.create({
+      mongoUrl: process.env.MONGO_URI,
+      collectionName: 'adminSessions', // optional but cleaner
+    }),
+    cookie: {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 1000 * 60 * 60 * 24,
     },
   })
 );
