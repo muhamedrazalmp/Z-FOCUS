@@ -2,6 +2,8 @@ import handleError from '../../../utils/handleError.js';
 import User from '../../../models/userschema.js';
 import * as service from '../../../service/user/auth.service.js';
 import * as render from './auth.render.controller.js'; // your render file
+import UserOtp from '../../../models/UserOtp.js';
+import bcrypt from 'bcrypt';
 
 // ================= HOME =================
 export const getHomePage = async (req, res) => {
@@ -119,12 +121,35 @@ export const postSignup = async (req, res) => {
 export const getSignupOtp = async (req, res) => {
   try {
     const user = await User.findById(req.session.userId);
-    console.log('User exist', user)
+
     if (!user) {
-      req.flash('error', 'Session expired. Please sign up again.');
-      return res.redirect('/signup');
+      return res.render('user/Auth/signup-verify', {
+        email: null,
+        expiresAt: null,
+        title: 'Verify Email | Z-FOCUS',
+        messages: { error: ['Session expired. Please sign up again.'] }
+      });
     }
-    render.renderSignupVerify(req, res, user.email);
+
+    const otpData = await UserOtp.findOne({ user: user._id });
+
+    if (!otpData) {
+      return res.render('user/Auth/signup-verify', {
+        email: user.email,
+        expiresAt: null,
+        title: 'Verify Email | Z-FOCUS',
+        messages: { error: ['OTP not found. Please request again.'] }
+      });
+    }
+
+    render.renderSignupVerify(
+      req,
+      res,
+      user.email,
+      otpData.expiresAt,
+      {} // no messages
+    );
+
   } catch (error) {
     handleError(res, error, 'user/error/pageNotfound');
   }
@@ -133,17 +158,31 @@ export const getSignupOtp = async (req, res) => {
 export const postSignupOtp = async (req, res) => {
   try {
     const { otp } = req.body;
-    const userId = req.session.userId
-    console.log("user", userId);
+    const userId = req.session.userId;
 
     const verified = await service.verifyOtp(userId, otp);
+
     if (!verified) {
-      req.flash('error', 'Invalid or expired OTP');
-      return res.redirect('/signup-verify');
+      const user = await User.findById(userId);
+      const otpData = await UserOtp.findOne({ user: userId });
+
+      return res.render('user/Auth/signup-verify', {
+        email: user?.email,
+        expiresAt: otpData?.expiresAt,
+        title: 'Verify Email | Z-FOCUS',
+        messages: { error: ['Invalid or expired OTP'] }
+      });
     }
+
     delete req.session.userId;
-    req.flash('success', 'Email verified successfully! Please login.');
-    res.redirect('/login');
+
+    return res.render('user/Auth/login', {
+      email: null,
+      expiresAt: null,
+      title: 'Verify Email | Z-FOCUS',
+      messages: { success: ['Email verified successfully! Please login.'] }
+    });
+
   } catch (error) {
     handleError(res, error, '/signup-verify');
   }
@@ -155,8 +194,17 @@ export const resendOtp = async (req, res) => {
     const user = await User.findById(req.session.userId);
     if (!user) return res.redirect('/signup');
 
-    await service.resendOtpForUser(user._id, user.email, user.username);
-    render.renderSignupVerify(req, res, user.email);
+    await service.resendOtpForUser(user._id);
+
+    const otpData = await UserOtp.findOne({ user: user._id });
+
+    render.renderSignupVerify(
+      req,
+      res,
+      user.email,
+      otpData.expiresAt 
+    );
+
   } catch (error) {
     handleError(res, error, '/signup-verify');
   }
@@ -165,49 +213,152 @@ export const resendOtp = async (req, res) => {
 // ================= FORGOT PASSWORD =================
 export const getForgotPage = (req, res) => {
   try {
-    render.renderForgot(req, res);
+    render.renderForgot(req, res); 
   } catch (error) {
-    handleError(res, error, '/forgot');
+    handleError(res, error, '/forgot-password');
   }
 };
 
 export const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
+
     const user = await service.forgotPasswordOtp(email, email);
+
     if (!user) {
-      req.flash('error', 'User not existing');
-      return res.redirect('/forgot');
+      return res.render('user/Auth/forgot', {
+        messages: { error: ['User not existing'] }
+      });
     }
 
     if (user.isBlocked) {
-      req.flash('error', 'This account is Blocked');
-      return res.redirect('/forgot');
+      return res.render('user/Auth/forgot', {
+        messages: { error: ['This account is Blocked'] }
+      });
     }
 
     render.renderForgotVerify(req, res, user.email);
+
   } catch (error) {
-    handleError(res, error, '/forgot');
+    handleError(res, error, '/forgot-password');
+  }
+};
+
+export const verifyForgotOtp = async (req, res) => {
+  try {
+    const { otp, email } = req.body;
+    
+    console.log('Verify OTP - Email:', email);
+    console.log('Verify OTP - OTP:', otp);
+
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      return res.render('user/Auth/forgot', {
+        messages: { error: ['User not found'] }
+      });
+    }
+
+    const isValid = await service.verifyOtp(user._id, otp);
+
+    if (!isValid) {
+      return res.render('user/Auth/forgot-verify', {
+        email,
+        messages: { error: ['Invalid or expired OTP'] }
+      });
+    }
+
+    // Store email in session
+    req.session.resetEmail = email;
+    console.log('Session stored with email:', req.session.resetEmail);
+    
+    // Redirect to reset password page
+    return res.redirect('/reset-password');
+
+  } catch (error) {
+    console.log(error);
+    handleError(res, error, '/forgot-password');
   }
 };
 
 // ================= RESET PASSWORD =================
+
+export const getResetPasswordPage = (req, res) => {
+  try {
+    // Get email from session instead of query
+    const email = req.session.resetEmail;
+    
+    console.log('GET reset-password page - email from session:', email);
+    
+    if (!email) {
+      return res.redirect('/forgot-password');
+    }
+    
+    render.renderResetPassword(req, res, email);
+  } catch (error) {
+    console.error('Error in getResetPasswordPage:', error);
+    handleError(res, error, '/forgot-password');
+  }
+};
+
 export const resetPassword = async (req, res) => {
   try {
-    const { email, password, confirmPassword } = req.body;
+    console.log('POST reset-password - Request body:', req.body);
+    
+    const { password, confirmPassword } = req.body;
+    const email = req.session.resetEmail;
+
+    console.log('Email from session:', email);
+
+    if (!email) {
+      console.log('No email in session');
+      return res.redirect('/forgot-password');
+    }
+
+    if (!password || !confirmPassword) {
+      return render.renderResetPassword(req, res, email, {
+        messages: { error: ['Please fill in all password fields'] }
+      });
+    }
+
     if (password !== confirmPassword) {
-      req.flash('error', 'Password mismatch');
-      return res.redirect('/forgot');
+      return render.renderResetPassword(req, res, email, {
+        messages: { error: ['Password mismatch'] }
+      });
+    }
+
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    if (!passwordRegex.test(password)) {
+      return render.renderResetPassword(req, res, email, {
+        messages: { error: ['Password must be at least 8 characters with uppercase, lowercase, number, and special character'] }
+      });
     }
 
     const user = await User.findOne({ email });
-    if (!user) return res.redirect('/forgot');
 
-    await service.resetUserPassword(user, password);
-    req.flash('success', 'Password reset successfully');
-    res.redirect('/login');
+    if (!user) {
+      return render.renderResetPassword(req, res, email, {
+        messages: { error: ['User not found'] }
+      });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+    
+    user.password = hashedPassword;
+    await user.save();
+    
+    console.log('Password updated successfully for user:', email);
+
+    delete req.session.resetEmail;
+
+    return res.render('user/Auth/login', {
+      messages: { success: ['Password reset successfully. Please login.'] }
+    });
+
   } catch (error) {
-    handleError(res, error, '/forgot');
+    console.error('Reset password error:', error);
+    handleError(res, error, '/forgot-password');
   }
 };
 

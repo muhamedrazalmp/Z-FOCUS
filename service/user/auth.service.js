@@ -42,6 +42,9 @@ export const verifyOtp = async (userId, otp) => {
 
   if (otpData.otp == otp && otpData.expiresAt > Date.now()) {
     await User.findByIdAndUpdate(userId, { isEmailVerified: true });
+
+     await UserOtp.deleteMany({ user: userId });
+
     return true;
   }
 
@@ -98,13 +101,19 @@ export const forgotPasswordOtp = async (email, name) => {
   if (!user) return null;
 
   const otp = generateOtp();
-  const otpExpiry = Date.now() + 3 * 60 * 1000;
 
-  user.otp = otp;
-  user.otpExpiryAt = otpExpiry;
-  await user.save();
+  // 🔥 IMPORTANT: use same collection as verifyOtp
+  await UserOtp.deleteMany({ user: user._id });
+
+  await UserOtp.create({
+    user: user._id,
+    otp,
+    pendingEmail: email,
+    expiresAt: new Date(Date.now() + 3 * 60 * 1000)
+  });
 
   await sendOtpEmail(email, otp, name);
+
   return user;
 };
 

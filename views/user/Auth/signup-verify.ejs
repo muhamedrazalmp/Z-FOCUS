@@ -7,12 +7,13 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
         :root {
             --bg-dark: #080a0f;
             --card-bg: rgba(18, 22, 30, 0.95);
-            --electric-red: #ffb703; /* Kept variable name from page 1 for consistency */
+            --electric-red: #ffb703;
             --vibrant-cyan: #00f2ff;
             --text-muted: #8e94a5;
             --error-red: #ff4d4d;
@@ -21,7 +22,6 @@
 
         body {
             background-color: var(--bg-dark);
-            /* Matched background style from Page 1 */
             background-image: 
                 linear-gradient(rgba(8, 10, 15, 0.8), rgba(8, 10, 15, 0.8)), 
                 url('/images/pexels-lilartsy-1213447.jpg');
@@ -43,7 +43,6 @@
             padding: 20px;
         }
 
-        /* Unified Card Style with Page 1 */
         .glass-card {
             background: var(--card-bg);
             border: 1px solid rgba(255, 255, 255, 0.1);
@@ -81,7 +80,6 @@
             text-shadow: 0 0 8px rgba(0, 242, 255, 0.5);
         }
 
-        /* OTP Input Styling updated to match Page 1 form-control feel */
         .otp-field {
             background-color: rgba(255, 255, 255, 0.03);
             border: 1.5px solid rgba(255, 255, 255, 0.08);
@@ -103,7 +101,6 @@
             outline: none;
         }
 
-        /* Button styled exactly like Page 1 */
         .btn-submit {
             background: linear-gradient(90deg, var(--electric-red), #ffb703);
             border: none;
@@ -160,19 +157,34 @@
             <strong class="text-white"><%= typeof email !== 'undefined' ? email : 'your email' %></strong>
         </p>
 
-        <% if (typeof messages !== 'undefined') { %>
-            <% if (messages.error && messages.error.length > 0) { %>
-                <div class="alert alert-danger border-0 bg-danger bg-opacity-10 text-start mb-4 small" role="alert" style="color: var(--error-red)">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                    <%= messages.error[0] %>
-                </div>
-            <% } %>
-            <% if (messages.success && messages.success.length > 0) { %>
-                <div class="alert alert-success border-0 bg-success bg-opacity-10 text-start mb-4 small" role="alert">
-                    <i class="bi bi-check-circle-fill me-2"></i>
-                    <%= messages.success[0] %>
-                </div>
-            <% } %>
+        <% if (typeof messages !== 'undefined' && messages.error && messages.error.length > 0) { %>
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Invalid OTP',
+                        text: '<%= messages.error[0] %>',
+                        background: '#12161e',
+                        color: '#ffffff',
+                        confirmButtonColor: '#ffb703',
+                        confirmButtonText: 'Try Again'
+                    });
+                });
+            </script>
+        <% } %>
+        <% if (typeof messages !== 'undefined' && messages.success && messages.success.length > 0) { %>
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success',
+                        text: '<%= messages.success[0] %>',
+                        background: '#12161e',
+                        color: '#ffffff',
+                        confirmButtonColor: '#ffb703'
+                    });
+                });
+            </script>
         <% } %>
 
         <form action="/signup-verify" method="POST" id="otpForm">
@@ -217,21 +229,28 @@
 
 <script>
     // Timer Logic
-    let timeLeft = 60;
     const timerEl = document.getElementById('otp-timer');
     const resendBtn = document.getElementById('resendBtn');
 
-    const timer = setInterval(() => {
-        timeLeft--;
-        const minutes = Math.floor(timeLeft / 60);
-        const seconds = timeLeft % 60;
-        timerEl.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    const expiresAt = new Date("<%= expiresAt %>").getTime();
 
-        if (timeLeft <= 0) {
+    const timer = setInterval(() => {
+        const now = new Date().getTime();
+        const diff = expiresAt - now;
+
+        if (diff <= 0) {
             clearInterval(timer);
+            timerEl.textContent = "00:00";
             timerEl.closest('p').style.opacity = '0.5';
             resendBtn.disabled = false;
+            return;
         }
+
+        const minutes = Math.floor(diff / 60000);
+        const seconds = Math.floor((diff % 60000) / 1000);
+
+        timerEl.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
     }, 1000);
 
     // Input: numbers only

@@ -38,17 +38,23 @@ export const renderSignup = (req, res) => {
   res.render('user/Auth/signup');
 };
 
-export const renderSignupVerify = (req, res, email) => {
+export const renderSignupVerify = (req, res, email, expiresAt, messages = {}) => {
   res.render('user/Auth/signup-verify', {
     email,
-    title: 'Verify Email | Z-FOCUS'
+    expiresAt,
+    title: 'Verify Email | Z-FOCUS',
+    messages
   });
 };
 
-export const renderForgot = (req, res) => {
-  res.render('user/Auth/forgot');
+export const renderForgot = (req, res, messages = {}) => {
+  res.render('user/Auth/forgot', { messages });
 };
 
-export const renderForgotVerify = (req, res, email) => {
-  res.render('user/Auth/forgot-verify', { email });
+export const renderForgotVerify = (req, res, email, messages = {}) => {
+  res.render('user/Auth/forgot-verify', { email, messages });
+};
+
+export const renderResetPassword = (req, res, email, messages = {}) => {
+  res.render('user/Auth/reset-password', { email, messages });
 };

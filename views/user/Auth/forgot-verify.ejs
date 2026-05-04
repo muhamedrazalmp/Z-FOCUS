@@ -119,21 +119,50 @@
                 <span class="h3 fw-black m-0 text-dark">Z</span>
             </div>
 
-            <h1 class="fw-bold display-6 text-white mb-2">Verify Email</h1>
-            <p class="text-secondary mb-5">Complete your <span class="text-white fw-bold">Z-FOCUS</span> registration</p>
+            <h1 class="fw-bold display-6 text-white mb-2">Verify OTP</h1>
+            <p class="text-secondary mb-5">Enter the verification code sent to <span class="text-white fw-bold"><%= email %></span></p>
 
-            <div class="glass-card">
+            <div class="glass-card">    
                 <div class="icon-circle mb-4">
                     <i class="bi bi-shield-lock-fill fs-3 text-cyan"></i>
                 </div>
 
-                <h5 class="fw-bold text-white mb-2">Check your email</h5>
-                <p class="text-secondary small mb-4">
-                    We sent a 6-digit verification code to<br>
-                    <strong class="text-white">john@example.com</strong>
-                </p>
+                <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-                <form action="/login" method="POST" id="otpForm">
+                <% if (typeof messages !== 'undefined' && messages.error && messages.error.length > 0) { %>
+                <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: '<%= messages.error[0] %>',
+                        background: '#12161e',
+                        color: '#ffffff',
+                        confirmButtonColor: '#ffb703'
+                    });
+                });
+                </script>
+                <% } %>
+
+                <% if (typeof messages !== 'undefined' && messages.success && messages.success.length > 0) { %>
+                <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success',
+                        text: '<%= messages.success[0] %>',
+                        background: '#12161e',
+                        color: '#ffffff',
+                        confirmButtonColor: '#ffb703'
+                    });
+                });
+                </script>
+                <% } %>
+
+                <!-- FIXED: Correct action and added email field -->
+                <form action="/forgot-verify" method="POST" id="otpForm">
+                    <input type="hidden" name="email" value="<%= email %>">
+                    
                     <div class="mb-4">
                         <input
                             type="text"
@@ -149,7 +178,7 @@
                     </div>
 
                     <button type="submit" class="btn btn-submit w-100 mb-4" id="verifyBtn">
-                        Verify Account <i class="bi bi-check-circle-fill ms-2"></i>
+                        Verify OTP <i class="bi bi-check-circle-fill ms-2"></i>
                     </button>
                 </form>
 
@@ -211,6 +240,42 @@
         if(otpInput.value.length === 6) {
             verifyBtn.disabled = true;
             verifyBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verifying...';
+        }
+    });
+    
+    // Resend OTP functionality
+    document.getElementById('resendBtn').addEventListener('click', async function() {
+        if(this.disabled) return;
+        
+        try {
+            const response = await fetch('/resend-otp', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ email: '<%= email %>' })
+            });
+            
+            const result = await response.json();
+            
+            if(result.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'OTP Resent',
+                    text: 'New OTP has been sent to your email',
+                    background: '#12161e',
+                    color: '#ffffff',
+                    confirmButtonColor: '#ffb703'
+                });
+                
+                // Reset timer
+                timeLeft = 60;
+                this.disabled = true;
+                this.style.opacity = "0.5";
+                this.style.cursor = "not-allowed";
+            }
+        } catch(error) {
+            console.error('Error resending OTP:', error);
         }
     });
 </script>

@@ -1,5 +1,4 @@
 <style>
-    /* These variables ensure consistency with your main theme */
     :root {
         --bg-dark: #080a0f;
         --card-bg: rgba(18, 22, 30, 0.95);
@@ -18,7 +17,6 @@
         padding: 15px 0;
     }
 
-    /* Logo Updated to use the Gold Accent Gradient */
     .navbar-brand .logo-small {
         background: var(--accent-gradient);
         width: 36px;
@@ -29,7 +27,7 @@
         border-radius: 10px;
         box-shadow: 0 0 15px var(--gold-glow);
         font-weight: 900;
-        color: #000; /* Black text on gold for punch */
+        color: #000;
     }
 
     .nav-link-custom {
@@ -46,7 +44,12 @@
         text-shadow: 0 0 10px rgba(0, 242, 255, 0.5);
     }
 
-    /* Active indicator matches Cyan glow */
+    /* Default active (cyan for normal links) */
+    .nav-link-custom.active {
+        color: var(--vibrant-cyan) !important;
+    }
+
+    /* Active underline */
     .nav-link-custom.active::after {
         content: '';
         position: absolute;
@@ -59,7 +62,23 @@
         box-shadow: 0 0 10px var(--vibrant-cyan);
     }
 
-    /* Logout button styled like the "Google" button in your theme */
+    /* CONTACT: always gold */
+    .nav-link-custom.contact-link {
+        color: #ffb703 !important;
+    }
+
+    /* CONTACT active: keep gold + glow */
+    .nav-link-custom.contact-link.active {
+        color: #ffb703 !important;
+        text-shadow: 0 0 10px rgba(255, 183, 3, 0.6);
+    }
+
+    /* Optional: gold underline instead of cyan for contact */
+    .nav-link-custom.contact-link.active::after {
+        background: #ffb703;
+        box-shadow: 0 0 10px #ffb703;
+    }
+
     .btn-logout {
         background: rgba(255, 255, 255, 0.05);
         border: 1px solid rgba(255, 255, 255, 0.1);
@@ -71,24 +90,44 @@
     }
 
     .btn-logout:hover {
-        background: rgba(255, 77, 77, 0.15); /* Subtle red tint on hover */
+        background: rgba(255, 77, 77, 0.15);
         border-color: #ff4d4d;
         color: white;
         box-shadow: 0 0 15px rgba(255, 77, 77, 0.2);
     }
 
-    /* Profile, Wishlist, and Cart Glow */
-    .profile-link i, .wishlist-link i, .cart-link i {
+    .profile-link i, 
+    .wishlist-link i, 
+    .cart-link i {
         color: var(--vibrant-cyan);
         text-shadow: 0 0 8px rgba(0, 242, 255, 0.6);
     }
 </style>
 
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const currentPath = window.location.pathname;
+
+    document.querySelectorAll('.nav-link-custom').forEach(link => {
+        const linkPath = new URL(link.href).pathname;
+
+        if (
+            currentPath === linkPath || 
+            (currentPath.startsWith(linkPath) && linkPath !== "/")
+        ) {
+            link.classList.add('active');
+        }
+    });
+});
+</script>
+
 <nav class="navbar navbar-expand-lg sticky-top navbar-custom">
     <div class="container">
-        <a class="navbar-brand d-flex align-items-center" >
+        <a class="navbar-brand d-flex align-items-center">
             <div class="logo-small me-2">Z</div>
-            <span class="fw-bold text-white fs-4">Z<span style="color: #ffb703;">-FOCUS</span></span>
+            <span class="fw-bold text-white fs-4">
+                Z<span style="color: #ffb703;">-FOCUS</span>
+            </span>
         </a>
 
         <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
@@ -97,11 +136,17 @@
 
         <div class="collapse navbar-collapse" id="navbarNav">
             <ul class="navbar-nav mx-auto">
-                <li class="nav-item"><a class="nav-link nav-link-custom active" href="/">Home</a></li>
-                <li class="nav-item"><a class="nav-link nav-link-custom" href="/shop">Shop</a></li>
-                <li class="nav-item"><a class="nav-link nav-link-custom" href="/about">About</a></li>
                 <li class="nav-item">
-                    <a class="nav-link nav-link-custom" href="/contact" style="color: #ffb703 !important;">Contact</a>
+                    <a class="nav-link nav-link-custom" href="/">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link nav-link-custom" href="/shop">Shop</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link nav-link-custom" href="/about">About</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link nav-link-custom contact-link" href="/contact">Contact</a>
                 </li>
             </ul>
 

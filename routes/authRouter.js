@@ -30,8 +30,12 @@ router.post('/resend-otp', authController.resendOtp);
 
 router.get('/forgot-password', authController.getForgotPage)
 router.post('/forgot-password', authController.forgotPassword)
+router.post('/forgot-verify', authController.verifyForgotOtp);
 
-router.get('/reset', authController.resetPassword)
+router.get('/reset-password', authController.getResetPasswordPage);
+router.post('/reset-password', authController.resetPassword);
+
+
 
 router.get('/logout', authController.logout);
 
