@@ -7,6 +7,7 @@ const userSchema = new Schema({
     password: { type: String },
     role: { type: String, default: 'user' },
     isEmailVerified: { type: Boolean, default: false },
+    isBlocked: { type: Boolean, default: false },
     googleId: { type: String, sparse: true }
 }, { timestamps: true });
 

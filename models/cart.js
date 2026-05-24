@@ -27,8 +27,21 @@ const cartSchema = new mongoose.Schema({
       }
     }
   ],
-  couponCode: { type: String },
-  couponDiscount: { type: Number, default: 0 }
+    coupon: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Coupon",
+    default: null
+  },
+
+  couponCode: {
+    type: String,
+    default: null
+  },
+
+  couponDiscount: {
+    type: Number,
+    default: 0
+  }
 
 }, { timestamps: true });
 

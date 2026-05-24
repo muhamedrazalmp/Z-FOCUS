@@ -26,6 +26,20 @@ app.set('trust proxy', 1);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+app.use((req, res, next) => {
+  res.setHeader(
+    "Cache-Control",
+    "no-store, no-cache, must-revalidate, private"
+  );
+
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
+
+  next();
+});
+
+
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
@@ -52,7 +66,7 @@ app.use((req, res, next) => {
     },
   })(req, res, next);
 });
-// ADMIN SESSION (NEW - separate session)
+
 app.use(
   '/admin',
   session({
@@ -61,8 +75,8 @@ app.use(
     resave: false,
     saveUninitialized: false,
     store: MongoStore.create({
-      mongoUrl: process.env.MONGO_URI,
-      collectionName: 'adminSessions', // optional but cleaner
+      mongoUrl: process.env.MONGO_URI, 
+      collectionName: 'adminSessions', 
     }),
     cookie: {
       httpOnly: true,

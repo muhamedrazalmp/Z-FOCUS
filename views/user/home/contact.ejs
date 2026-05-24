@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Z-FOCUS | Contact Us – Let's Connect</title>
+  
+  <!-- Bootstrap 5 + Icons + Google Fonts -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0a0a0a;
+      color: #f1f1f1;
+      overflow-x: hidden;
+    }
+
+    /* custom gold theme */
+    .text-gold {
+      color: #d4af37;
+    }
+    .bg-gold {
+      background-color: #d4af37;
+    }
+    .border-gold {
+      border-color: #d4af37;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #d4af37, #b8942e);
+      border: none;
+      color: #0a0a0a;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    .btn-gold:hover {
+      background: linear-gradient(135deg, #e2c15e, #c9a32b);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 20px rgba(212, 175, 55, 0.3);
+      color: #000;
+    }
+    .btn-outline-light {
+      border: 1px solid rgba(255,255,255,0.3);
+      transition: all 0.3s;
+    }
+    .btn-outline-light:hover {
+      background: rgba(212,175,55,0.15);
+      border-color: #d4af37;
+    }
+
+    /* movable illusion / floating animation */
+    .movable-illusion {
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(0.5deg); }
+    }
+
+    /* glass morphism cards */
+    .glass-card {
+      background: rgba(20, 20, 30, 0.7);
+      backdrop-filter: blur(12px);
+      border-radius: 28px;
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    }
+    .glass-card:hover {
+      transform: translateY(-8px) scale(1.01);
+      border-color: rgba(212, 175, 55, 0.5);
+      box-shadow: 0 20px 35px -12px rgba(0,0,0,0.5);
+    }
+
+    /* hero section with parallax style */
+    .hero-contact {
+      background: radial-gradient(circle at 70% 20%, rgba(212,175,55,0.08), #050505);
+      min-height: 70vh;
+      display: flex;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-contact::before {
+      content: "";
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: url('https://images.unsplash.com/photo-1554048612-b6a482bc67e5?q=80&w=2070&auto=format') center/cover no-repeat;
+      opacity: 0.06;
+      top: 0;
+      left: 0;
+      z-index: 0;
+      animation: slowPan 25s infinite alternate;
+    }
+    @keyframes slowPan {
+      0% { transform: scale(1) translate(0,0);}
+      100% { transform: scale(1.08) translate(1%, 0.5%);}
+    }
+
+    /* contact info icons */
+    .contact-icon-box {
+      width: 55px;
+      height: 55px;
+      background: rgba(212, 175, 55, 0.12);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      transition: 0.3s;
+    }
+    .info-row:hover .contact-icon-box {
+      background: rgba(212, 175, 55, 0.25);
+      transform: scale(1.05);
+    }
+
+    /* form styling */
+    .form-control-custom {
+      background: rgba(15, 15, 20, 0.8);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 18px;
+      padding: 12px 18px;
+      color: white;
+      transition: all 0.3s;
+    }
+    .form-control-custom:focus {
+      background: rgba(20, 20, 30, 0.95);
+      border-color: #d4af37;
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+      color: white;
+      outline: none;
+    }
+    .form-control-custom::placeholder {
+      color: #6c757d;
+    }
+
+    /* map placeholder / branch cards */
+    .branch-card {
+      transition: all 0.3s;
+    }
+    .branch-card:hover {
+      transform: translateY(-6px);
+      background: rgba(212, 175, 55, 0.08);
+    }
+
+    /* FAQ accordion custom */
+    .accordion-button-custom {
+      background: rgba(20, 20, 30, 0.7);
+      color: white;
+      border: none;
+      border-radius: 20px;
+      padding: 1rem 1.5rem;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .accordion-button-custom:not(.collapsed) {
+      background: rgba(212, 175, 55, 0.2);
+      color: #d4af37;
+      box-shadow: none;
+    }
+    .accordion-button-custom:focus {
+      box-shadow: none;
+      border-color: rgba(212,175,55,0.4);
+    }
+    .accordion-body-custom {
+      background: rgba(10,10,15,0.6);
+      border-radius: 0 0 20px 20px;
+      padding: 1.2rem;
+    }
+
+    /* brand showcase */
+    .brand-showcase {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 2rem;
+      padding: 1.5rem;
+      background: rgba(0,0,0,0.2);
+      border-radius: 50px;
+    }
+    .brand-item {
+      opacity: 0.6;
+      transition: all 0.3s ease;
+      filter: grayscale(100%);
+      cursor: pointer;
+      padding: 8px;
+    }
+    .brand-item:hover {
+      opacity: 1;
+      filter: grayscale(0%);
+      transform: scale(1.1);
+    }
+
+    /* fade scroll */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(35px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .fade-up.appear {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 768px) {
+      .hero-contact {
+        min-height: auto;
+        padding: 4rem 0;
+      }
+      .contact-icon-box {
+        width: 45px;
+        height: 45px;
+        font-size: 1.4rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- BACKGROUND LAYER for moving effect -->
+<div id="bg-moving-layer" style="position: fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:-1; background: radial-gradient(circle at 30% 50%, #0f0f12, #000000);"></div>
+
+   <%- include('../../partials/userHeader') %>
+
+<!-- CONTACT HERO SECTION -->
+<section class="hero-contact position-relative">
+  <div class="container py-5 position-relative" style="z-index: 2;">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <div class="movable-illusion">
+          <span class="badge bg-gold text-dark mb-3 px-4 py-2 rounded-pill fw-semibold"><i class="bi bi-chat-dots"></i> We're Listening 24/7</span>
+        </div>
+        <h1 class="display-2 fw-bold mb-4">
+          Let’s Frame <span class="text-gold">Connections</span>
+        </h1>
+        <p class="fs-5 text-secondary mb-4" style="color: #aaa !important;">
+          Have a question, collaboration idea, or need support? Our team of photo enthusiasts is just a message away. 
+          Whether it's gear guidance, bulk orders, or press inquiries — we respond within hours.
+        </p>
+        <div class="d-flex flex-wrap gap-4 mb-4">
+          <div><i class="bi bi-envelope-fill text-gold me-2"></i> <strong>hello@zfocus.com</strong></div>
+        </div>
+        <div class="mt-3">
+          <a href="#contactForm" class="btn btn-gold px-5 py-3 rounded-pill fw-semibold">Send Inquiry <i class="bi bi-arrow-right-short"></i></a>
+        </div>
+      </div>
+      <div class="col-lg-6 d-none d-lg-block">
+        <div class="glass-card p-3 movable-illusion" style="background: rgba(0,0,0,0.45);">
+          <img src="/images/vlad-panov-lQQCiibOBbc-unsplash.jpg" 
+               alt="Customer support at Z-FOCUS" class="img-fluid rounded-4" 
+               style="object-fit: cover; height: 380px; width: 100%;"
+               onerror="this.src='https://via.placeholder.com/600x400?text=Z-FOCUS+Support'">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT INFO + FORM SECTION -->
+<section class="container py-5 my-4" id="contactForm">
+  <div class="row g-5">
+    <!-- Left: Contact details & locations -->
+    <div class="col-lg-5">
+      <div class="glass-card p-4 h-100 fade-up">
+        <h3 class="fw-bold mb-4"><span class="text-gold">Reach</span> Out Directly</h3>
+        <div class="info-row d-flex align-items-center gap-3 mb-4">
+          <div class="contact-icon-box"><i class="bi bi-geo-alt-fill text-gold"></i></div>
+          <div><strong>Global HQ</strong><br><span class="text-secondary">C-307, Creator's Hub, Andheri East, Mumbai - 400069, India</span></div>
+        </div>
+        <div class="info-row d-flex align-items-center gap-3 mb-4">
+          <div class="contact-icon-box"><i class="bi bi-envelope-paper-fill text-gold"></i></div>
+          <div><strong>Email Us</strong><br><span class="text-secondary">support@zfocus.com (Tech)</span></div>
+        </div>
+        <div class="info-row d-flex align-items-center gap-3 mb-4">
+          <div class="contact-icon-box"><i class="bi bi-whatsapp text-gold"></i></div>
+          <div><strong>WhatsApp Business</strong><br><span class="text-secondary">(Mon-Sat, 10AM-7PM IST)</span></div>
+        </div>
+        <hr class="border-secondary opacity-25 my-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-building"></i> Showroom & Experience Center</h5>
+        <p class="text-secondary">Visit our flagship store to test the latest Z-FOCUS gear, attend workshops, or meet the crew.</p>
+        <div class="mt-3 d-flex gap-3">
+          <i class="bi bi-instagram fs-4 text-gold"></i>
+          <i class="bi bi-twitter-x fs-4 text-gold"></i>
+          <i class="bi bi-youtube fs-4 text-gold"></i>
+          <i class="bi bi-facebook fs-4 text-gold"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Contact Form -->
+    <div class="col-lg-7">
+      <div class="glass-card p-4 p-xl-5 fade-up">
+        <h3 class="fw-bold mb-2">Send us a <span class="text-gold">Message</span></h3>
+        <p class="text-secondary mb-4">We'll get back to you within 24 hours. Let's create something remarkable.</p>
+        <form id="mainContactForm" action="#" method="POST">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small text-secondary">Full name *</label>
+              <input type="text" class="form-control form-control-custom" placeholder="Alex Rivera" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small text-secondary">Email address *</label>
+              <input type="email" class="form-control form-control-custom" placeholder="hello@example.com" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label small text-secondary">Phone number</label>
+              <input type="tel" class="form-control form-control-custom" placeholder="+91 98765 43210">
+            </div>
+            <div class="col-12">
+              <label class="form-label small text-secondary">Subject *</label>
+              <select class="form-select form-control-custom" required>
+                <option value="" disabled selected>Select inquiry type</option>
+                <option>Product support / Warranty</option>
+                <option>Order & shipping</option>
+                <option>Partnership & bulk</option>
+                <option>Press / Media</option>
+                <option>General feedback</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label small text-secondary">Message *</label>
+              <textarea class="form-control form-control-custom" rows="5" placeholder="Tell us how we can assist you..." required></textarea>
+            </div>
+            <div class="col-12 mt-4">
+              <button type="submit" class="btn btn-gold w-100 py-3 rounded-pill fw-semibold">
+                <i class="bi bi-send"></i> Send Message <i class="bi bi-arrow-right"></i>
+              </button>
+              <p class="text-secondary text-center small mt-3"><i class="bi bi-lock-fill"></i> Your data is secure & encrypted</p>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GLOBAL OFFICES / BRANCHES SECTION (similar to category styling) -->
+<section class="container py-4">
+  <h2 class="fw-bold mb-5 text-center">Our <span class="text-gold">Global Presence</span></h2>
+  <div class="row g-4">
+    <div class="col-md-4 fade-up">
+      <div class="glass-card p-4 text-center branch-card h-100">
+        <i class="bi bi-building fs-1 text-gold"></i>
+        <h5 class="fw-bold mt-3">Tokyo · Japan</h5>
+        <p class="text-secondary small">R&D & Optical Lab<br>2-15-1 Shibuya, Tokyo 150-0002</p>
+      </div>
+    </div>
+    <div class="col-md-4 fade-up">
+      <div class="glass-card p-4 text-center branch-card h-100">
+        <i class="bi bi-cup-hot-fill fs-1 text-gold"></i>
+        <h5 class="fw-bold mt-3">Berlin · Germany</h5>
+        <p class="text-secondary small">European Creative Hub<br>Friedrichstraße 124, 10117 Berlin</p>
+      </div>
+    </div>
+    <div class="col-md-4 fade-up">
+      <div class="glass-card p-4 text-center branch-card h-100">
+        <i class="bi bi-camera-reels-fill fs-1 text-gold"></i>
+        <h5 class="fw-bold mt-3">New York · USA</h5>
+        <p class="text-secondary small">Experience Studio & Events<br>350 5th Ave, Suite 4300, NY 10118</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ ACCORDION (Common customer queries) -->
+<section class="container py-5">
+  <div class="text-center mb-5">
+    <h2 class="fw-bold display-5">Frequently <span class="text-gold">Asked</span></h2>
+    <p class="text-secondary">Quick answers to questions we hear most often.</p>
+  </div>
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="accordion" id="faqAccordion">
+        <div class="accordion-item bg-transparent border-0 mb-3 fade-up">
+          <h2 class="accordion-header">
+            <button class="accordion-button-custom w-100 text-start rounded-4 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+              How long does support take to respond?
+            </button>
+          </h2>
+          <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body-custom text-secondary rounded-3">Our support team aims to respond within 2-4 hours on business days (Mon-Fri) and within 12 hours on weekends. For urgent technical issues, use our WhatsApp hotline.</div>
+          </div>
+        </div>
+        <div class="accordion-item bg-transparent border-0 mb-3 fade-up">
+          <h2 class="accordion-header">
+            <button class="accordion-button-custom w-100 text-start rounded-4 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+              Can I visit the store to test products before buying?
+            </button>
+          </h2>
+          <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body-custom text-secondary rounded-3">Absolutely! Our flagship Experience Center in Mumbai & New York have demo units of all cameras, lenses, and accessories. Book a free appointment via the contact form.</div>
+          </div>
+        </div>
+        <div class="accordion-item bg-transparent border-0 mb-3 fade-up">
+          <h2 class="accordion-header">
+            <button class="accordion-button-custom w-100 text-start rounded-4 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+              Do you offer bulk discounts for rental houses/studios?
+            </button>
+          </h2>
+          <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body-custom text-secondary rounded-3">Yes. Email our B2B team at partnerships@zfocus.com with your requirements and we'll craft a custom quote with volume pricing and dedicated support.</div>
+          </div>
+        </div>
+        <div class="accordion-item bg-transparent border-0 mb-3 fade-up">
+          <h2 class="accordion-header">
+            <button class="accordion-button-custom w-100 text-start rounded-4 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+              How can I become a Z-FOCUS ambassador?
+            </button>
+          </h2>
+          <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body-custom text-secondary rounded-3">We're always looking for talented creators. Share your portfolio & social handles via the contact form with "Ambassador Program" in the subject.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BRAND SHOWCASE (Trusted by) -->
+<section class="container py-4">
+  <h2 class="fw-bold mb-4 text-center">Trusted by <span class="text-gold">Industry Leaders</span></h2>
+  <div class="brand-showcase">
+    <div class="brand-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/google/google-original.svg" height="40" alt="Google"></div>
+    <div class="brand-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/facebook/facebook-original.svg" height="40"></div>
+    <div class="brand-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/amazonwebservices/amazonwebservices-original-wordmark.svg" height="40"></div>
+    <div class="brand-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/apple/apple-original.svg" height="40" style="filter:invert(1);"></div>
+    <div class="brand-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/sony/sony-original.svg" height="40"></div>
+    <div class="brand-item"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/reddit/reddit-original.svg" height="40"></div>
+  </div>
+</section>
+
+
+
+   <%- include('../../partials/footer') %>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Parallax moving background as in reference
+  const bgLayer = document.getElementById('bg-moving-layer');
+  document.addEventListener('mousemove', (e) => {
+    const { clientX, clientY } = e;
+    const centerX = window.innerWidth / 2;
+    const centerY = window.innerHeight / 2;
+    const bgX = (centerX - clientX) / 60;
+    const bgY = (centerY - clientY) / 60;
+    if (bgLayer) {
+      bgLayer.style.transform = `translate(${bgX}px, ${bgY}px) scale(1.02)`;
+    }
+  });
+
+  // Intersection Observer for fade-up animations
+  const fadeElements = document.querySelectorAll('.fade-up');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('appear');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+  fadeElements.forEach(el => observer.observe(el));
+
+  // Brand item hover effects
+  document.querySelectorAll('.brand-item').forEach(b => {
+    b.addEventListener('mouseenter', () => {
+      b.style.opacity = '1';
+      b.style.filter = 'grayscale(0)';
+      b.style.transform = 'scale(1.1)';
+    });
+    b.addEventListener('mouseleave', () => {
+      b.style.opacity = '0.6';
+      b.style.filter = 'grayscale(1)';
+      b.style.transform = 'scale(1)';
+    });
+  });
+
+  // Form submit alert (demo)
+  const contactForm = document.getElementById('mainContactForm');
+  if (contactForm) {
+    contactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      alert('📸 Message sent! Our team will connect with you shortly. Thank you for reaching out to Z-FOCUS.');
+      contactForm.reset();
+    });
+  }
+</script>
+</body>
+</html>

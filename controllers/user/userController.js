@@ -16,6 +16,8 @@ import UserOtp from '../../models/UserOtp.js';
 import Refund from '../../models/refundModel.js';
 import Coupon from '../../models/coupon.js';
 import Wallet from '../../models/walletModel.js';
+import razorpay from '../../config/razorpay.js';
+import crypto from 'crypto';
 
 const getHomePage = async (req, res) => {
   try {
@@ -355,7 +357,6 @@ const loadAddress = async (req,res) => {
     }
 }
 
-
 const loadAddaddress = async (req, res) => {
   try {
     const { from } = req.query;  
@@ -405,7 +406,6 @@ const addAddress = async (req, res) => {
 
     if (!fullName || !phone || !street || !city || !state || !pincode || !country || !label) {
       req.flash('error', 'All fields are required');
-      console.log('Hi')
       return res.redirect('/add-address');
     }
     
@@ -557,7 +557,6 @@ const editAddress = async (req, res) => {
   }
 };
 
-
 const deleteAddress = async (req, res) => {
   try {
     const { id } = req.params;
@@ -611,6 +610,7 @@ const loadShopPage = async (req, res) => {
     isActive: true
   })
   .populate("category")
+  .sort({ createdAt: -1 }) // IMPORTANT
   .skip(skip)
   .limit(limit);
 
@@ -644,10 +644,8 @@ const loadShopPage = async (req, res) => {
 
 const filterShopProducts = async (req, res) => {
   try {
-
-
     const page = parseInt(req.query.page) || 1;
-    const limit = 2;
+    const limit = 4; 
 
     const { sort, category, price, search } = req.query;
 
@@ -658,62 +656,44 @@ const filterShopProducts = async (req, res) => {
       isActive: true
     };
 
-    // CATEGORY FILTER
-    if (category) {
-
-      const catArray = Array.isArray(category) ? category : [category];
-
-      query.category = {
-        $in: catArray.map(id => new mongoose.Types.ObjectId(id))
-      };
-
-    }
-
-    // SEARCH FILTER
+    
     if (search && search.trim() !== "") {
-
       query.name = {
         $regex: search.trim(),
         $options: "i"
       };
-
     }
 
-    let products = await Product
-      .find(query)
-      .populate("category");
+    
+    let products = await Product.find(query).populate("category");
 
-    // PRICE FILTER
+    
+    if (category) {
+      const catArray = Array.isArray(category) ? category : [category];
+
+      products = products.filter(p =>
+        catArray.includes(p.category?._id.toString())
+      );
+    }
+
+    
     if (price) {
-
       const priceArray = Array.isArray(price) ? price : [price];
 
       products = products.filter(p => {
-
         const productPrice = p.variants?.[0]?.price || 0;
 
         return priceArray.some(range => {
-
           if (range === "0-10,000") return productPrice <= 10000;
-
-          if (range === "10,001-50,000")
-            return productPrice > 10001 && productPrice <= 50000;
-
-          if (range === "50,001-2,00,000")
-            return productPrice > 50001 && productPrice <= 200000;
-
-          if (range === "2,00,001-above")
-            return productPrice > 200001;
-
+          if (range === "10,001-50,000") return productPrice > 10001 && productPrice <= 50000;
+          if (range === "50,001-2,00,000") return productPrice > 50001 && productPrice <= 200000;
+          if (range === "2,00,001-above") return productPrice > 200001;
           return false;
-
         });
-
       });
-
     }
 
-    // SORTING
+  
     const getPrice = (p) => p.variants?.[0]?.price || 0;
 
     if (sort === "priceLowHigh")
@@ -737,21 +717,25 @@ const filterShopProducts = async (req, res) => {
     const selectedPrices =
       price ? (Array.isArray(price) ? price : [price]) : [];
 
-      const totalProducts = products.length;
-      const totalPages = Math.ceil(totalProducts / limit);
+    
+    const totalProducts = products.length;
+    const totalPages = Math.ceil(totalProducts / limit);
 
-      const paginatedProducts = products.slice((page - 1) * limit, page * limit);
+    const startIndex = (page - 1) * limit;
+    const endIndex = startIndex + limit;
 
-      // Transform products to match template expectations
-      const transformedProducts = paginatedProducts.map(product => {
-        const firstVariant = product.variants && product.variants.length > 0 ? product.variants[0] : null;
-        return {
-          ...product.toObject(),
-          salePrice: firstVariant ? firstVariant.price : 0,
-          regularPrice: firstVariant ? firstVariant.mrp : 0,
-          offerPrice: firstVariant && firstVariant.mrp > firstVariant.price
-        };
-      });
+    const paginatedProducts = products.slice(startIndex, endIndex);
+
+    const transformedProducts = paginatedProducts.map(product => {
+      const firstVariant = product.variants?.[0] || null;
+
+      return {
+        ...product.toObject(),
+        salePrice: firstVariant ? firstVariant.price : 0,
+        regularPrice: firstVariant ? firstVariant.mrp : 0,
+        offerPrice: firstVariant && firstVariant.mrp > firstVariant.price
+      };
+    });
 
     res.render("user/home/shop", {
       products: transformedProducts,
@@ -766,11 +750,8 @@ const filterShopProducts = async (req, res) => {
     });
 
   } catch (error) {
-
     console.log("Filter Shop Error:", error);
-
     res.render("user/error/pageNotfound");
-
   }
 };
 
@@ -779,7 +760,6 @@ const loadProductDetails = async (req, res) => {
      const userId = req.session.user?.id || req.user?._id;
     const productId = req.params.id;
 
-    // First, get the product without populating reviews
     const product = await Product.findOne({
       _id: productId,
       isDeleted: false,
@@ -792,16 +772,14 @@ const loadProductDetails = async (req, res) => {
       return res.redirect("/shop");
     }
 
-    // Then populate reviews separately if there are any
     if (product.reviews && product.reviews.length > 0) {
       const populatedProduct = await Product.populate(product, {
         path: "reviews.user",
-        model: "User" // Explicitly specify the model name
+        model: "User" 
       });
       product.reviews = populatedProduct.reviews;
     }
 
-    // Calculate discount if exists
     if (product.discount && product.discount > 0) {
       product.variants = product.variants.map(variant => ({
         ...variant,
@@ -840,9 +818,10 @@ const addToCart = async (req, res) => {
     const userId = req.session.user?.id || req.user?._id;
     const productId = req.params.productId;
     const quantity = parseInt(req.body?.quantity) || 1;
-    const variantId = req.body?.variantId;
+    let variantId = req.body?.variantId;
 
-    const MAX_LIMIT = 10;
+  
+    const MAX_LIMIT = 2;
 
     if (!userId) {
       return res.status(401).json({
@@ -865,12 +844,25 @@ const addToCart = async (req, res) => {
       });
     }
 
-    const selectedVariant = product.variants.find(
-      v => v._id.toString() === variantId
-    );
+    let selectedVariant;
+
+    if (variantId) {
+      selectedVariant = product.variants.find(
+        v => v._id.toString() === variantId
+      );
+    } else {
+      selectedVariant = product.variants.find(v => v.stock > 0);
+
+      if (selectedVariant) {
+        variantId = selectedVariant._id.toString();
+      }
+    }
 
     if (!selectedVariant) {
-      return res.json({ success: false, message: "Variant not found" });
+      return res.json({
+        success: false,
+        message: "Variant not found or out of stock"
+      });
     }
 
     const stock = selectedVariant.stock;
@@ -892,7 +884,7 @@ const addToCart = async (req, res) => {
     if (quantity > MAX_LIMIT) {
       return res.json({
         success: false,
-        message: `Maximum ${MAX_LIMIT} units allowed per order`
+        message: `Maximum ${MAX_LIMIT} units allowed per product`
       });
     }
 
@@ -905,15 +897,14 @@ const addToCart = async (req, res) => {
           product: productId,
           variant: variantId,
           quantity: quantity
-          // REMOVED: price field - not in schema
         }]
       });
     } else {
       const existingItemIndex = userCart.items.findIndex(
-        item => 
-          item.product && 
+        item =>
+          item.product &&
           item.product.toString() === productId &&
-          item.variant && 
+          item.variant &&
           item.variant.toString() === variantId
       );
 
@@ -924,7 +915,7 @@ const addToCart = async (req, res) => {
         if (newQty > MAX_LIMIT) {
           return res.json({
             success: false,
-            message: `Maximum ${MAX_LIMIT} units allowed per order`
+            message: `You can only buy ${MAX_LIMIT} units of this product`
           });
         }
 
@@ -941,30 +932,32 @@ const addToCart = async (req, res) => {
           product: productId,
           variant: variantId,
           quantity: quantity
-          // REMOVED: price field - not in schema
         });
       }
     }
 
     await userCart.save();
 
-    // Remove from wishlist if exists
     await Wishlist.findOneAndUpdate(
       { user: userId },
-      { $pull: { products: productId } }
+      {
+        $pull: {
+          products: new mongoose.Types.ObjectId(productId)
+        }
+      }
     );
 
-    res.json({ 
-      success: true, 
+    res.json({
+      success: true,
       message: "Product added to cart successfully",
-      cartCount: userCart.items.length 
+      cartCount: userCart.items.length
     });
 
   } catch (error) {
     console.log("Error in addToCart:", error);
-    res.status(500).json({ 
-      success: false, 
-      message: "Failed to add product to cart. Please try again." 
+    res.status(500).json({
+      success: false,
+      message: "Failed to add product to cart. Please try again."
     });
   }
 };
@@ -977,21 +970,75 @@ const getCartPage = async (req, res) => {
       .populate({
         path: "items.product",
         populate: { path: "category" }
-      });
+      })
+      .populate("coupon");
 
-    
-    if (!userCart) {
+    // =========================
+    // FETCH AVAILABLE COUPONS
+    // =========================
+    const coupons = await Coupon.find({
+      isActive: true,
+      expiryDate: { $gt: new Date() }
+    }).sort({ createdAt: -1 });
+
+   if (!userCart) {
       return res.render("user/home/cart", {
         cart: {
           items: [],
           subtotal: 0,
           totalMrp: 0,
           couponDiscount: 0,
-          shipping: 0
-        }
+          couponCode: null,
+          shipping: 0,
+          gst: 0,
+          grandTotal: 0
+        },
+        coupons,
+        inactiveMessages: []
       });
     }
 
+    // =========================
+    // INACTIVE PRODUCT MESSAGES
+    // =========================
+    const inactiveMessages = [];
+
+    userCart.items.forEach(item => {
+
+      const product = item.product;
+
+      if (!product) {
+        inactiveMessages.push("A product was removed from your cart.");
+        return;
+      }
+
+      if (product.isBlocked) {
+        inactiveMessages.push(`${product.name} was removed because it was blocked by admin.`);
+      }
+
+      if (product.isDeleted) {
+        inactiveMessages.push(`${product.name} is no longer available.`);
+      }
+
+      if (!product.isActive) {
+        inactiveMessages.push(`${product.name} is currently unavailable.`);
+      }
+
+      const variantExists = product.variants?.some(
+        v =>
+          v._id.toString() === item.variant.toString() &&
+          v.stock > 0
+      );
+
+      if (!variantExists) {
+        inactiveMessages.push(`${product.name} is out of stock.`);
+      }
+
+    });
+
+    // =========================
+    // FILTER INVALID ITEMS
+    // =========================
     userCart.items = userCart.items.filter(item => {
       const product = item.product;
 
@@ -999,28 +1046,35 @@ const getCartPage = async (req, res) => {
         product &&
         product.isActive &&
         !product.isDeleted &&
-        !product.isBlocked && 
-        product.variants?.some(v => v._id.toString() === item.variant.toString() && v.stock > 0)
+        !product.isBlocked &&
+        product.variants?.some(
+          v =>
+            v._id.toString() === item.variant.toString() &&
+            v.stock > 0
+        )
       );
     });
 
-    
     await userCart.save();
 
-    
     let subtotal = 0;
     let totalMrp = 0;
-    let couponDiscount = 0;
-
     let shipping = 0;
 
+    // =========================
+    // SHIPPING CALCULATION
+    // =========================
     userCart.items.forEach(item => {
       const category = item.product?.category;
+
       if (category?.shippingCharge) {
         shipping += category.shippingCharge * item.quantity;
       }
     });
-    
+
+    // =========================
+    // ITEMS MAPPING
+    // =========================
     const items = userCart.items.map(item => {
       const product = item.product;
 
@@ -1028,9 +1082,8 @@ const getCartPage = async (req, res) => {
         v => v._id.toString() === item.variant.toString()
       );
 
-      if(!variant) return null;
+      if (!variant) return null;
 
-      
       const price = variant.price || 0;
       const mrp = variant.mrp || price;
 
@@ -1043,26 +1096,90 @@ const getCartPage = async (req, res) => {
 
       return {
         id: product._id,
-        variantId: variant._id,  
+        variantId: variant._id,
         name: product.name,
         price,
         mrp,
         image,
         quantity: item.quantity,
         variant: variant.name,
-        stock: variant.stock 
+        stock: variant.stock
       };
-    }).filter(Boolean); 
+    }).filter(Boolean);
 
-    
+    // =========================
+    // RECALCULATE COUPON
+    // =========================
+    let couponDiscount = 0;
+    let couponCode = null;
+
+    if (
+      userCart.coupon &&
+      userCart.coupon.isActive &&
+      new Date(userCart.coupon.expiryDate) > new Date()
+    ) {
+      const coupon = userCart.coupon;
+
+      // CHECK MIN PURCHASE
+      if (subtotal >= coupon.minPurchase) {
+
+        if (coupon.discountType === "percentage") {
+          couponDiscount =
+            (subtotal * coupon.discountValue) / 100;
+
+          if (coupon.maxDiscount) {
+            couponDiscount = Math.min(
+              couponDiscount,
+              coupon.maxDiscount
+            );
+          }
+
+        } else {
+          couponDiscount = coupon.discountValue;
+        }
+
+        // PREVENT NEGATIVE TOTAL
+        couponDiscount = Math.min(couponDiscount, subtotal);
+
+        couponCode = coupon.code;
+
+      } else {
+
+        // REMOVE INVALID COUPON
+        userCart.coupon = null;
+        userCart.couponCode = null;
+        userCart.couponDiscount = 0;
+
+        await userCart.save();
+      }
+    }
+
+    // =========================
+    // SAVE UPDATED DISCOUNT
+    // =========================
+    userCart.couponDiscount = couponDiscount;
+    await userCart.save();
+
+    // =========================
+    // FINAL TOTALS
+    // =========================
+    const taxableAmount = subtotal - couponDiscount;
+    const gst = taxableAmount * 0.18;
+    const grandTotal = taxableAmount + gst + shipping;
+
     res.render("user/home/cart", {
       cart: {
         items,
         subtotal,
         totalMrp,
         couponDiscount,
-        shipping
-      }
+        couponCode,
+        shipping,
+        gst,
+        grandTotal
+      },
+      coupons,
+      inactiveMessages
     });
 
   } catch (error) {
@@ -1072,27 +1189,26 @@ const getCartPage = async (req, res) => {
 };
 
 
-const updateCartQuantity = async (req,res) => {
-  try{
-
+const updateCartQuantity = async (req, res) => {
+  try {
     const userId = req.session.user?.id || req.user?._id;
-  
+
     const { productId, variantId, change } = req.body;
 
     const cart = await Cart.findOne({ user: userId });
 
-    if(!cart){
-      return res.json({ success:false });
+    if (!cart) {
+      return res.json({ success: false });
     }
 
-    
     const item = cart.items.find(
-      i => i.product.toString() === productId &&
-           i.variant.toString() === variantId
+      i =>
+        i.product.toString() === productId &&
+        i.variant.toString() === variantId
     );
 
-    if(!item){
-      return res.json({ success:false });
+    if (!item) {
+      return res.json({ success: false });
     }
 
     const product = await Product.findById(productId);
@@ -1101,64 +1217,66 @@ const updateCartQuantity = async (req,res) => {
       v => v._id.toString() === item.variant.toString()
     );
 
-    if (!variant) return res.json({ success: false, message: "Variant not found" });
-
-    const stock = variant.stock;
-
-    let MAX_LIMIT = 3;
-    const newQty = item.quantity ;
-
-    if(newQty > MAX_LIMIT){
+    if (!variant) {
       return res.json({
-          success: false,
-          message: `You can only purchase ${MAX_LIMIT} units of this product`
-        });    
-    }
-
-    if(newQty < 2){
-      item.quantity = 1;
-    }
-
-    else if(newQty > stock){
-      return res.json({
-        success:false,
-        message:`Only ${stock} items available`
+        success: false,
+        message: "Variant not found"
       });
     }
 
-    else{
+    const stock = variant.stock;
+
+    const MAX_LIMIT = 2;
+
+    // FIXED: apply change
+    const newQty = item.quantity + Number(change);
+
+    // minimum 1
+    if (newQty < 1) {
+      item.quantity = 1;
+    }
+
+    // max limit 2
+    else if (newQty > MAX_LIMIT) {
+      return res.json({
+        success: false,
+        message: `You can only purchase ${MAX_LIMIT} units of this product`
+      });
+    }
+
+    // stock check
+    else if (newQty > stock) {
+      return res.json({
+        success: false,
+        message: `Only ${stock} items available`
+      });
+    }
+
+    else {
       item.quantity = newQty;
     }
 
     await cart.save();
 
     res.json({
-      success:true,
-      quantity:item.quantity
+      success: true,
+      quantity: item.quantity
     });
 
-  }catch(error){
+  } catch (error) {
     console.log(error);
-    res.json({ success:false });
+    res.json({ success: false });
   }
-}
+};
 
 const removeCart = async (req, res) => {
     try {
         
         const { productId } = req.params;
         const { variantId } = req.query;
-
-        console.log("=== removeCart hit ===");
-        console.log("full session:", JSON.stringify(req.session));
-        console.log("params:", req.params);
-        console.log("query:", req.query);
-        
+      
         const userId = req.session.user?.id || req.user?._id;
-        console.log("userId:", userId);
-        console.log("productId:", req.params.productId);
-        console.log("variantId:", req.query.variantId);
-
+      
         await Cart.findOneAndUpdate(
             { user: userId },
             {
@@ -1190,21 +1308,39 @@ const getWishlistPage = async (req, res) => {
       });
 
     if (!wishlist || wishlist.products.length === 0) {
-      return res.render("user/home/wishlist", { products: [] });
+      return res.render("user/home/wishlist", {
+        products: [],
+        inactiveMessages: []
+      });
     }
 
-    // Filter valid products (like cart logic)
+    let inactiveMessages = [];
+
     const validProducts = wishlist.products.filter(product => {
-      return (
-        product &&
-        product.isActive &&
-        !product.isDeleted &&
-        !product.isBlocked
-      );
+
+      if (!product) return false;
+
+      if (!product.isActive) {
+        inactiveMessages.push(`${product.name} is currently inactive`);
+        return false;
+      }
+
+      if (product.isDeleted) {
+        inactiveMessages.push(`${product.name} has been removed`);
+        return false;
+      }
+
+      if (product.isBlocked) {
+        inactiveMessages.push(`${product.name} is blocked by admin`);
+        return false;
+      }
+
+      return true;
     });
 
     res.render("user/home/wishlist", {
-      products: validProducts
+      products: validProducts,
+      inactiveMessages
     });
 
   } catch (error) {
@@ -1283,23 +1419,67 @@ const addAllToCart = async (req, res) => {
 
     let count = 0;
 
-    for (const product of wishlist.products) {
-      if (!product.variants || product.variants.length === 0) continue;
+    let inactiveMessages = [];
 
-      const variant = product.variants[0];
+for (const product of wishlist.products) {
 
-      cart.items.push({
-        product: product._id,
-        variant: variant._id,
-        quantity: 1
-      });
+  // PRODUCT BLOCKED / INACTIVE
+  if (
+    !product ||
+    !product.isActive ||
+    product.isDeleted ||
+    product.isBlocked
+  ) {
 
-      count++;
+    inactiveMessages.push(
+      `${product?.name || "Product"} is currently unavailable`
+    );
+
+    continue;
+  }
+
+  // NO VARIANTS
+  if (!product.variants || product.variants.length === 0) {
+
+      inactiveMessages.push(
+        `${product.name} has no available variants`
+      );
+
+      continue;
     }
+
+    const variant = product.variants[0];
+
+    // OUT OF STOCK
+    if (variant.stock <= 0) {
+
+      inactiveMessages.push(
+        `${product.name} is out of stock`
+      );
+
+      continue;
+    }
+
+    cart.items.push({
+      product: product._id,
+      variant: variant._id,
+      quantity: 1
+    });
+
+    count++;
+  }
 
     await cart.save();
 
-    res.json({ success: true, count });
+    wishlist.products = [];
+    await wishlist.save();
+
+    res.json({
+    success: true,
+    count,
+    inactiveMessages
+  });
+
 
   } catch (error) {
     console.log(error);
@@ -1373,21 +1553,35 @@ const applyCoupon = async (req, res) => {
     if (userUsage && userUsage.count >= coupon.usagePerUser) {
       return res.json({ success: false, message: "You have already used this coupon" });
     }
-
     let discount = 0;
+
     if (coupon.discountType === "percentage") {
       discount = (subtotal * coupon.discountValue) / 100;
+
       if (coupon.maxDiscount) {
         discount = Math.min(discount, coupon.maxDiscount);
       }
     } else {
       discount = coupon.discountValue;
     }
+
+    // Prevent discount exceeding subtotal
     discount = Math.min(discount, subtotal);
 
     const subtotalAfterDiscount = subtotal - discount;
 
-    req.session.appliedCoupon = { code: coupon.code };
+    // ✅ SAVE COUPON DATA IN CART
+    cart.coupon = coupon._id;
+    cart.couponCode = coupon.code;
+    cart.couponDiscount = discount;
+
+    await cart.save();
+
+    // ✅ SAVE SESSION TOO (optional)
+    req.session.appliedCoupon = {
+      code: coupon.code,
+      discount
+    };
 
     return res.json({
       success: true,
@@ -1402,9 +1596,76 @@ const applyCoupon = async (req, res) => {
   }
 };
 
+const createRazorpayOrder = async (req, res) => {
+  try {
+
+    const { amount } = req.body;
+
+    const options = {
+      amount: Math.round(amount * 100),
+      currency: "INR",
+      receipt: `receipt_${Date.now()}`
+    };
+
+    const order = await razorpay.orders.create(options);
+
+    res.json({
+      success: true,
+      order
+    });
+
+  } catch (error) {
+    console.error("createRazorpayOrder error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to create Razorpay order"
+    });
+  }
+};
+
+
+const verifyRazorpayPayment = async (req, res) => {
+  try {
+
+    const {
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature
+    } = req.body;
+
+    const generatedSignature = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+      .digest("hex");
+
+    if (generatedSignature !== razorpay_signature) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment verification failed"
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "Payment verified successfully"
+    });
+
+  } catch (error) {
+
+    console.error("verifyRazorpayPayment error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Verification failed"
+    });
+  }
+};
+
 
 const loadcheckout = async (req, res) => {
   try {
+
     const userId = req.session.user?.id || req.user?._id;
 
     if (!userId) {
@@ -1419,118 +1680,196 @@ const loadcheckout = async (req, res) => {
       .populate({
         path: "items.product",
         populate: { path: "category" }
-      });
+      })
+      .populate("coupon");
+
+    // =========================
+    // FETCH AVAILABLE COUPONS
+    // =========================
+    const coupons = await Coupon.find({
+      isActive: true,
+      expiryDate: { $gt: new Date() }
+    }).sort({ createdAt: -1 });
 
     let cartTotalMrp = 0;
+    let subtotal = 0;
     let formattedItems = [];
     let couponDiscount = 0;
     let appliedCouponCode = null;
     let shippingCost = 0;
 
-    // ✅ FIX: Build cart totals FIRST before coupon check
-    if (cart && cart.items.length > 0) {
-      formattedItems = cart.items
-        .map(item => {
-          const product = item.product;
-          if (!product) return null;
+    // =========================
+    // EMPTY CART
+    // =========================
+    if (!cart || cart.items.length === 0) {
 
-          const variant = product.variants.find(
-            v => v._id.toString() === item.variant.toString()
-          );
-          if (!variant) return null;
-
-          const price = variant.price || 0;
-          const quantity = item.quantity;
-          const total = price * quantity;
-
-          cartTotalMrp += total;
-
-          const category = product.category;
-          if (category?.shippingCharge) {
-            shippingCost += category.shippingCharge;
-          }
-
-          let variantName = "";
-          if (variant.size) variantName += variant.size;
-          if (variant.color) variantName += variantName ? `, ${variant.color}` : variant.color;
-          if (!variantName) variantName = "Default";
-
-          return {
-            id: product._id,
-            productId: product._id,
-            variantId: variant._id,
-            name: product.name,
-            image: product.images?.length ? product.images[0] : "no-image.png",
-            variant: variantName,
-            quantity,
-            price,
-            total,
-            stock: variant.stock || 0,
-            unitPrice: price
-          };
-        }).filter(Boolean);
+      return res.render("user/home/checkoutPage", {
+        addresses,
+        items: [],
+        cartTotalMrp: 0,
+        couponDiscount: 0,
+        cartSubtotalAfterDiscount: 0,
+        shippingCost: 0,
+        gst: 0,
+        finalPayable: 0,
+        appliedCouponCode: null,
+        coupons,
+        razorpayKey: process.env.RAZORPAY_KEY_ID
+      });
     }
 
-    // ✅ FIX: Coupon check runs AFTER cartTotalMrp is populated
-    if (req.session.appliedCoupon?.code) {
-      const coupon = await Coupon.findOne({
-        code: req.session.appliedCoupon.code,
-        isActive: true
-      });
+    // =========================
+    // FILTER INVALID ITEMS
+    // =========================
+    cart.items = cart.items.filter(item => {
 
-      if (coupon && coupon.expiryDate > new Date()) {
+      const product = item.product;
 
-        // ✅ FIX: Also re-check per-user usage here so a page refresh doesn't
-        //         re-apply a coupon the user already consumed at order placement
-        const userUsage = coupon.usedBy.find(
-          u => u.user.toString() === userId.toString()
-        );
-        const overUserLimit = userUsage && userUsage.count >= coupon.usagePerUser;
-        const overGlobalLimit = coupon.maxUsage > 0 && coupon.usedCount >= coupon.maxUsage;
+      return (
+        product &&
+        product.isActive &&
+        !product.isDeleted &&
+        !product.isBlocked &&
+        product.variants?.some(
+          v =>
+            v._id.toString() === item.variant.toString() &&
+            v.stock > 0
+        )
+      );
+    });
 
-        if (!overUserLimit && !overGlobalLimit && cartTotalMrp >= coupon.minPurchase) {
+    await cart.save();
 
-          if (coupon.discountType === "percentage") {
-            couponDiscount = (cartTotalMrp * coupon.discountValue) / 100;
-            if (coupon.maxDiscount) {
-              couponDiscount = Math.min(couponDiscount, coupon.maxDiscount);
-            }
-          } else {
-            couponDiscount = coupon.discountValue;
+    // =========================
+    // BUILD ITEMS
+    // =========================
+    formattedItems = cart.items.map(item => {
+
+      const product = item.product;
+
+      const variant = product.variants.find(
+        v => v._id.toString() === item.variant.toString()
+      );
+
+      if (!variant) return null;
+
+      const price = variant.price || 0;
+      const mrp = variant.mrp || price;
+
+      subtotal += price * item.quantity;
+      cartTotalMrp += mrp * item.quantity;
+
+      // SHIPPING
+      const category = product.category;
+
+      if (category?.shippingCharge) {
+        shippingCost += category.shippingCharge * item.quantity;
+      }
+
+      const image = product.images?.length
+        ? product.images[0]
+        : "no-image.png";
+
+      return {
+        id: product._id,
+        productId: product._id,
+        variantId: variant._id,
+        name: product.name,
+        image,
+        quantity: item.quantity,
+        price,
+        mrp,
+        total: price * item.quantity,
+        stock: variant.stock || 0,
+        variant: variant.name || "Default"
+      };
+
+    }).filter(Boolean);
+
+    // =========================
+    // RECALCULATE COUPON
+    // =========================
+    if (
+      cart.coupon &&
+      cart.coupon.isActive &&
+      new Date(cart.coupon.expiryDate) > new Date()
+    ) {
+
+      const coupon = cart.coupon;
+
+      if (subtotal >= coupon.minPurchase) {
+
+        if (coupon.discountType === "percentage") {
+
+          couponDiscount =
+            (subtotal * coupon.discountValue) / 100;
+
+          if (coupon.maxDiscount) {
+            couponDiscount = Math.min(
+              couponDiscount,
+              coupon.maxDiscount
+            );
           }
 
-          couponDiscount = Math.min(couponDiscount, cartTotalMrp);
-          appliedCouponCode = coupon.code;
-
         } else {
-          req.session.appliedCoupon = null;
+
+          couponDiscount = coupon.discountValue;
         }
 
+        couponDiscount = Math.min(couponDiscount, subtotal);
+
+        appliedCouponCode = coupon.code;
+
       } else {
-        req.session.appliedCoupon = null;
+
+        // REMOVE INVALID COUPON
+        cart.coupon = null;
+        cart.couponCode = null;
+        cart.couponDiscount = 0;
+
+        await cart.save();
       }
     }
 
-    let cartSubtotalAfterDiscount = cartTotalMrp - couponDiscount;
-    if (cartSubtotalAfterDiscount < 0) cartSubtotalAfterDiscount = 0;
+    // SAVE UPDATED DISCOUNT
+    cart.couponDiscount = couponDiscount;
+    await cart.save();
 
-    const gstAmount = cartSubtotalAfterDiscount * 0.18;
-    const finalPayable = cartSubtotalAfterDiscount + gstAmount + shippingCost;
+    // =========================
+    // FINAL TOTALS
+    // =========================
+    let cartSubtotalAfterDiscount = subtotal - couponDiscount;
+
+    if (cartSubtotalAfterDiscount < 0) {
+      cartSubtotalAfterDiscount = 0;
+    }
+
+    const gst = cartSubtotalAfterDiscount * 0.18;
+
+    const finalPayable =
+      cartSubtotalAfterDiscount +
+      gst +
+      shippingCost;
 
     res.render("user/home/checkoutPage", {
       addresses,
       items: formattedItems,
       cartTotalMrp,
+      subtotal,
       couponDiscount,
       cartSubtotalAfterDiscount,
       shippingCost,
+      gst,
       finalPayable,
       appliedCouponCode,
-      cartTotal: cartTotalMrp
+      coupons,
+      razorpayKey: process.env.RAZORPAY_KEY_ID
     });
 
   } catch (error) {
+
     console.error("loadcheckout error:", error);
+
     res.render("user/error/pageNotfound");
   }
 };
@@ -2288,6 +2627,114 @@ const downloadInvoice = async (req, res) => {
   }
 };
 
+
+
+export const getNavbarCounts = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+
+    const cart = await Cart.findOne({ user: userId });
+    const wishlist = await Wishlist.findOne({ user: userId });
+
+    res.json({
+      cartCount: cart?.items.length || 0,
+      wishlistCount: wishlist?.products.length || 0
+    });
+  } catch (error) {
+    console.log("Navbar count error:", error);
+    res.json({ cartCount: 0, wishlistCount: 0 });
+  }
+};
+
+
+export const loadCollection = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = 12; // Products per page
+    const { category } = req.query;
+
+    // Build query
+    let query = {
+      isDeleted: false,
+      isActive: true
+    };
+
+    // Category filter (optional)
+    if (category && category !== 'all') {
+      query.category = new mongoose.Types.ObjectId(category);
+    }
+
+    // Get total count for pagination
+    const totalProducts = await Product.countDocuments(query);
+    const totalPages = Math.ceil(totalProducts / limit);
+    
+    // Get products with pagination
+    const products = await Product.find(query)
+      .populate("category")
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean();
+
+    // Transform products for display
+    const transformedProducts = products.map(product => {
+      const firstVariant = product.variants?.[0] || null;
+      const discountPercent = firstVariant && firstVariant.mrp && firstVariant.mrp > firstVariant.price
+        ? Math.round(((firstVariant.mrp - firstVariant.price) / firstVariant.mrp) * 100)
+        : 0;
+
+      return {
+        ...product,
+        salePrice: firstVariant ? firstVariant.price : 0,
+        regularPrice: firstVariant ? firstVariant.mrp : firstVariant?.price || 0,
+        discountPercent: discountPercent,
+        stock: firstVariant?.stock || 0,
+        inStock: (firstVariant?.stock || 0) > 0,
+        primaryImage: product.images?.[0] || 'product-placeholder.png'
+      };
+    });
+
+  
+    const categories = await Category.find({ 
+      isDeleted: false, 
+      isActive: true 
+    }).sort({ name: 1 }).lean();
+
+    res.render("user/home/collection", {
+      products: transformedProducts,
+      categories: categories,
+      currentPage: page,
+      totalPages,
+      totalProducts,
+      selectedCategory: category || 'all'
+    });
+
+  } catch (error) {
+    console.error("Collection Load Error:", error);
+    res.status(500).render("user/error/pageNotfound", {
+      message: "Error loading collection"
+    });
+  }
+};
+
+
+export const aboutPage = async (req,res)=>{
+  try{
+    res.render('user/home/About')
+  }catch(error){
+    console.error(error);
+  }
+}
+
+export const ContactPage = async (req,res)=>{
+  try{
+    res.render('user/home/contact')
+  }catch(error){
+    console.error(error);
+  }
+}
+
+
 export {
   getHomePage,
   getProfilePage,
@@ -2321,6 +2768,8 @@ export {
   getWalletPage,
   getWalletBalance,
   loadcheckout,
+  createRazorpayOrder,
+  verifyRazorpayPayment,
   placeOrder,
   orderSuccess,
   orderFailed,

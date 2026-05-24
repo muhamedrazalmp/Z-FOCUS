@@ -153,7 +153,7 @@ export const toggleBlockCustomer = async (req, res) => {
 
     res.json({
       success: true,
-      //isBlocked: user.isBlocked
+      isBlocked: user.isBlocked
     });
   } catch (error) {
     console.error('Toggle block error:', error);
@@ -174,42 +174,6 @@ export const deleteCustomer = async (req, res) => {
     res.status(500).json({ success: false });
   }
 };
-
-export const showEditCustomer = async (req,res) => {
-  try{
-    const {id} = req.params;
-
-    const customer  = await User.findById(id).lean();
-
-    if(!customer){
-      return res.redirect('/admin/customers');
-    }
-
-    res.render('admin/edit-customers',{
-      customer
-    });
-  }catch(error){
-    console.error('Edit customer page error: ',error);
-    res.redirect('/admin/customers');
-  }
-};
-
-export const updateCustomer = async (req,res) => {
-  try{
-    const {id} = req.params;
-    const {fullname , email} = req.body;
-
-    await User.findByIdAndUpdate(id,{
-      fullname,
-      email
-    });
-
-    res.redirect('/admin/customers');
-  }catch(error){
-    console.error(error);
-    res.redirect('/admin/customers');
-  }
-}
 
 
 export const loadCategory = async (req, res) => {

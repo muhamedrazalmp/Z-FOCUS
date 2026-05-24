@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <link rel="stylesheet" href="/css/style.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     
     <style>
         :root {
@@ -265,6 +266,28 @@
                 gap: 20px;
             }
         }
+
+        /* Custom Dark Theme for SweetAlert2 */
+.swal2-popup {
+    background-color: #0f1216 !important; /* Slightly lighter than pure black for depth */
+    border: 1px solid var(--glass-border) !important;
+    color: #fff !important;
+    border-radius: 20px !important;
+}
+
+.swal2-title, .swal2-html-container {
+    color: #fff !important;
+}
+
+/* Optional: Subtle gold glow for the popup */
+.swal2-popup {
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Darken the overlay (background behind the popup) */
+.swal2-backdrop-show {
+    background: rgba(0, 0, 0, 0.85) !important;
+}
     </style>
 </head>
 <body>
@@ -359,7 +382,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
-// Add to Cart
+// Add to Cart (FROM WISHLIST)
 function addToCart(productId) {
     Swal.fire({
         title: 'Add to Cart',
@@ -374,34 +397,57 @@ function addToCart(productId) {
             fetch(`/add-to-cart/${productId}`, {
                 method: 'POST'
             })
-            .then(response => response.json())
+            .then(res => res.json())
             .then(data => {
                 if (data.success) {
+
+                    if (typeof updateNavbarCounts === "function") {
+                        updateNavbarCounts();
+                    }
+
                     Swal.fire({
                         title: 'Added!',
-                        text: 'Product added to cart successfully',
+                        text: 'Product added to cart',
                         icon: 'success',
-                        timer: 1500,
+                        timer: 1200,
                         showConfirmButton: false
                     });
-                    // Optionally remove from wishlist after adding to cart
-                    removeFromWishlist(productId);
+
+                    setTimeout(() => {
+                        location.reload();
+                    }, 800);
+
                 } else {
                     Swal.fire('Error', data.message || 'Failed to add to cart', 'error');
                 }
             })
-            .catch(error => {
+            .catch(() => {
                 Swal.fire('Error', 'Something went wrong', 'error');
             });
         }
     });
 }
 
+
 // Remove from Wishlist
-function removeFromWishlist(productId) {
+function removeFromWishlist(productId, silent = false) {
+
+    // ✅ if silent, skip popup
+    if (silent) {
+        fetch(`/wishlist/toggle/${productId}`, { method: 'POST' })
+        .then(res => res.json())
+        .then(() => {
+            if (typeof updateNavbarCounts === "function") {
+                updateNavbarCounts();
+            }
+            location.reload();
+        });
+        return;
+    }
+
     Swal.fire({
         title: 'Remove from Wishlist',
-        text: 'Are you sure you want to remove this item from your wishlist?',
+        text: 'Are you sure?',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#dc3545',
@@ -412,103 +458,146 @@ function removeFromWishlist(productId) {
             fetch(`/wishlist/toggle/${productId}`, {
                 method: 'POST'
             })
-            .then(response => response.json())
+            .then(res => res.json())
             .then(data => {
                 if (data.success) {
+
+                    if (typeof updateNavbarCounts === "function") {
+                        updateNavbarCounts();
+                    }
+
                     Swal.fire({
                         title: 'Removed!',
-                        text: 'Item removed from wishlist',
                         icon: 'success',
-                        timer: 1500,
+                        timer: 1000,
                         showConfirmButton: false
                     });
+
                     location.reload();
+
                 } else {
-                    Swal.fire('Error', data.message || 'Failed to remove from wishlist', 'error');
+                    Swal.fire('Error', data.message || 'Failed', 'error');
                 }
             })
-            .catch(error => {
+            .catch(() => {
                 Swal.fire('Error', 'Something went wrong', 'error');
             });
         }
     });
 }
+
 
 // Add All to Cart
 function addAllToCart() {
     Swal.fire({
         title: 'Add All to Cart',
-        text: 'Do you want to add all items from your wishlist to cart?',
+        text: 'Move all wishlist items to cart?',
         icon: 'question',
         showCancelButton: true,
         confirmButtonColor: '#D4AF37',
         cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Add All to Cart'
+        confirmButtonText: 'Add All'
     }).then((result) => {
         if (result.isConfirmed) {
             fetch('/wishlist/add-all-to-cart', {
                 method: 'POST'
             })
-            .then(response => response.json())
+            .then(res => res.json())
             .then(data => {
                 if (data.success) {
+
+                    if (typeof updateNavbarCounts === "function") {
+                        updateNavbarCounts();
+                    }
+
                     Swal.fire({
-                        title: 'Added!',
-                        text: `${data.count} items added to cart successfully`,
+                        title: 'Done!',
+                        text: `${data.count} items moved to cart`,
                         icon: 'success',
-                        timer: 1500,
+                        timer: 1200,
                         showConfirmButton: false
                     });
+
+                    if (data.inactiveMessages && data.inactiveMessages.length > 0) {
+
+                        setTimeout(() => {
+
+                            Swal.fire({
+                                title: 'Some Wishlist Items Unavailable',
+                                html: data.inactiveMessages.map(msg => `• ${msg}`).join('<br>'),
+                                icon: 'warning',
+                                confirmButtonColor: '#D4AF37'
+                            });
+
+                        }, 1300);
+                    }
+
                     setTimeout(() => {
                         window.location.href = '/cart';
-                    }, 1500);
+                    }, 1200);
+
                 } else {
-                    Swal.fire('Error', data.message || 'Failed to add items to cart', 'error');
+                    Swal.fire('Error', data.message || 'Failed', 'error');
                 }
-            })
-            .catch(error => {
-                Swal.fire('Error', 'Something went wrong', 'error');
             });
         }
     });
 }
 
+
 // Clear Wishlist
 function clearWishlist() {
     Swal.fire({
         title: 'Clear Wishlist',
-        text: 'Are you sure you want to clear your entire wishlist?',
+        text: 'Remove all items?',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#dc3545',
         cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Clear Wishlist'
+        confirmButtonText: 'Clear'
     }).then((result) => {
         if (result.isConfirmed) {
             fetch('/wishlist/clear', {
                 method: 'POST'
             })
-            .then(response => response.json())
+            .then(res => res.json())
             .then(data => {
                 if (data.success) {
+
+                    if (typeof updateNavbarCounts === "function") {
+                        updateNavbarCounts();
+                    }
+
                     Swal.fire({
                         title: 'Cleared!',
-                        text: 'Your wishlist has been cleared',
                         icon: 'success',
-                        timer: 1500,
+                        timer: 1000,
                         showConfirmButton: false
                     });
+
                     location.reload();
+
                 } else {
-                    Swal.fire('Error', data.message || 'Failed to clear wishlist', 'error');
+                    Swal.fire('Error', data.message || 'Failed', 'error');
                 }
-            })
-            .catch(error => {
-                Swal.fire('Error', 'Something went wrong', 'error');
             });
         }
     });
 }
+
+
+   const inactiveMessages = <%- JSON.stringify(inactiveMessages || []) %>;
+
+    if (inactiveMessages.length > 0) {
+
+        Swal.fire({
+            title: 'Some Wishlist Items Unavailable',
+            html: inactiveMessages.map(msg => `• ${msg}`).join('<br>'),
+            icon: 'warning',
+            confirmButtonColor: '#D4AF37'
+        });
+
+    }
 </script>
 
 </body>

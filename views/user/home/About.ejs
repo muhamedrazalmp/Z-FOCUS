@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About Z-FOCUS | Our Story & Vision</title>
+  
+  <!-- Bootstrap 5 + Icons + Google Fonts -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0a0a0a;
+      color: #f1f1f1;
+      overflow-x: hidden;
+    }
+
+    /* custom gold theme */
+    .text-gold {
+      color: #d4af37;
+    }
+    .bg-gold {
+      background-color: #d4af37;
+    }
+    .border-gold {
+      border-color: #d4af37;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #d4af37, #b8942e);
+      border: none;
+      color: #0a0a0a;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    .btn-gold:hover {
+      background: linear-gradient(135deg, #e2c15e, #c9a32b);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 20px rgba(212, 175, 55, 0.3);
+      color: #000;
+    }
+    .btn-outline-light {
+      border: 1px solid rgba(255,255,255,0.3);
+      transition: all 0.3s;
+    }
+    .btn-outline-light:hover {
+      background: rgba(212,175,55,0.15);
+      border-color: #d4af37;
+    }
+
+    /* movable illusion / floating animation */
+    .movable-illusion {
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(0.5deg); }
+    }
+
+    /* glass morphism cards */
+    .glass-card {
+      background: rgba(20, 20, 30, 0.7);
+      backdrop-filter: blur(12px);
+      border-radius: 28px;
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    }
+    .glass-card:hover {
+      transform: translateY(-8px) scale(1.01);
+      border-color: rgba(212, 175, 55, 0.5);
+      box-shadow: 0 20px 35px -12px rgba(0,0,0,0.5);
+    }
+
+    /* hero section with parallax style */
+    .hero-about {
+      background: radial-gradient(circle at 10% 30%, rgba(212,175,55,0.08), #050505);
+      min-height: 85vh;
+      display: flex;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-about::before {
+      content: "";
+      position: absolute;
+      width: 200%;
+      height: 200%;
+      background: url('https://images.unsplash.com/photo-1617013964328-dbd8a6c22222?q=80&w=2070&auto=format') center/cover no-repeat;
+      opacity: 0.08;
+      top: -50%;
+      left: -50%;
+      animation: slowPan 30s infinite alternate;
+      z-index: 0;
+    }
+    @keyframes slowPan {
+      0% { transform: scale(1) translate(0,0);}
+      100% { transform: scale(1.1) translate(2%, 1%);}
+    }
+
+    .stat-number {
+      font-size: 2.8rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #d4af37, #f5e19e);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* timeline / journey section */
+    .timeline-dot {
+      width: 16px;
+      height: 16px;
+      background: #d4af37;
+      border-radius: 50%;
+      position: relative;
+      box-shadow: 0 0 0 4px rgba(212,175,55,0.2);
+    }
+    .timeline-line {
+      position: relative;
+      padding-left: 2rem;
+    }
+    .timeline-line::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 20px;
+      bottom: -20px;
+      width: 2px;
+      background: linear-gradient(to bottom, #d4af37, rgba(212,175,55,0.2));
+    }
+    .timeline-item:last-child .timeline-line::before {
+      display: none;
+    }
+
+    /* team member hover */
+    .team-member {
+      transition: all 0.3s;
+    }
+    .team-member:hover {
+      transform: translateY(-12px);
+    }
+    .team-img {
+      width: 140px;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 3px solid #d4af37;
+      transition: 0.3s;
+    }
+    .team-member:hover .team-img {
+      transform: scale(1.02);
+      box-shadow: 0 10px 25px rgba(212,175,55,0.3);
+    }
+
+    /* values icons */
+    .value-icon {
+      font-size: 2.6rem;
+      background: rgba(212, 175, 55, 0.12);
+      width: 80px;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 30px;
+      margin-bottom: 1.2rem;
+      transition: all 0.3s;
+    }
+    .glass-value-card:hover .value-icon {
+      background: rgba(212, 175, 55, 0.25);
+      transform: scale(1.05);
+    }
+
+    /* footer style bridge */
+    footer {
+      background: #030303;
+      border-top: 1px solid rgba(212,175,55,0.2);
+      margin-top: 3rem;
+    }
+
+    /* responsive */
+    @media (max-width: 768px) {
+      .stat-number {
+        font-size: 2rem;
+      }
+      .hero-about {
+        min-height: auto;
+        padding: 4rem 0;
+      }
+      .team-img {
+        width: 100px;
+        height: 100px;
+      }
+    }
+
+    /* fade on scroll */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(35px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .fade-up.appear {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+       <%- include('../../partials/userHeader') %>
+
+<!-- BACKGROUND LAYER for moving effect (same as reference) -->
+<div id="bg-moving-layer" style="position: fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:-1; background: radial-gradient(circle at 20% 40%, #0f0f12, #000000);"></div>
+
+<!-- MAIN ABOUT HERO SECTION -->
+<section class="hero-about position-relative">
+  <div class="container py-5 position-relative" style="z-index: 2;">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <div class="movable-illusion">
+          <span class="badge bg-gold text-dark mb-3 px-4 py-2 rounded-pill fw-semibold">EST. 2020</span>
+        </div>
+        <h1 class="display-2 fw-bold mb-4">
+          We Don’t Just Capture <span class="text-gold">Moments.</span><br>We Engineer <span class="text-gold">Excellence.</span>
+        </h1>
+        <p class="fs-5 text-secondary mb-4" style="color: #aaa !important;">
+          From visionary engineers to passionate photographers — Z-FOCUS was born to merge cutting-edge optics 
+          with intuitive creativity. Every lens, every sensor, every detail is crafted for storytellers who never compromise.
+        </p>
+        <div class="d-flex flex-wrap gap-3 mb-5">
+          <a href="#story" class="btn btn-gold px-5 py-3 rounded-pill fw-semibold">Our Journey <i class="bi bi-arrow-right-short"></i></a>
+          <a href="/shop" class="btn btn-outline-light px-5 py-3 rounded-pill">Explore Gear</a>
+        </div>
+        <div class="d-flex gap-4 flex-wrap">
+          <div><span class="stat-number">4.0★</span> <span class="text-secondary">Rating (15k+ reviews)</span></div>
+          <div><span class="stat-number">5+</span> <span class="text-secondary">Global Awards</span></div>
+          <div><span class="stat-number">10k+</span> <span class="text-secondary">Community</span></div>
+        </div>
+      </div>
+      <div class="col-lg-5 d-none d-lg-block">
+        <div class="glass-card p-3 movable-illusion" style="background: rgba(0,0,0,0.45);">
+          <img src="/images/WhatsApp Image 2026-05-20 at 12.59.02 PM.jpeg" 
+               alt="Z-FOCUS camera craft" class="img-fluid rounded-4" 
+               style="object-fit: cover; height: 380px; width: 100%;"
+               onerror="this.src='https://via.placeholder.com/600x400?text=Z-FOCUS+Craft'">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- OUR MISSION & VISION (stats & glass) -->
+<section class="container py-5 mt-2">
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="glass-card p-5 h-100 fade-up">
+        <i class="bi bi-eye-fill fs-1 text-gold mb-3 d-block"></i>
+        <h2 class="fw-bold mb-3">Our Vision</h2>
+        <p class="text-secondary" style="line-height: 1.6;">To become the heartbeat of visual creation worldwide — where technology meets emotion. We envision a world where every photographer, filmmaker, and dreamer holds the power to translate their unique perspective into cinematic reality without boundaries.</p>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="glass-card p-5 h-100 fade-up">
+        <i class="bi bi-bullseye fs-1 text-gold mb-3 d-block"></i>
+        <h2 class="fw-bold mb-3">Our Mission</h2>
+        <p class="text-secondary" style="line-height: 1.6;">Democratize professional imaging by delivering uncompromising quality, relentless innovation, and creator-first design. We fuse art with science to build gear that feels like an extension of your soul — affordable, reliable, and legendary.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- THE JOURNEY TIMELINE (inspired by brand story) -->
+<section id="story" class="container py-5">
+  <div class="text-center mb-5">
+    <h2 class="fw-bold display-5">The <span class="text-gold">Z-FOCUS</span> Journey</h2>
+    <p class="text-secondary w-75 mx-auto">From a small studio in Tokyo to a global benchmark for visual excellence.</p>
+  </div>
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="timeline-item d-flex gap-4 mb-5 fade-up">
+        <div class="timeline-dot mt-2"></div>
+        <div class="timeline-line w-100">
+          <h4 class="text-gold fw-bold">2020 · The Spark</h4>
+          <p class="text-secondary">Founder and optical engineer Kenji Tanaka, frustrated with overpriced gear, prototypes the first Z-FOCUS prime lens inside a tiny garage. The mission: bring cinema-quality glass to independent creators.</p>
+        </div>
+      </div>
+      <div class="timeline-item d-flex gap-4 mb-5 fade-up">
+        <div class="timeline-dot mt-2"></div>
+        <div class="timeline-line w-100">
+          <h4 class="text-gold fw-bold">2021 · First Flagship Launch</h4>
+          <p class="text-secondary">Z-FOCUS X1 mirrorless camera shocks the industry with 8K RAW and dual-native ISO, winning “Best Innovation” at CES. Sold out in 48 hours, community explodes.</p>
+        </div>
+      </div>
+      <div class="timeline-item d-flex gap-4 mb-5 fade-up">
+        <div class="timeline-dot mt-2"></div>
+        <div class="timeline-line w-100">
+          <h4 class="text-gold fw-bold">2023 · Global Expansion</h4>
+          <p class="text-secondary">Opened R&D centers in Berlin & Singapore. Launched the legendary Cine-Line series, adopted by Oscar-nominated cinematographers. 500+ brand partners worldwide.</p>
+        </div>
+      </div>
+      <div class="timeline-item d-flex gap-4 fade-up">
+        <div class="timeline-dot mt-2"></div>
+        <div>
+          <h4 class="text-gold fw-bold">2025 & Beyond · Sustainable Vision</h4>
+          <p class="text-secondary">Carbon-neutral manufacturing, biodegradable packaging, and AI-powered autofocus that redefines speed. Join us in shaping the future of storytelling.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VALUES / CORE PILLARS - like feature grid from reference -->
+<section class="container py-5">
+  <div class="text-center mb-5">
+    <h2 class="fw-bold display-5">What <span class="text-gold">Drives</span> Us</h2>
+    <p class="text-secondary">The principles behind every shutter click, every pixel, every frame.</p>
+  </div>
+  <div class="row g-4">
+    <div class="col-md-3 col-sm-6">
+      <div class="glass-card p-4 text-center h-100 glass-value-card fade-up">
+        <div class="value-icon mx-auto"><i class="bi bi-gem text-gold"></i></div>
+        <h4 class="fw-bold">Precision</h4>
+        <p class="text-secondary small">Optical tolerances within 0.001mm. Every lens hand-calibrated.</p>
+      </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+      <div class="glass-card p-4 text-center h-100 glass-value-card fade-up">
+        <div class="value-icon mx-auto"><i class="bi bi-people-fill text-gold"></i></div>
+        <h4 class="fw-bold">Community First</h4>
+        <p class="text-secondary small">100+ ambassador creators, free workshops & global photo walks.</p>
+      </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+      <div class="glass-card p-4 text-center h-100 glass-value-card fade-up">
+        <div class="value-icon mx-auto"><i class="bi bi-tree-fill text-gold"></i></div>
+        <h4 class="fw-bold">Planet Focus</h4>
+        <p class="text-secondary small">Carbon offset shipping & recycled aluminum bodies.</p>
+      </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+      <div class="glass-card p-4 text-center h-100 glass-value-card fade-up">
+        <div class="value-icon mx-auto"><i class="bi bi-lightbulb-fill text-gold"></i></div>
+        <h4 class="fw-bold">Radical Innovation</h4>
+        <p class="text-secondary small">Open firmware updates & AI-driven future-ready tech.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TEAM SECTION – MEET THE MINDS (similar to testimonial style but leadership) -->
+<section class="container py-5">
+  <div class="text-center mb-5">
+    <h2 class="fw-bold display-5">The <span class="text-gold">Masters</span> Behind The Lens</h2>
+    <p class="text-secondary">Visionaries, engineers, and storytellers united by obsession for image-making.</p>
+  </div>
+  <div class="row g-5 justify-content-center">
+    <div class="col-md-4 text-center fade-up">
+      <div class="team-member">
+        <img src="/images/WhatsApp Image 2026-05-20 at 1.01.37 PM.jpeg" class="team-img mb-3" alt="CEO">
+        <h5 class="fw-bold mt-2">Razal</h5>
+        <p class="text-gold">Founder & CEO</p>
+        <p class="text-secondary small px-2"> ex-Nikon engineer. Dreams in bokeh.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NUMBERS / STATS SECTION (impressive metrics from brand) -->
+<section class="container my-4">
+  <div class="glass-card p-5 fade-up">
+    <div class="row text-center gy-4">
+      <div class="col-md-3">
+        <i class="bi bi-camera-reels-fill text-gold fs-1"></i>
+        <h3 class="text-gold fw-bold mt-2 stat-number">5K+</h3>
+        <p>Lenses & bodies shipped</p>
+      </div>
+      <div class="col-md-3">
+        <i class="bi bi-globe2 text-gold fs-1"></i>
+        <h3 class="text-gold fw-bold mt-2 stat-number">10+</h3>
+        <p>Countries with Z-FOCUS creators</p>
+      </div>
+      <div class="col-md-3">
+        <i class="bi bi-star-fill text-gold fs-1"></i>
+        <h3 class="text-gold fw-bold mt-2 stat-number">20+</h3>
+        <p>Industry recognitions</p>
+      </div>
+      <div class="col-md-3">
+        <i class="bi bi-people-fill text-gold fs-1"></i>
+        <h3 class="text-gold fw-bold mt-2 stat-number">5k+</h3>
+        <p>Active community members</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BRAND SHOWCASE (from reference, trust logos) -->
+<section class="container py-5">
+  <h2 class="fw-bold mb-4 text-center">Trusted By Industry <span class="text-gold">Leaders</span></h2>
+  <div class="brand-showcase" style="display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 2.5rem; padding: 1rem; background: rgba(0,0,0,0.2); border-radius: 40px;">
+    <div class="brand-item" style="opacity:0.7; transition:0.3s; filter:grayscale(1);"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/google/google-original.svg" height="40" alt="Google"></div>
+    <div class="brand-item" style="opacity:0.7; transition:0.3s; filter:grayscale(1);"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/facebook/facebook-original.svg" height="40"></div>
+    <div class="brand-item" style="opacity:0.7; transition:0.3s; filter:grayscale(1);"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/amazonwebservices/amazonwebservices-original-wordmark.svg" height="40"></div>
+    <div class="brand-item" style="opacity:0.7; transition:0.3s; filter:grayscale(1);"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/apple/apple-original.svg" height="40" style="filter:invert(1);"></div>
+    <div class="brand-item" style="opacity:0.7; transition:0.3s; filter:grayscale(1);"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/sony/sony-original.svg" height="40"></div>
+    <div class="brand-item" style="opacity:0.7; transition:0.3s; filter:grayscale(1);"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/reddit/reddit-original.svg" height="40"></div>
+  </div>
+</section>
+
+<!-- CTA SECTION (from reference style) -->
+<section class="container my-5">
+  <div class="cta-section" style="background: linear-gradient(135deg, #14141f, #050505); border-radius: 40px; padding: 4rem 2rem; text-align: center; position: relative; overflow: hidden;">
+    <div style="position: relative; z-index: 2;">
+      <h2 class="display-5 fw-bold mb-3 movable-illusion">Join The Focus Revolution</h2>
+      <p class="text-secondary mb-4 fs-5">Be part of a global family that sees beyond the ordinary.</p>
+      <div class="d-flex justify-content-center gap-3 flex-wrap">
+        <a href="/collection" class="btn btn-gold btn-lg px-5 rounded-pill">Shop Our Collection</a>
+      </div>
+      <p class="small text-secondary mt-4">⚡ Free shipping on orders over ₹50K | 2-Year Warranty</p>
+    </div>
+    <div style="position: absolute; top:-30%; left:-20%; width: 140%; height: 140%; background: radial-gradient(circle, rgba(212,175,55,0.08), transparent 70%); pointer-events: none;"></div>
+  </div>
+</section>
+
+   <%- include('../../partials/footer') %>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Parallax moving background effect as in original reference
+  const bgLayer = document.getElementById('bg-moving-layer');
+  document.addEventListener('mousemove', (e) => {
+    const { clientX, clientY } = e;
+    const centerX = window.innerWidth / 2;
+    const centerY = window.innerHeight / 2;
+    const bgX = (centerX - clientX) / 60;
+    const bgY = (centerY - clientY) / 60;
+    if (bgLayer) {
+      bgLayer.style.transform = `translate(${bgX}px, ${bgY}px) scale(1.02)`;
+    }
+  });
+  
+  // Intersection Observer for fade-up animation (cards)
+  const fadeElements = document.querySelectorAll('.fade-up');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('appear');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -20px 0px' });
+  fadeElements.forEach(el => observer.observe(el));
+  
+  // brand items hover transition (like original)
+  document.querySelectorAll('.brand-item').forEach(b => {
+    b.addEventListener('mouseenter', () => {
+      b.style.opacity = '1';
+      b.style.filter = 'grayscale(0)';
+      b.style.transform = 'scale(1.1)';
+    });
+    b.addEventListener('mouseleave', () => {
+      b.style.opacity = '0.7';
+      b.style.filter = 'grayscale(1)';
+      b.style.transform = 'scale(1)';
+    });
+  });
+</script>
+</body>
+</html>

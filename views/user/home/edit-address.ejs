@@ -9,6 +9,284 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
   <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================================
+       Z-FOCUS Profile Page Styles
+       Extracted from User Profile Page
+       ============================================ */
+
+    /* ---------- Global Scaling Boost ---------- */
+    body {
+      font-size: 1.15rem;
+      line-height: 1.6;
+      font-family: 'Inter', sans-serif;
+      background-color: #0a0a0a;
+      color: #f1f1f1;
+    }
+
+    /* ---------- Glass Card Component ---------- */
+    .glass-card {
+      padding: 2rem !important;
+      border-radius: 20px;
+      background: rgba(20, 20, 30, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(212, 175, 55, 0.5);
+    }
+
+    /* ---------- Glass Input Fields ---------- */
+    .glass-input {
+      background: rgba(15, 15, 20, 0.8) !important;
+      border: 1px solid rgba(212, 175, 55, 0.2) !important;
+      border-radius: 12px !important;
+      color: white !important;
+      padding: 0.75rem 1rem !important;
+      transition: all 0.3s ease;
+    }
+
+    .glass-input:focus {
+      background: rgba(20, 20, 30, 0.95) !important;
+      border-color: #d4af37 !important;
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2) !important;
+      color: white !important;
+      outline: none;
+    }
+
+    .glass-input::placeholder {
+      color: #6c757d;
+    }
+
+    .glass-input:read-only {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    /* Form Select */
+    .form-select.glass-input {
+      cursor: pointer;
+    }
+
+    /* Form Switch */
+    .form-check-input {
+      background-color: rgba(15, 15, 20, 0.8);
+      border-color: rgba(212, 175, 55, 0.3);
+      width: 3em;
+      height: 1.5em;
+      cursor: pointer;
+    }
+
+    .form-check-input:checked {
+      background-color: #d4af37;
+      border-color: #d4af37;
+    }
+
+    .form-check-input:focus {
+      border-color: #d4af37;
+      box-shadow: 0 0 0 0.2rem rgba(212, 175, 55, 0.25);
+    }
+
+    /* Invalid Feedback Styling */
+    .invalid-feedback {
+      color: #ff6b6b;
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+    }
+
+    .was-validated .glass-input:invalid,
+    .glass-input.is-invalid {
+      border-color: #ff6b6b !important;
+      box-shadow: 0 0 0 2px rgba(255, 107, 107, 0.2) !important;
+    }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      padding: 0.75rem 1.25rem;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      border-radius: 12px;
+      font-weight: 500;
+    }
+
+    /* Gold Button */
+    .btn-gold {
+      background: linear-gradient(135deg, #d4af37, #b8942e);
+      border: none;
+      color: #0a0a0a;
+      font-weight: 600;
+    }
+
+    .btn-gold:hover {
+      background: linear-gradient(135deg, #e2c15e, #c9a32b);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(212, 175, 55, 0.3);
+      color: #000;
+    }
+
+    /* Danger Button */
+    .btn-danger {
+      background: linear-gradient(135deg, #dc3545, #b02a37);
+      border: none;
+      font-weight: 600;
+    }
+
+    .btn-danger:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(220, 53, 69, 0.3);
+    }
+
+    /* Outline Secondary Button */
+    .btn-outline-secondary {
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #a0a0a0;
+      background: transparent;
+    }
+
+    .btn-outline-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: #d4af37;
+      color: #d4af37;
+      transform: translateY(-1px);
+    }
+
+    /* Outline Gold Button */
+    .btn-outline-gold {
+      border: 1px solid #d4af37;
+      color: #d4af37;
+      background: transparent;
+    }
+
+    .btn-outline-gold:hover {
+      background: #d4af37;
+      color: #0a0a0a;
+    }
+
+    /* Rounded Circle Button */
+    .rounded-circle {
+      border-radius: 50% !important;
+      width: 40px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 !important;
+    }
+
+    /* ---------- Badges ---------- */
+    .badge {
+      font-size: 0.95rem;
+      padding: 0.6em 1em;
+    }
+
+    .bg-gold {
+      background-color: #d4af37;
+    }
+
+    .bg-success-subtle {
+      background: rgba(25, 135, 84, 0.2);
+      color: #2fb344;
+    }
+
+    /* ---------- Text Colors ---------- */
+    .text-gold {
+      color: #d4af37;
+    }
+
+    .text-secondary {
+      color: #a0a0a0 !important;
+    }
+
+    .text-danger {
+      color: #ff6b6b !important;
+    }
+
+    .border-secondary-subtle {
+      border-color: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    /* ---------- Form Labels ---------- */
+    .form-label {
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      color: #d4af37;
+    }
+
+    /* ---------- Utility Classes ---------- */
+    .border-top {
+      border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 768px) {
+      body {
+        font-size: 1rem;
+      }
+      
+      .glass-card {
+        padding: 1.5rem !important;
+      }
+      
+      .btn {
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+      }
+    }
+
+    /* Animation Keyframes */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.4s ease;
+    }
+
+    .shake {
+      animation: shake 0.3s ease;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #1a1a2e;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #d4af37;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #b8942e;
+    }
+
+    /* Hover effects */
+    .form-control, .form-select {
+      transition: all 0.3s ease;
+    }
+  </style>
 </head>
 <body>
 
@@ -21,22 +299,28 @@
     <a href="/address" class="btn btn-sm btn-outline-secondary rounded-circle">
       <i class="bi bi-arrow-left"></i>
     </a>
-    <h4 class="fw-bold mb-0">Edit Address</h4>
+    <h4 class="fw-bold mb-0 text-gold">
+      <i class="bi bi-pencil-square me-2"></i> Edit Address
+    </h4>
   </div>
 
-  <div class="glass-card p-4 p-md-5 mx-auto" style="max-width: 760px;">
+  <div class="glass-card p-4 p-md-5 mx-auto fade-in" style="max-width: 760px;">
 
     <!-- ✅ ACTION + METHOD FIXED -->
     <form method="POST" action="/edit-address/<%= address._id %>" id="editAddressForm" novalidate>
 
+      <input type="hidden" name="from" value="<%= from %>">
+
       <!-- ADDRESS LABEL -->
       <div class="mb-4">
-        <label class="form-label small text-secondary">Address Label</label>
+        <label class="form-label small">
+          <i class="bi bi-tag me-1"></i> Address Label
+        </label>
         <select name="label" class="form-select glass-input" required>
-          <option value="Home" <%= address.label === 'Home' ? 'selected' : '' %>>Home</option>
-          <option value="Studio" <%= address.label === 'Studio' ? 'selected' : '' %>>Studio</option>
-          <option value="Office" <%= address.label === 'Office' ? 'selected' : '' %>>Office</option>
-          <option value="Other" <%= address.label === 'Other' ? 'selected' : '' %>>Other</option>
+          <option value="Home" <%= address.label === 'Home' ? 'selected' : '' %>>🏠 Home</option>
+          <option value="Studio" <%= address.label === 'Studio' ? 'selected' : '' %>>📸 Studio</option>
+          <option value="Office" <%= address.label === 'Office' ? 'selected' : '' %>>💼 Office</option>
+          <option value="Other" <%= address.label === 'Other' ? 'selected' : '' %>>📍 Other</option>
         </select>
         <div class="invalid-feedback">Please select an address label</div>
       </div>
@@ -44,7 +328,9 @@
       <!-- NAME & PHONE -->
       <div class="row g-3 mb-4">
         <div class="col-md-6">
-          <label class="form-label small text-secondary">Full Name</label>
+          <label class="form-label small">
+            <i class="bi bi-person me-1"></i> Full Name
+          </label>
           <input
             type="text"
             name="fullName"
@@ -54,20 +340,24 @@
             minlength="3"
             maxlength="50"
             pattern="^[a-zA-Z\s]+$"
+            placeholder="Enter full name"
           >
           <div class="invalid-feedback">Please enter a valid name (3-50 characters, letters only)</div>
         </div>
 
         <div class="col-md-6">
-          <label class="form-label small text-secondary">Phone Number</label>
+          <label class="form-label small">
+            <i class="bi bi-telephone me-1"></i> Phone Number
+          </label>
           <input
-            type="text"
+            type="tel"
             name="phone"
             class="form-control glass-input"
             value="<%= address.phone %>"
             required
             pattern="^[6-9]\d{9}$"
             maxlength="10"
+            placeholder="10-digit mobile number"
           >
           <div class="invalid-feedback">Please enter a valid 10-digit phone number</div>
         </div>
@@ -75,7 +365,9 @@
 
       <!-- STREET -->
       <div class="mb-4">
-        <label class="form-label small text-secondary">Street Address</label>
+        <label class="form-label small">
+          <i class="bi bi-house-door me-1"></i> Street Address
+        </label>
         <input
           type="text"
           name="street"
@@ -84,6 +376,7 @@
           required
           minlength="5"
           maxlength="100"
+          placeholder="House number, street, locality"
         >
         <div class="invalid-feedback">Please enter a valid street address (5-100 characters)</div>
       </div>
@@ -91,7 +384,9 @@
       <!-- CITY / STATE / PINCODE -->
       <div class="row g-3 mb-2">
         <div class="col-md-4">
-          <label class="form-label small text-secondary">City</label>
+          <label class="form-label small">
+            <i class="bi bi-building me-1"></i> City
+          </label>
           <input
             type="text"
             id="city"
@@ -101,12 +396,15 @@
             required
             minlength="2"
             maxlength="50"
+            placeholder="City name"
           >
           <div class="invalid-feedback">Please enter a valid city name</div>
         </div>
 
         <div class="col-md-4">
-          <label class="form-label small text-secondary">State</label>
+          <label class="form-label small">
+            <i class="bi bi-map me-1"></i> State
+          </label>
           <input
             type="text"
             id="state"
@@ -116,12 +414,15 @@
             required
             minlength="2"
             maxlength="50"
+            placeholder="State name"
           >
           <div class="invalid-feedback">Please enter a valid state name</div>
         </div>
 
         <div class="col-md-4">
-          <label class="form-label small text-secondary">Pincode</label>
+          <label class="form-label small">
+            <i class="bi bi-mailbox me-1"></i> Pincode
+          </label>
           <input
             type="text"
             id="pincode"
@@ -131,6 +432,7 @@
             value="<%= address.pincode %>"
             required
             pattern="^\d{6}$"
+            placeholder="6-digit pincode"
           >
           <div class="invalid-feedback">Please enter a valid 6-digit pincode</div>
         </div>
@@ -141,7 +443,9 @@
 
       <!-- COUNTRY -->
       <div class="mb-4">
-        <label class="form-label small text-secondary">Country</label>
+        <label class="form-label small">
+          <i class="bi bi-globe me-1"></i> Country
+        </label>
         <input
           type="text"
           name="country"
@@ -157,18 +461,21 @@
           class="form-check-input"
           type="checkbox"
           name="isDefault"
+          id="defaultSwitch"
           <%= address.isDefault ? 'checked' : '' %>
         >
-        <label class="form-check-label small text-secondary">
-          Set as default address
+        <label class="form-check-label small text-secondary" for="defaultSwitch">
+          <i class="bi bi-star text-gold me-1"></i> Set as default address
         </label>
       </div>
 
       <!-- ACTIONS -->
-      <div class="d-flex justify-content-end gap-3 pt-3 border-top border-secondary-subtle">
-        <a href="/address" class="btn btn-outline-secondary px-4">Cancel</a>
+      <div class="d-flex justify-content-end gap-3 pt-3 border-top">
+        <a href="/address" class="btn btn-outline-secondary px-4">
+          <i class="bi bi-x-lg me-2"></i> Cancel
+        </a>
 
-        <button type="submit" class="btn btn-danger px-4">
+        <button type="submit" class="btn btn-gold px-4">
           <i class="bi bi-save me-2"></i> Update Address
         </button>
       </div>
@@ -178,6 +485,9 @@
 </main>
 
 <%- include('../../partials/footer') %>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/userHeader.js"></script>
 
 <script>
   const pincodeInput = document.getElementById("pincode");
@@ -191,9 +501,8 @@
   const validatePin = async () => {
     const pincode = pincodeInput.value.trim();
     pinError.textContent = "";
-    cityInput.value = "";
-    stateInput.value = "";
-
+    
+    // Don't clear existing city/state if pincode is empty or invalid length
     if (!/^\d{6}$/.test(pincode)) return;
 
     if (controller) controller.abort();
@@ -208,14 +517,29 @@
 
       if (!data.success) {
         pinError.textContent = data.message;
+        pincodeInput.classList.add("is-invalid");
         return;
       }
 
-      cityInput.value = data.city;
-      stateInput.value = data.state;
+      // Only update if user hasn't manually edited city/state
+      if (!cityInput.value || cityInput.value === '<%= address.city %>') {
+        cityInput.value = data.city;
+      }
+      if (!stateInput.value || stateInput.value === '<%= address.state %>') {
+        stateInput.value = data.state;
+      }
+      
+      pincodeInput.classList.remove("is-invalid");
+      
+      // Visual feedback for successful validation
+      pincodeInput.style.borderColor = "#d4af37";
+      setTimeout(() => {
+        pincodeInput.style.borderColor = "";
+      }, 1500);
 
-    } catch {
+    } catch (err) {
       pinError.textContent = "Unable to validate pincode";
+      pincodeInput.classList.add("is-invalid");
     }
   };
 
@@ -224,28 +548,53 @@
 
   // Form validation
   form.addEventListener("submit", function(event) {
+    let isValid = true;
+    
     if (!form.checkValidity()) {
-      event.preventDefault();
-      event.stopPropagation();
+      isValid = false;
     }
     
     // Check if pincode validation returned an error
     if (pinError.textContent) {
+      isValid = false;
+      pincodeInput.classList.add("is-invalid");
+    }
+    
+    if (!isValid) {
       event.preventDefault();
       event.stopPropagation();
-      pincodeInput.classList.add("is-invalid");
+      // Add shake animation to invalid fields
+      const invalidFields = form.querySelectorAll(".is-invalid");
+      invalidFields.forEach(field => {
+        field.classList.add("shake");
+        setTimeout(() => field.classList.remove("shake"), 300);
+      });
     }
     
     form.classList.add("was-validated");
   });
 
-  // Remove invalid class on input
+  // Remove invalid class and validation styling on input
   const inputs = form.querySelectorAll("input, select");
   inputs.forEach(input => {
     input.addEventListener("input", function() {
       if (this.checkValidity()) {
         this.classList.remove("is-invalid");
       }
+    });
+  });
+
+  // Add fade-in animation for form fields on load
+  document.addEventListener('DOMContentLoaded', () => {
+    const formElements = form.querySelectorAll('.glass-input, .form-check, .btn');
+    formElements.forEach((el, index) => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(10px)';
+      el.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+      setTimeout(() => {
+        el.style.opacity = '1';
+        el.style.transform = 'translateY(0)';
+      }, index * 50);
     });
   });
 </script>

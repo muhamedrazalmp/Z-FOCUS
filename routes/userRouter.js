@@ -7,6 +7,8 @@ const userRouter = express.Router();
 
 userRouter.get('/', userController.getHomePage);
 
+userRouter.get('/collection',ensureAuth, userController.loadCollection);
+
 userRouter.get('/profile', userController.getProfilePage);
 
 userRouter.get('/edit', ensureAuth, userController.getEditProfile);
@@ -49,10 +51,15 @@ userRouter.post('/add-to-cart/:productId', ensureAuth, userController.addToCart)
 userRouter.post('/remove-from-cart/:productId', ensureAuth, userController.removeCart)
 userRouter.post('/update-cart-qty', ensureAuth, userController.updateCartQuantity);
 
+userRouter.get("/navbar-counts", ensureAuth, userController.getNavbarCounts);
+
 // CHECKOUT ROUTES
 userRouter.get('/checkout', ensureAuth, userController.loadcheckout);
 userRouter.post('/place-order', ensureAuth, userController.placeOrder);
 userRouter.post('/apply-coupon', ensureAuth, userController.applyCoupon);  
+
+userRouter.post('/create-razorpay-order', userController.createRazorpayOrder);
+userRouter.post('/verify-razorpay-payment', userController.verifyRazorpayPayment);
 
 //WALLET ROUTES
 userRouter.get('/wallet', ensureAuth, userController.getWalletPage);
@@ -68,5 +75,8 @@ userRouter.get('/orders/:id', ensureAuth, userController.getOrderDetail);
 userRouter.post('/orders/:id/cancel', ensureAuth, userController.cancelOrder);
 userRouter.post('/orders/:id/return', ensureAuth, userController.returnOrder);
 userRouter.get('/orders/:id/invoice', ensureAuth, userController.downloadInvoice);
+
+userRouter.get('/About',ensureAuth,userController.aboutPage)
+userRouter.get('/contact',ensureAuth,userController.ContactPage);
 
 export default userRouter;

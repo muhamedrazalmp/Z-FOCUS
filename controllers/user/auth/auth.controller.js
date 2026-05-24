@@ -55,7 +55,7 @@ export const postLogin = async (req, res) => {
     }
 
     if (user.isBlocked) {
-      req.flash('error', 'Access denied');
+      req.flash('error', 'Your account has been blocked');
       return res.redirect('/login');
     }
 

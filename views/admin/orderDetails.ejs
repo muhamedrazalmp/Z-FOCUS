@@ -10,20 +10,42 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <style>
+        /* --- PREMIUM REFINEMENTS --- */
         :root {
-            --bg-dark: #080a0f;
-            --card-bg: rgba(18, 22, 30, 0.75);
-            --gold-primary: #ffb703;
-            --sidebar-width: 260px; /* Adjust this to match your sidebar actual width */
-            --header-height: 70px;  /* Adjust this to match your header actual height */
+            --bg-dark: #0a0c12;
+            --bg-elevated: #11141c;
+            --card-bg: rgba(17, 20, 28, 0.85);
+            --card-border: rgba(255, 255, 255, 0.06);
+            --gold-primary: #d4af37;
+            --gold-glow: rgba(212, 175, 55, 0.15);
+            --gold-gradient: linear-gradient(135deg, #e4c580 0%, #d4af37 50%, #aa7c11 100%);
+            --text-muted: #8e94a3;
+            --sidebar-width: 260px;
+            --header-height: 70px;
+            --transition-smooth: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
         }
 
         body {
             background-color: var(--bg-dark);
-            color: #fff;
-            font-family: 'Inter', sans-serif;
+            color: #edeff5;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
             margin: 0;
             overflow-x: hidden;
+            letter-spacing: -0.01em;
+        }
+
+        /* Smooth scrolling & subtle texture */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(circle at 25% 40%, rgba(212, 175, 55, 0.02) 0%, transparent 1.5px);
+            background-size: 28px 28px;
+            pointer-events: none;
+            z-index: 0;
         }
 
         /* Fixed Header Logic */
@@ -34,6 +56,9 @@
             width: 100%;
             height: var(--header-height);
             z-index: 1030;
+            backdrop-filter: blur(12px);
+            background: rgba(10, 12, 18, 0.85);
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
         }
 
         /* Fixed Sidebar Logic */
@@ -45,140 +70,272 @@
             height: calc(100vh - var(--header-height));
             overflow-y: auto;
             z-index: 1020;
+            background: rgba(12, 15, 22, 0.7);
+            backdrop-filter: blur(8px);
+            border-right: 1px solid rgba(212, 175, 55, 0.1);
         }
 
         /* Main Content Layout */
         .main-wrapper {
             display: flex;
-            margin-top: var(--header-height); /* Push down below header */
+            margin-top: var(--header-height);
         }
 
         .main-content {
-            padding: 30px;
+            padding: 32px 36px;
             flex-grow: 1;
-            margin-left: var(--sidebar-width); /* Push right past sidebar */
+            margin-left: var(--sidebar-width);
             min-height: calc(100vh - var(--header-height));
+            position: relative;
+            z-index: 1;
         }
 
-        /* Responsiveness: Collapse margin on small screens if sidebar hides */
         @media (max-width: 991.98px) {
             .main-content {
                 margin-left: 0;
-                padding: 15px;
+                padding: 20px;
             }
         }
 
+        /* Premium Typography & Glow */
         .page-header {
-            margin-bottom: 30px;
+            margin-bottom: 42px;
+            position: relative;
         }
 
         .page-title {
-            font-size: 2rem;
+            font-size: 2.2rem;
             font-weight: 700;
-            background: linear-gradient(135deg, #ffb703, #ff8203);
+            background: var(--gold-gradient);
             -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
             background-clip: text;
+            color: transparent;
+            letter-spacing: -0.02em;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            margin-bottom: 4px;
         }
 
+        .page-header p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        /* Luxury Cards */
         .detail-card {
             background: var(--card-bg);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 16px;
-            padding: 24px;
-            margin-bottom: 20px;
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 28px;
+            padding: 28px;
+            margin-bottom: 28px;
+            transition: var(--transition-smooth);
+            box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.4);
         }
 
-        .status-badge {
-            padding: 6px 16px;
-            border-radius: 20px;
-            font-size: 0.8rem;
+        .detail-card:hover {
+            border-color: rgba(212, 175, 55, 0.3);
+            box-shadow: 0 20px 32px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(212, 175, 55, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .detail-card h5 {
             font-weight: 600;
-            text-transform: uppercase;
+            font-size: 1.2rem;
+            letter-spacing: -0.2px;
+            border-left: 3px solid var(--gold-primary);
+            padding-left: 14px;
+            margin-bottom: 22px;
+            color: #f5f0e6;
         }
 
-        .status-pending { background: rgba(255, 183, 3, 0.2); color: var(--gold-primary); }
-        .status-processing { background: rgba(0, 123, 255, 0.2); color: #007bff; }
-        .status-shipped { background: rgba(0, 123, 255, 0.2); color: #007bff; }
-        .status-delivered { background: rgba(40, 167, 69, 0.2); color: #28a745; }
-        .status-cancelled { background: rgba(220, 53, 69, 0.2); color: #dc3545; }
+        .detail-card h5 i {
+            color: var(--gold-primary);
+            margin-right: 10px;
+            font-size: 1.2rem;
+        }
 
+        /* Status badges — refined */
+        .status-badge {
+            padding: 6px 18px;
+            border-radius: 100px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            backdrop-filter: blur(4px);
+            display: inline-block;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        .status-pending { background: rgba(212, 175, 55, 0.18); color: #e4b641; border: 0.5px solid rgba(212, 175, 55, 0.4); }
+        .status-processing { background: rgba(0, 162, 255, 0.12); color: #5db0e2; border: 0.5px solid rgba(0, 162, 255, 0.3); }
+        .status-shipped { background: rgba(0, 162, 255, 0.12); color: #5db0e2; border: 0.5px solid rgba(0, 162, 255, 0.3); }
+        .status-delivered { background: rgba(46, 204, 113, 0.12); color: #2ecc71; border: 0.5px solid rgba(46, 204, 113, 0.4); }
+        .status-cancelled { background: rgba(231, 76, 60, 0.12); color: #e65c4f; border: 0.5px solid rgba(231, 76, 60, 0.3); }
+
+        /* Premium Table */
         .order-table {
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 20px;
             overflow: hidden;
+            backdrop-filter: blur(2px);
         }
 
         .order-table th {
-            background: rgba(255, 183, 3, 0.1);
+            background: rgba(212, 175, 55, 0.08);
             color: var(--gold-primary);
-            border: none;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+            padding: 16px 12px;
         }
 
         .order-table td {
-            border-color: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.04);
             vertical-align: middle;
+            padding: 14px 12px;
+            font-weight: 450;
         }
 
+        .order-table tfoot tr td {
+            font-weight: 600;
+            border-top: 1px solid rgba(212, 175, 55, 0.2);
+        }
+        .table-warning td {
+            background: rgba(212, 175, 55, 0.08);
+            font-weight: 700;
+            color: #f0e0aa;
+        }
+
+        /* Buttons & Actions */
         .btn-action {
-            padding: 8px 16px;
-            border-radius: 8px;
+            padding: 8px 20px;
+            border-radius: 40px;
             border: 1px solid rgba(255, 255, 255, 0.2);
-            background: transparent;
-            color: #fff;
+            background: rgba(20, 24, 32, 0.7);
+            backdrop-filter: blur(4px);
+            color: #f0f0f0;
             text-decoration: none;
-            transition: all 0.3s ease;
+            transition: var(--transition-smooth);
+            font-weight: 500;
+            font-size: 0.85rem;
         }
 
         .btn-action:hover {
             background: var(--gold-primary);
-            color: #000;
+            color: #0a0c12;
             border-color: var(--gold-primary);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px rgba(212, 175, 55, 0.25);
         }
 
         .btn-gold {
-            background: linear-gradient(135deg, #ffb703, #ff8203);
-            color: #000;
+            background: var(--gold-gradient);
+            color: #0a0c12;
             border: none;
-            padding: 10px 24px;
-            border-radius: 8px;
-            font-weight: 600;
+            padding: 12px 20px;
+            border-radius: 40px;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+            transition: var(--transition-smooth);
+            box-shadow: 0 6px 12px -6px rgba(0,0,0,0.3);
         }
 
+        .btn-gold:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.03);
+            box-shadow: 0 12px 20px -10px rgba(212, 175, 55, 0.4);
+        }
+
+        /* Timeline Refinement */
         .tracking-timeline {
             position: relative;
-            padding-left: 30px;
+            padding-left: 28px;
         }
 
         .timeline-item {
             position: relative;
-            padding-bottom: 30px;
+            padding-bottom: 28px;
+        }
+
+        .timeline-item:last-child {
+            padding-bottom: 0;
         }
 
         .timeline-item::before {
             content: '';
             position: absolute;
             left: -20px;
-            top: 5px;
-            width: 12px;
-            height: 12px;
+            top: 6px;
+            width: 10px;
+            height: 10px;
             border-radius: 50%;
             background: var(--gold-primary);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.3);
+            transition: 0.2s;
         }
 
         .timeline-item::after {
             content: '';
             position: absolute;
-            left: -15px;
-            top: 17px;
-            width: 2px;
+            left: -15.5px;
+            top: 18px;
+            width: 1px;
             height: calc(100% - 12px);
-            background: rgba(255, 183, 3, 0.3);
+            background: linear-gradient(to bottom, rgba(212, 175, 55, 0.5), rgba(212, 175, 55, 0.1));
         }
 
         .timeline-item:last-child::after {
             display: none;
+        }
+
+        .timeline-item strong {
+            font-weight: 700;
+            color: #e9e2cf;
+        }
+
+        /* Additional micro-details */
+        .text-muted, small.text-muted {
+            color: var(--text-muted) !important;
+            font-size: 0.7rem;
+            font-weight: 400;
+        }
+        p strong {
+            color: #dadff0;
+            font-weight: 600;
+        }
+        .col-md-6 p, .col-md-4 p {
+            margin-bottom: 10px;
+        }
+
+        hr {
+            background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.3), transparent);
+            height: 1px;
+            border: 0;
+        }
+
+        /* Custom scroll */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #14181f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--gold-primary);
+            border-radius: 10px;
+        }
+
+        /* Gradient text for totals */
+        .order-table tfoot .table-warning td strong {
+            background: var(--gold-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 800;
         }
     </style>
 </head>
@@ -191,8 +348,8 @@
         <div class="main-content">
             <div class="page-header d-flex justify-content-between align-items-center">
                 <div>
-                    <h1 class="page-title">Order Details</h1>
-                    <p class="text-muted">Order #<%= order.orderId %></p>
+                    <h1 class="page-title">Order Overview</h1>
+                    <p class="text-muted">Reference • #<%= order.orderId %> <span style="margin: 0 8px;">✦</span> <span class="status-badge status-<%= order.status.toLowerCase() %>"><%= order.status %></span></p>
                 </div>
                 <div>
                     <button class="btn-action me-2" onclick="window.print()">
@@ -210,7 +367,7 @@
                         <h5 class="mb-3"><i class="bi bi-box-seam me-2"></i>Order Information</h5>
                         <div class="row mb-4">
                             <div class="col-md-6">
-                                <p><strong>Order ID:</strong> #<%= order.orderId %></p>
+                                <p><strong>Order ID:</strong> <span style="font-family: monospace; letter-spacing: 0.5px;">#<%= order.orderId %></span></p>
                                 <p><strong>Order Date:</strong> <%= new Date(order.createdAt).toLocaleString() %></p>
                                 <p><strong>Status:</strong> <span class="status-badge status-<%= order.status.toLowerCase() %>"><%= order.status %></span></p>
                             </div>
@@ -230,8 +387,8 @@
                                     <tr>
                                         <th>Product</th>
                                         <th>Quantity</th>
-                                        <th>Price</th>
-                                        <th>Total</th>
+                                        <th>Unit Price</th>
+                                        <th>Line Total</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -241,27 +398,27 @@
                                                 <strong><%= item.product?.name || 'Unknown Product' %></strong>
                                                 <div class="small text-muted">SKU: <%= item.product?.sku || 'N/A' %></div>
                                             </td>
-                                            <td><%= item.quantity %></td>
-                                            <td>₹<%= item.price.toLocaleString() %></td>
-                                            <td>₹<%= (item.price * item.quantity).toLocaleString() %></td>
+                                            <td><%= item.quantity %> </td>
+                                            <td><span style="font-weight: 500;">₹<%= item.price.toLocaleString() %></span></td>
+                                            <td><span style="font-weight: 500;">₹<%= (item.price * item.quantity).toLocaleString() %></span></td>
                                         </tr>
                                     <% }) %>
                                 </tbody>
                                 <tfoot>
                                     <tr class="table-active">
-                                        <td colspan="3" class="text-end"><strong>Subtotal:</strong></td>
-                                        <td>₹<%= (orderSummary?.subtotal || 0).toLocaleString() %></td>
+                                        <td colspan="3" class="text-end"><strong>Subtotal</strong></td>
+                                        <td>₹<%= (orderSummary?.subtotal || 0).toLocaleString() %> </td>
                                     </tr>
                                     <tr>
-                                        <td colspan="3" class="text-end">Tax:</td>
-                                        <td>₹<%= (orderSummary?.tax || 0).toLocaleString() %></td>
+                                        <td colspan="3" class="text-end">Tax (GST)</td>
+                                        <td>₹<%= (orderSummary?.tax || 0).toLocaleString() %> </td>
                                     </tr>
                                     <tr>
-                                        <td colspan="3" class="text-end">Shipping:</td>
-                                        <td>₹<%= (orderSummary?.shipping || 0).toLocaleString() %></td>
+                                        <td colspan="3" class="text-end">Shipping & Handling</td>
+                                        <td>₹<%= (orderSummary?.shipping || 0).toLocaleString() %> </td>
                                     </tr>
                                     <tr class="table-warning">
-                                        <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                        <td colspan="3" class="text-end"><strong>Grand Total</strong></td>
                                         <td><strong>₹<%= (orderSummary?.total || 0).toLocaleString() %></strong></td>
                                     </tr>
                                 </tfoot>
@@ -272,20 +429,20 @@
 
                 <div class="col-md-4">
                     <div class="detail-card">
-                        <h5 class="mb-3"><i class="bi bi-person me-2"></i>Customer Information</h5>
-                        <p><strong>Name:</strong> <%= order.user?.username || 'Guest' %></p>
-                        <p><strong>Email:</strong> <%= order.user?.email || 'N/A' %></p>
-                        <p><strong>Phone:</strong> <%= order.user?.phone || 'N/A' %></p>
+                        <h5 class="mb-3"><i class="bi bi-person-circle me-2"></i>Customer Profile</h5>
+                        <p><strong>Full name</strong><br><span style="font-size: 1rem;"><%= order.user?.username || 'Guest' %></span></p>
+                        <p><strong>Email Address</strong><br><%= order.user?.email || 'N/A' %></p>
+                        <p><strong>Phone Number</strong><br><%= order.user?.phone || 'N/A' %></p>
                     </div>
 
                     <div class="detail-card">
-                        <h5 class="mb-3"><i class="bi bi-geo-alt me-2"></i>Shipping Address</h5>
+                        <h5 class="mb-3"><i class="bi bi-geo-alt-fill me-2"></i>Delivery Address</h5>
                         <% 
                         let hasAddress = false;
                         if (order.address && order.address.street) {
                             hasAddress = true;
                         %>
-                            <p><%= order.address.street %></p>
+                            <p style="line-height: 1.5;"><%= order.address.street %></p>
                             <% if (order.address.city || order.address.state || order.address.pincode) { %>
                                 <p>
                                     <%= order.address.city ? order.address.city : '' %>
@@ -326,14 +483,14 @@
                     </div>
 
                     <div class="detail-card">
-                        <h5 class="mb-3"><i class="bi bi-gear me-2"></i>Order Actions</h5>
-                        <div class="d-grid gap-2">
+                        <h5 class="mb-3"><i class="bi bi-sliders2 me-2"></i>Order Actions</h5>
+                        <div class="d-grid gap-3">
                             <% if (order.status === 'Pending') { %>
                                 <button class="btn-gold" onclick="updateStatus('<%= order._id %>', 'Processing')">
-                                    <i class="bi bi-arrow-clockwise me-2"></i>Process Order
+                                    <i class="bi bi-arrow-repeat me-2"></i>Process Order
                                 </button>
-                                <button class="btn-action" onclick="cancelOrder('<%= order._id %>')" style="background: #dc3545; color: white;">
-                                    <i class="bi bi-x-circle me-2"></i>Cancel Order
+                                <button class="btn-action" onclick="cancelOrder('<%= order._id %>')" style="background: rgba(220, 53, 69, 0.18); color: #ff8a7a; border-color: rgba(220, 53, 69, 0.3);">
+                                    <i class="bi bi-x-lg me-2"></i>Cancel Order
                                 </button>
                             <% } %>
                             <% if (order.status === 'Processing') { %>
@@ -343,7 +500,7 @@
                             <% } %>
                             <% if (order.status === 'Shipped') { %>
                                 <button class="btn-gold" onclick="updateStatus('<%= order._id %>', 'Delivered')">
-                                    <i class="bi bi-check-circle me-2"></i>Mark as Delivered
+                                    <i class="bi bi-check2-circle me-2"></i>Confirm Delivery
                                 </button>
                             <% } %>
                         </div>
@@ -376,9 +533,11 @@ function updateStatus(orderId, status) {
         text: `Are you sure you want to mark this order as ${status}?`,
         icon: 'question',
         showCancelButton: true,
-        confirmButtonColor: '#ffb703',
-        cancelButtonColor: '#d33',
-        confirmButtonText: 'Yes, update it!'
+        confirmButtonColor: '#d4af37',
+        cancelButtonColor: '#3a3f4b',
+        confirmButtonText: 'Yes, update it!',
+        background: '#11141c',
+        color: '#edeff5'
     }).then((result) => {
         if (result.isConfirmed) {
             fetch(`/admin/orders/${orderId}/status`, {
@@ -391,8 +550,14 @@ function updateStatus(orderId, status) {
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    Swal.fire('Updated!', `Order status has been updated to ${status}.`, 'success')
-                    .then(() => {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Order Updated',
+                        text: `Status changed to ${status}.`,
+                        background: '#11141c',
+                        color: '#edeff5',
+                        confirmButtonColor: '#d4af37'
+                    }).then(() => {
                         window.location.reload();
                     });
                 } else {
@@ -413,9 +578,11 @@ function cancelOrder(orderId) {
         text: 'Are you sure you want to cancel this order? This action cannot be undone.',
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#d33',
-        cancelButtonColor: '#3085d6',
-        confirmButtonText: 'Yes, cancel it!'
+        confirmButtonColor: '#b33',
+        cancelButtonColor: '#3a3f4b',
+        confirmButtonText: 'Yes, cancel it!',
+        background: '#11141c',
+        color: '#edeff5'
     }).then((result) => {
         if (result.isConfirmed) {
             fetch(`/admin/orders/${orderId}/status`, {
@@ -428,8 +595,14 @@ function cancelOrder(orderId) {
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    Swal.fire('Cancelled!', 'Order has been cancelled.', 'success')
-                    .then(() => {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Order Cancelled',
+                        text: 'The order has been successfully cancelled.',
+                        background: '#11141c',
+                        color: '#edeff5',
+                        confirmButtonColor: '#d4af37'
+                    }).then(() => {
                         window.location.reload();
                     });
                 } else {

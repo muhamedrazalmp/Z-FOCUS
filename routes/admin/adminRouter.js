@@ -12,8 +12,6 @@ router.get('/customers', ensureAdmin, adminController.showCustomers);
 router.patch('/customers/toggle-block/:id', ensureAdmin, adminController.toggleBlockCustomer);
 router.delete('/customers/delete/:id', ensureAdmin, adminController.deleteCustomer);
 
-router.get('/edit-customer/:id', ensureAdmin, adminController.showEditCustomer);
-router.post('/edit-customer/:id', ensureAdmin, adminController.updateCustomer);
 
 router.get("/categories",ensureAdmin, adminController.loadCategory);
 router.get("/categories/:id",ensureAdmin, adminController.getCategory);

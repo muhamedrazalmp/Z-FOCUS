@@ -8,6 +8,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <link rel="stylesheet" href="/css/style.css">
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <style>
@@ -209,6 +210,88 @@
             background: var(--gold);
             border-radius: 10px;
         }
+
+
+
+
+        .summary-card {
+    background: var(--glass);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 25px;
+}
+
+.btn-apply {
+    background: transparent;
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    transition: 0.3s;
+}
+
+.btn-apply:hover {
+    background: var(--gold);
+    color: #000;
+}
+
+.coupon-list-item {
+    background: rgba(255,255,255,0.05);
+    border: 1px dashed var(--gold);
+    border-radius: 15px;
+    padding: 15px;
+    margin-bottom: 12px;
+    transition: 0.3s;
+}
+
+.coupon-list-item:hover {
+    background: rgba(212, 175, 55, 0.1);
+}
+
+.modal-content {
+    background: var(--charcoal);
+    border: 1px solid var(--gold);
+    border-radius: 24px;
+    color: #fff;
+}
+
+.view-coupons-link {
+    color: var(--gold);
+    font-size: 0.8rem;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.summary-total-value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--gold);
+    text-shadow: 0 0 10px var(--gold-glow);
+}
+
+.btn-checkout {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    padding: 12px 0;
+    border-radius: 14px;
+    border: none;
+    background: var(--gold);
+    color: #000 !important;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 15px var(--gold-glow);
+    transition: all 0.3s;
+}
+
+.btn-checkout:hover {
+    background: #fff;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px var(--gold-glow);
+}
     </style>
 </head>
 
@@ -238,7 +321,7 @@
 
 <div class="row g-5">
 
-    <!-- LEFT COLUMN: Address + Order Items (with full cart details) + Payment -->
+    
     <div class="col-lg-8">
 
         <!-- SHIPPING ADDRESS SECTION (unchanged functionality) -->
@@ -362,7 +445,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="w-100">
-                        <input type="radio" name="paymentMethod" value="razorpay" disabled>
+                        <input type="radio" name="paymentMethod" value="razorpay" class="payment-radio">
                         <div class="glass-card p-4 text-center payment-option h-100">
                             <i class="bi bi-lightning-charge fs-2 mb-2 d-block"></i>
                             <span class="fw-bold d-block">Razorpay</span>
@@ -374,61 +457,178 @@
         </section>
     </div>
 
-    <!-- RIGHT COLUMN: ORDER SUMMARY (completely preserving original functionality and style, but integrating cart totals exactly) -->
-    <div class="col-lg-4">
-        <div class="glass-card p-4 sticky-top" style="top: 100px; z-index: 1;">
-            <h4 class="fw-bold mb-4">Order <span class="text-gold">Summary</span></h4>
+    <!-- RIGHT COLUMN: ORDER SUMMARY -->
+<div class="col-lg-4">
+    <div class="summary-card sticky-top" style="top: 100px;">
+        <h5 class="fw-bold mb-4" style="letter-spacing: 1px;">Order Summary</h5>
 
-            <!-- Coupon section (same as cart's coupon look & feel) -->
-            <div class="mb-4">
-                <label class="small text-secondary mb-2">Have a coupon?</label>
-                <div class="input-group">
-                    <input type="text" id="couponCodeInput" class="form-control coupon-input" placeholder="Coupon Code">
-                    <button class="btn btn-gold px-3" type="button" id="applyCouponBtn">Apply</button>
+        <div class="mb-4">
+            <label class="small text-muted mb-2">Have a coupon?</label>
+
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="couponCodeInput" 
+                    class="form-control coupon-input" 
+                    placeholder="Enter code"
+                >
+
+                <button 
+                    class="btn btn-apply" 
+                    type="button" 
+                    id="applyCouponBtn">
+                    Apply
+                </button>
+            </div>
+
+            <% if(appliedCouponCode) { %>
+                <div class="mt-2">
+                    <span class="text-success small">
+                        Coupon Applied:
+                        <strong><%= appliedCouponCode %></strong>
+                    </span>
                 </div>
-                <p class="small mt-2 text-secondary">
-                    Try <span class="text-gold fw-bold">Z-FOCUS10</span> for extra savings
-                </p>
-            </div>
+            <% } %>
 
-            <hr class="border-secondary opacity-25">
-
-            <!-- Dynamic pricing based on cart data passed from backend (mirroring cart summary) -->
-            <div class="summary-row mt-4">
-                <span class="text-secondary">Total MRP</span>
-                <span>₹<%= cartTotalMrp ? cartTotalMrp.toLocaleString() : '0' %></span>
-            </div>
-
-            <div class="summary-row">
-                <span class="text-secondary">Coupon Discount</span>
-                <span class="text-success" id="discountDisplay">-₹<%= (couponDiscount || 0).toLocaleString() %></span>
-            </div>
-
-            <div class="summary-row">
-                <span class="text-secondary">GST (18%)</span>
-                <span id="gstDisplay">₹<%= ((cartSubtotalAfterDiscount || (cartTotalMrp || 0)) * 0.18).toLocaleString() %></span>
-            </div>
-
-            <div class="summary-row">
-                <span class="text-secondary">Shipping</span>
-                <span class="<%= shippingCost ? '' : 'text-success' %>" id="shippingDisplay">
-                    <%= shippingCost ? "₹" + shippingCost.toLocaleString() : "FREE" %>
+            <div class="mt-2 text-end">
+                <span 
+                    class="view-coupons-link" 
+                    data-bs-toggle="modal" 
+                    data-bs-target="#couponsModal">
+                    View Available Coupons
                 </span>
             </div>
+        </div>
 
-            <hr class="border-secondary opacity-25 my-4">
+        <div class="summary-row d-flex justify-content-between mb-2">
+            <span style="color: #fff;">Total MRP</span>
 
-            <div class="summary-row mb-4">
-                <h5 class="fw-bold">Payable Amount</h5>
-                <h5 class="fw-bold text-gold" id="payableAmount">₹<%= finalPayable.toLocaleString() %></h5>
+            <span style="color: #fff;">
+                ₹<%= cartTotalMrp.toLocaleString() %>
+            </span>
+        </div>
+
+        <div class="summary-row d-flex justify-content-between mb-2">
+            <span style="color: #fff;">Coupon Discount</span>
+
+            <span class="text-success" id="discountDisplay">
+                -₹<%= (couponDiscount || 0).toLocaleString() %>
+            </span>
+        </div>
+
+        <div class="summary-row d-flex justify-content-between mb-2">
+            <span style="color: #fff;">GST (18%)</span>
+
+            <span style="color: #fff;" id="gstDisplay">
+                ₹<%= ((cartSubtotalAfterDiscount || cartTotalMrp) * 0.18).toLocaleString(undefined, { maximumFractionDigits: 2 }) %>
+            </span>
+        </div>
+
+        <div class="summary-row d-flex justify-content-between mb-3">
+            <span style="color: #fff;">Shipping</span>
+
+            <span 
+                id="shippingDisplay"
+                class="<%= shippingCost ? '' : 'text-success' %>" 
+                style="<%= shippingCost ? 'color: #fff;' : '' %>">
+
+                <%= shippingCost ? "₹" + shippingCost.toLocaleString() : "FREE" %>
+            </span>
+        </div>
+
+        <hr class="border-secondary opacity-25">
+
+        <div class="d-flex justify-content-between align-items-center my-4">
+            <span class="fw-bold">Total Amount</span>
+
+            <span class="summary-total-value" id="payableAmount">
+                ₹<%= finalPayable.toLocaleString(undefined, { maximumFractionDigits: 2 }) %>
+            </span>
+        </div>
+
+        <button 
+            type="submit" 
+            class="btn-checkout text-decoration-none">
+            Proceed to Checkout
+        </button>
+
+        <div 
+            class="text-center mt-3" 
+            style="font-size: 0.7rem; color: var(--text-muted);">
+
+            <i class="bi bi-patch-check-fill text-gold me-1"></i>
+            SSL SECURE CHECKOUT
+        </div>
+    </div>
+</div>
+
+<!-- COUPON MODAL -->
+<div class="modal fade" id="couponsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            
+            <div class="modal-header border-0">
+                <h5 
+                    class="modal-title fw-bold" 
+                    style="color: var(--gold);">
+                    Available Coupons
+                </h5>
+
+                <button 
+                    type="button" 
+                    class="btn-close btn-close-white" 
+                    data-bs-dismiss="modal" 
+                    aria-label="Close">
+                </button>
             </div>
 
-            <button type="submit" class="btn btn-gold w-100 py-3 rounded-pill mb-3 fw-bold fs-5">
-                Confirm Order <i class="bi bi-arrow-right ms-2"></i>
-            </button>
+            <div class="modal-body">
 
-            <div class="text-center opacity-50 small">
-                <i class="bi bi-shield-lock me-1"></i> SSL SECURE CHECKOUT
+                <% if (typeof coupons !== 'undefined' && coupons.length > 0) { %>
+
+                    <% coupons.forEach(coupon => { %>
+
+                        <div class="coupon-list-item d-flex justify-content-between align-items-center">
+
+                            <div>
+                                <div 
+                                    class="fw-bold text-uppercase" 
+                                    style="color: var(--gold); letter-spacing: 1px;">
+
+                                    <%= coupon.code %>
+                                </div>
+
+                                <div class="small text-muted">
+                                    <%= coupon.description %>
+                                </div>
+
+                                <div 
+                                    class="extra-small text-white-50" 
+                                    style="font-size: 0.7rem;">
+
+                                    Min Purchase: ₹<%= coupon.minPurchase %>
+                                </div>
+                            </div>
+
+                            <button 
+                                class="btn btn-sm btn-apply" 
+                                onclick="copyAndApply('<%= coupon.code %>')" 
+                                data-bs-dismiss="modal">
+
+                                Apply
+                            </button>
+                        </div>
+
+                    <% }) %>
+
+                <% } else { %>
+
+                    <p class="text-center text-muted">
+                        No coupons available at the moment.
+                    </p>
+
+                <% } %>
+
             </div>
         </div>
     </div>
@@ -558,21 +758,38 @@
     // ============================================
     // FORM VALIDATION (preserved original behavior)
     // ============================================
-    document.getElementById("checkoutForm")?.addEventListener("submit", function (e) {
-        const address = document.querySelector('input[name="selectedAddress"]:checked');
-        const payment = document.querySelector('input[name="paymentMethod"]:checked');
-        if (!address) {
-            e.preventDefault();
-            Swal.fire({ icon: "error", title: "Missing Address", text: "Please select a shipping address", background: "#0f1218", color: "#fff" });
-            return;
-        }
-        if (!payment) {
-            e.preventDefault();
-            Swal.fire({ icon: "error", title: "Payment Method", text: "Please select a payment method", background: "#0f1218", color: "#fff" });
-            return;
-        }
-        
-        // Optional: If you want to include applied coupon in hidden field (optional for backend)
+document.getElementById("checkoutForm")?.addEventListener("submit", async function (e) {
+
+    e.preventDefault();
+
+    const address = document.querySelector('input[name="selectedAddress"]:checked');
+    const payment = document.querySelector('input[name="paymentMethod"]:checked');
+
+    if (!address) {
+        Swal.fire({
+            icon: "error",
+            title: "Missing Address",
+            text: "Please select a shipping address",
+            background: "#0f1218",
+            color: "#fff"
+        });
+        return;
+    }
+
+    if (!payment) {
+        Swal.fire({
+            icon: "error",
+            title: "Payment Method",
+            text: "Please select a payment method",
+            background: "#0f1218",
+            color: "#fff"
+        });
+        return;
+    }
+
+    // COD OR WALLET
+    if (payment.value !== "razorpay") {
+
         if (activeCouponCode) {
             let hiddenInput = document.createElement('input');
             hiddenInput.type = 'hidden';
@@ -580,8 +797,99 @@
             hiddenInput.value = activeCouponCode;
             this.appendChild(hiddenInput);
         }
-    });
 
+        this.submit();
+        return;
+    }
+
+    // RAZORPAY FLOW
+    try {
+
+        const amountText = document.getElementById('payableAmount').innerText
+            .replace('₹', '')
+            .replace(/,/g, '');
+
+        const amount = Number(amountText);
+
+        const response = await fetch('/create-razorpay-order', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ amount })
+        });
+
+        const data = await response.json();
+
+        if (!data.success) {
+            throw new Error("Failed to create order");
+        }
+
+        const options = {
+            key: "<%= razorpayKey %>",
+            amount: data.order.amount,
+            currency: data.order.currency,
+            name: "Z-FOCUS",
+            description: "Order Payment",
+            order_id: data.order.id,
+
+            handler: async function (response) {
+
+                const verifyResponse = await fetch('/verify-razorpay-payment', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(response)
+                });
+
+                const verifyData = await verifyResponse.json();
+
+                if (verifyData.success) {
+
+                    const hiddenPayment = document.createElement('input');
+                    hiddenPayment.type = 'hidden';
+                    hiddenPayment.name = 'razorpayPaymentId';
+                    hiddenPayment.value = response.razorpay_payment_id;
+
+                    document.getElementById('checkoutForm').appendChild(hiddenPayment);
+
+                    document.getElementById('checkoutForm').submit();
+
+                } else {
+
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Payment Failed',
+                        text: 'Payment verification failed',
+                        background: '#0f1218',
+                        color: '#fff'
+                    });
+                }
+            },
+
+            theme: {
+                color: "#D4AF37"
+            }
+        };
+
+        const razor = new Razorpay(options);
+
+        razor.open();
+
+    } catch (error) {
+
+        console.error(error);
+
+        Swal.fire({
+            icon: 'error',
+            title: 'Payment Error',
+            text: 'Unable to start Razorpay payment',
+            background: '#0f1218',
+            color: '#fff'
+        });
+    }
+});
     // Initial summary setup based on server-side data (ensures consistency)
     if (typeof finalPayable === 'undefined') {
         // client-side fallback if variables not injected (but they are from template)
@@ -601,5 +909,6 @@
      - finalPayable: final amount including gst+shipping
      This checkout page preserves the same product display, including variant, stock status, quantity, and pricing details.
 -->
+     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </body>
 </html>
