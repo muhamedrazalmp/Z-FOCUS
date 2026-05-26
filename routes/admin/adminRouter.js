@@ -55,4 +55,6 @@ router.get("/sales-report",ensureAdmin, adminController.getSalesReport);
 
 router.get("/dashboard",ensureAdmin, adminController.getAdminDashboard);
 
+router.post('/logout', ensureAdmin, adminController.logout);
+
 export default router;

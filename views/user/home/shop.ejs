@@ -113,7 +113,6 @@
             transform: scale(1.1) rotate(2deg);
         }
 
-        /* Wishlist Button */
         .wishlist-btn {
             position: absolute;
             top: 20px;
@@ -138,7 +137,6 @@
             transform: scale(1.1);
         }
 
-        /* Featured Badge */
         .featured-badge {
             position: absolute;
             top: 20px;
@@ -244,7 +242,6 @@
             color: var(--gold);
         }
 
-        /* SIMPLIFIED BUTTON DESIGN */
         .add-btn {
             background: var(--gold);
             color: #000;
@@ -313,6 +310,39 @@
             .filter-panel { height: auto; position: relative; border-radius: 30px; border: none; box-shadow: none; padding: 2rem; border-bottom: 1px solid var(--glass-border); }
             .gallery-panel { padding: 1.5rem; border-radius: 30px; box-shadow: none; border: none; }
         }
+
+        /* Style for blocked product cards */
+        .shop-card.blocked-product {
+            opacity: 0.7;
+            filter: grayscale(0.3);
+        }
+        .shop-card.blocked-product:hover {
+            transform: scale(1.02);
+        }
+        .blocked-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            border-radius: 30px;
+            pointer-events: none;
+        }
+        .blocked-label {
+            background: rgba(212, 175, 55, 0.9);
+            color: black;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 0.8rem;
+            transform: rotate(-15deg);
+            letter-spacing: 2px;
+        }
     </style>
 </head>
 <body>
@@ -374,14 +404,20 @@
             <% if(products.length > 0) { %>
                 <% products.forEach(product => { %>
                     <div class="col-md-6 col-lg-4 col-xl-4">
-                        <div class="shop-card h-100">
+                        <div class="shop-card h-100 <%= product.isBlocked ? 'blocked-product' : '' %>" style="position: relative;">
                             <div class="img-viewport">
                                 <% if(product.isFeatured) { %>
                                     <div class="featured-badge">FEATURED</div>
                                 <% } %>
                                 
-                               <a href="/product/<%= product._id %>"
-                                    onclick="return handleProductClick(event, <%= product.isActive ? 'true' : 'false' %>)"
+                                <% if(product.isBlocked) { %>
+                                    <div class="blocked-overlay">
+                                        <div class="blocked-label">BLOCKED</div>
+                                    </div>
+                                <% } %>
+                                
+                                <a href="/product/<%= product._id %>"
+                                    onclick="return handleProductClick(event, { isActive: <%= product.isActive ? 'true' : 'false' %>, isBlocked: <%= product.isBlocked ? 'true' : 'false' %>, isDeleted: <%= product.isDeleted ? 'true' : 'false' %> })"
                                     class="d-block w-100 h-100 text-center">
                                     <img src="/uploads/<%= product.images?.[0] || 'product-placeholder.png' %>" alt="<%= product.name %>">
                                 </a>
@@ -401,8 +437,6 @@
                                         <span class="text-muted text-decoration-line-through small">₹<%= product.regularPrice.toLocaleString() %></span>
                                     <% } %>
                                 </div>
-
-                              
                             </div>
                         </div>
                     </div>
@@ -459,7 +493,6 @@
         window.location.href = url.toString();
     }
 
-    // ✅ UPDATED WISHLIST FUNCTION
     async function addToWishlist(productId) {
         try {
             const response = await fetch(`/wishlist/toggle/${productId}`, {
@@ -501,33 +534,60 @@
         }
     }
 
+    function handleProductClick(event, productStatus) {
+        let isActiveFlag = true;
+        let isBlockedFlag = false;
+        let isDeletedFlag = false;
 
-function showInactiveMsg() {
-    Swal.fire({
-        icon: "error",
-        title: "Product Disabled",
-        text: "Admin has disabled this product.",
-        background: "#111",
-        color: "#fff"
-    });
-    return false; // stops navigation
-}
-function handleProductClick(event, isActive) {
-    if (isActive === false || isActive === "false") {
-        event.preventDefault();
+        if (typeof productStatus === 'object' && productStatus !== null) {
+            isActiveFlag = productStatus.isActive === true;
+            isBlockedFlag = productStatus.isBlocked === true;
+            isDeletedFlag = productStatus.isDeleted === true;
+        }
 
-        Swal.fire({
-            icon: "error",
-            title: "Product Disabled",
-            text: "Admin has disabled this product.",
-            background: "#111",
-            color: "#fff"
-        });
+        // SHOW SWAL MESSAGE FOR BLOCKED PRODUCTS
+        if (isBlockedFlag) {
+            event.preventDefault();
+            Swal.fire({
+                icon: "error",
+                title: "Product Blocked",
+                text: "This product has been blocked by the administrator and is currently unavailable.",
+                background: "#111",
+                color: "#fff",
+                confirmButtonColor: "#D4AF37",
+                confirmButtonText: "Got it"
+            });
+            return false;
+        }
 
-        return false;
+        if (isDeletedFlag) {
+            event.preventDefault();
+            Swal.fire({
+                icon: "info",
+                title: "Product Removed",
+                text: "This product has been removed from the store.",
+                background: "#111",
+                color: "#fff",
+                confirmButtonColor: "#D4AF37"
+            });
+            return false;
+        }
+
+        if (!isActiveFlag) {
+            event.preventDefault();
+            Swal.fire({
+                icon: "warning",
+                title: "Product Not Available",
+                text: "This product is currently unavailable.",
+                background: "#111",
+                color: "#fff",
+                confirmButtonColor: "#D4AF37"
+            });
+            return false;
+        }
+
+        return true;
     }
-    return true;
-}
 </script>
 </body>
 </html>

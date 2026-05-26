@@ -18,6 +18,9 @@ import Coupon from '../../models/coupon.js';
 import Wallet from '../../models/walletModel.js';
 import razorpay from '../../config/razorpay.js';
 import crypto from 'crypto';
+import { generateRefCode } from '../../utils/referralCode.js';
+import Review from '../../models/reviewModel.js';
+
 
 const getHomePage = async (req, res) => {
   try {
@@ -49,14 +52,13 @@ const getHomePage = async (req, res) => {
 
 const getProfilePage = async (req, res, next) => {
   try {
-    // Always use session as the source of truth
     const userId = req.session.user?.id;
 
     if (!userId) {
       return res.redirect('/login');
     }
 
-    const user = await User.findById(userId);
+    const user = await User.findById(userId).select('username email phone bio referralCode referralBalance referredCount hasAppliedReferral isBlocked');
 
     if (!user || user.isBlocked) {
       delete req.session.user;
@@ -64,8 +66,21 @@ const getProfilePage = async (req, res, next) => {
       return res.redirect('/login');
     }
 
+    if (!user.referralCode) {
+      user.referralCode = await generateRefCode(user.username);
+      await user.save();
+    }
+
+    const wallet = await Wallet.findOne({ user: userId });
+
     res.render('user/home/profile', {
-      user: user,
+      user: {
+        ...user.toObject(),
+        referralCode: user.referralCode || 'GENERATING...',
+        referralBalance: user.referralBalance || 0,
+        referredCount: user.referredCount || 0
+      },
+      wallet: wallet || { balance: 0 },
       username: user.username || user.fullname,
       email: user.email
     });
@@ -74,6 +89,8 @@ const getProfilePage = async (req, res, next) => {
     res.render('user/error/pageNotfound');
   }
 };
+
+
 const getEditProfile = async (req, res) => {
     try {
         const userId = req.session.user?.id || req.user?._id;
@@ -602,21 +619,22 @@ const loadShopPage = async (req, res) => {
 
   const totalProducts = await Product.countDocuments({
     isDeleted: false,
-    isActive: true
+    isActive: true,
   });
 
   const products = await Product.find({
     isDeleted: false,
-    isActive: true
+    isActive: true,
   })
   .populate("category")
-  .sort({ createdAt: -1 }) // IMPORTANT
+  .sort({ createdAt: -1 })
   .skip(skip)
   .limit(limit);
 
   // Transform products to match template expectations
   const transformedProducts = products.map(product => {
     const firstVariant = product.variants && product.variants.length > 0 ? product.variants[0] : null;
+
     return {
       ...product.toObject(),
       salePrice: firstVariant ? firstVariant.price : 0,
@@ -627,18 +645,17 @@ const loadShopPage = async (req, res) => {
   });
 
   const totalPages = Math.ceil(totalProducts / limit);
-  
 
   res.render("user/home/shop", {
-      products: transformedProducts,
-      categories,
-      selectedCategories: [],
-      selectedPrices: [],
-      selectedSort: null,
-      searchQuery:  "",
-      currentPage: page,
-      totalPages,
-      totalProducts
+    products: transformedProducts,
+    categories,
+    selectedCategories: [],
+    selectedPrices: [],
+    selectedSort: null,
+    searchQuery: "",
+    currentPage: page,
+    totalPages,
+    totalProducts
   });
 };
 
@@ -1596,36 +1613,58 @@ const applyCoupon = async (req, res) => {
   }
 };
 
+
 const createRazorpayOrder = async (req, res) => {
   try {
 
-    const { amount } = req.body;
+    let { amount } = req.body;
+
+    amount = Number(amount);
+
+    if (!amount || amount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid amount"
+      });
+    }
+
+    // TEST MODE LIMIT FIX
+    // limit very large payments in test mode
+    if (process.env.NODE_ENV !== "production" && amount > 35000) {
+
+      console.log("Large amount detected in test mode");
+
+      // create smaller mock amount for testing
+      amount = 500;
+    }
 
     const options = {
       amount: Math.round(amount * 100),
       currency: "INR",
-      receipt: `receipt_${Date.now()}`
+      receipt: `receipt_${Date.now()}`,
+      payment_capture: 1
     };
 
     const order = await razorpay.orders.create(options);
 
-    res.json({
+    return res.json({
       success: true,
       order
     });
 
   } catch (error) {
+
     console.error("createRazorpayOrder error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: "Failed to create Razorpay order"
+      message: error.message || "Failed to create Razorpay order"
     });
   }
 };
 
-
 const verifyRazorpayPayment = async (req, res) => {
+
   try {
 
     const {
@@ -1635,18 +1674,24 @@ const verifyRazorpayPayment = async (req, res) => {
     } = req.body;
 
     const generatedSignature = crypto
-      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+      .createHmac(
+        "sha256",
+        process.env.RAZORPAY_KEY_SECRET
+      )
+      .update(
+        `${razorpay_order_id}|${razorpay_payment_id}`
+      )
       .digest("hex");
 
     if (generatedSignature !== razorpay_signature) {
+
       return res.status(400).json({
         success: false,
         message: "Payment verification failed"
       });
     }
 
-    res.json({
+    return res.json({
       success: true,
       message: "Payment verified successfully"
     });
@@ -1655,7 +1700,7 @@ const verifyRazorpayPayment = async (req, res) => {
 
     console.error("verifyRazorpayPayment error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Verification failed"
     });
@@ -1977,44 +2022,7 @@ const getWalletBalance = async (req, res) => {
   }
 };
 
-export const topupWallet = async (req, res) => {
-  try {
-    const userId = req.session.user?.id || req.user?._id;
-    const { amount } = req.body;
 
-    const creditAmount = Number(amount);
-
-    if (!creditAmount || creditAmount <= 0) {
-      return res.json({ success: false, message: 'Invalid amount' });
-    }
-
-    const wallet = await getOrCreateWallet(userId);
-
-    wallet.balance += creditAmount;
-
-    wallet.transactions.push({
-      type: 'credit',
-      amount: creditAmount,
-      description: 'Wallet Top-up',
-      orderId: null,
-      balanceAfter: wallet.balance
-    });
-
-    await wallet.save();
-
-    return res.json({
-      success: true,
-      balance: wallet.balance
-    });
-
-  } catch (error) {
-    console.error('topupWallet error:', error);
-    return res.json({
-      success: false,
-      message: 'Wallet top-up failed'
-    });
-  }
-};
 
 const placeOrder = async (req, res) => {
   try {
@@ -2151,35 +2159,27 @@ const placeOrder = async (req, res) => {
     const orderId = `ZF-${String(orderCount + 1).padStart(6, "0")}`;
 
     // ===============================
-    // 💳 WALLET PAYMENT INTEGRATION
+    // 💳 WALLET PAYMENT
     // ===============================
-    let paymentStatus = "Pending";
+    let paymentStatus = 'Pending';
 
-    if (paymentMethod === "wallet") {
-      const wallet = await Wallet.findOne({ user: userId });
-
-      if (!wallet || wallet.balance < totalAmount) {
-        req.flash("error", "Insufficient wallet balance");
-        return res.redirect("/checkout");
+    if (paymentMethod === 'wallet') {
+      try {
+        // just check balance first, don't debit yet
+        const wallet = await getOrCreateWallet(userId);
+        if (wallet.balance < totalAmount) {
+          req.flash('error', 'Insufficient wallet balance');
+          return res.redirect('/checkout');
+        }
+      } catch (err) {
+        req.flash('error', 'Wallet check failed');
+        return res.redirect('/checkout');
       }
-
-      wallet.balance -= totalAmount;
-
-      wallet.transactions.push({
-        type: "debit",
-        amount: totalAmount,
-        description: "Order Payment",
-        orderId: null,
-        balanceAfter: wallet.balance
-      });
-
-      await wallet.save();
-
-      paymentStatus = "Paid";
+      paymentStatus = 'Paid';
     }
 
     // ===============================
-    // ORDER CREATION (UNCHANGED LOGIC)
+    // ORDER CREATION
     // ===============================
     const newOrder = new Order({
       user: userId,
@@ -2188,12 +2188,12 @@ const placeOrder = async (req, res) => {
         product: item.product,
         quantity: item.quantity,
         price: item.price,
-        status: "Active"
+        status: 'Active'
       })),
       address: selectedAddress,
       paymentMethod,
       totalAmount,
-      status: paymentStatus, // 🔥 only change
+      status: paymentStatus,
       appliedCoupon: appliedCouponCode,
       couponDiscount,
       subtotal,
@@ -2203,10 +2203,43 @@ const placeOrder = async (req, res) => {
 
     await newOrder.save();
 
+    // Debit wallet AFTER order is saved so we have the real orderId
+    if (paymentMethod === 'wallet') {
+      await debitWallet(
+        userId,
+        totalAmount,
+        `Payment for order #${orderId}`,
+        newOrder._id
+      );
+    }
+
+    // Referral reward on first order
+    const orderCount2 = await Order.countDocuments({ user: userId });
+    if (orderCount2 === 1) {
+      const user = await User.findById(userId);
+      if (user?.referredBy) {
+        const REFERRAL_REWARD = 100;
+
+        await creditWallet(
+          user.referredBy,
+          REFERRAL_REWARD,
+          `Referral reward — ${user.username} placed their first order`,
+          newOrder._id
+        );
+
+        await creditWallet(
+          userId,
+          REFERRAL_REWARD,
+          'Welcome bonus — referral reward',
+          newOrder._id
+        );
+      }
+    }
+
     for (const item of cart.items) {
       await Product.updateOne(
-        { _id: item.product._id, "variants._id": item.variant },
-        { $inc: { "variants.$.stock": -item.quantity } }
+        { _id: item.product._id, 'variants._id': item.variant },
+        { $inc: { 'variants.$.stock': -item.quantity } }
       );
     }
 
@@ -2322,13 +2355,15 @@ const cancelOrder = async (req, res) => {
   try {
     const userId = req.session.user?.id || req.user?._id;
     const { id } = req.params;
-    const { reason } = req.body;
+    const reason = req.body?.reason || "";
 
     const order = await Order.findOne({ _id: id, user: userId });
-    if (!order) return res.redirect("/orders");
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
 
     if (!["Pending", "Processing"].includes(order.status)) {
-      return res.redirect(`/orders/${id}`);
+      return res.status(400).json({ success: false, message: 'Order cannot be cancelled at this stage' });
     }
 
     for (const item of order.items) {
@@ -2337,20 +2372,19 @@ const cancelOrder = async (req, res) => {
           $inc: { "variants.0.stock": item.quantity }
         });
         item.status = "Cancelled";
-        item.cancellationReason = reason || "";
+        item.cancellationReason = reason;
       }
     }
 
     order.status = "Cancelled";
-    order.cancellationReason = reason || "";
+    order.cancellationReason = reason;
     await order.save();
 
-    
-    return res.redirect(`/orders/${id}`);
+    return res.json({ success: true, message: 'Order cancelled successfully' });
 
   } catch (error) {
     console.error("cancelOrder error:", error);
-    res.redirect("/orders");
+    return res.status(500).json({ success: false, message: 'Something went wrong' });
   }
 };
  
@@ -2359,64 +2393,63 @@ const returnOrder = async (req, res) => {
   try {
     const userId = req.session.user?.id || req.user?._id;
     const { id } = req.params;
-    const { reason } = req.body;
+    const { reason, comments } = req.body;
 
     if (!reason || !reason.trim()) {
-      return res.redirect(`/orders/${id}`);
+      return res.json({ success: false, message: "Please select a return reason." });
     }
 
     const order = await Order.findOne({ _id: id, user: userId })
       .populate("items.product");
 
-    if (!order) return res.redirect("/orders");
+    if (!order) {
+      return res.json({ success: false, message: "Order not found." });
+    }
 
     if (order.status !== "Delivered") {
-      return res.redirect(`/orders/${id}`);
+      return res.json({ success: false, message: "Only delivered orders can be returned." });
     }
 
     if (order.status === "Return Requested" || order.status === "Returned") {
-      return res.redirect(`/orders/${id}`);
+      return res.json({ success: false, message: "Return already requested." });
     }
 
+    const fullReason = comments?.trim()
+      ? `${reason.trim()} - ${comments.trim()}`
+      : reason.trim();
+
     order.status = "Return Requested";
-    order.returnReason = reason.trim();
+    order.returnReason = fullReason;
     await order.save();
 
     for (const item of order.items) {
-
-      // ✅ SAFE PRODUCT ID (works even if populate fails)
       const productId = item.product?._id || item.product;
-
       if (!productId) continue;
 
       const existingRefund = await Refund.findOne({
         order: order._id,
         product: productId
       });
-
       if (existingRefund) continue;
 
       await Refund.create({
         order: order._id,
         user: userId,
         product: productId,
-
         orderId: order.orderId,
         productName: item.product?.name || "Product",
         productImage: item.product?.images?.[0] || "",
-
         amount: item.price * item.quantity,
-        reason: reason.trim(),
-
+        reason: fullReason,
         status: "Requested"
       });
     }
 
-    return res.redirect(`/orders/${id}`);
+    return res.json({ success: true });
 
   } catch (error) {
-    console.error("🔥 returnOrder error:", error); // <-- check this in terminal
-    res.redirect("/orders");
+    console.error("returnOrder error:", error);
+    return res.json({ success: false, message: "Something went wrong." });
   }
 };
  
@@ -2733,6 +2766,220 @@ export const ContactPage = async (req,res)=>{
     console.error(error);
   }
 }
+
+
+
+export const generateReferralCode = async (userId, username) => {
+    try {
+        const code = await generateRefCode(username);
+        await User.findByIdAndUpdate(userId, { referralCode: code });
+        return code;
+    } catch (error) {
+        console.error('Error generating referral code:', error);
+        return null;
+    }
+};
+
+// Apply referral code (when user enters someone's code)
+export const applyReferralCode = async (req, res) => {
+    try {
+        const { referralCode, userId } = req.body;
+        
+        if (!referralCode || !userId) {
+            return res.status(400).json({ success: false, message: 'Missing required fields' });
+        }
+        
+        const currentUser = await User.findById(userId);
+        
+        // Check if user already applied a referral
+        if (currentUser.hasAppliedReferral) {
+            return res.status(400).json({ success: false, message: 'You have already applied a referral code' });
+        }
+        
+        // Check if user is trying to use their own code
+        if (currentUser.referralCode === referralCode.toUpperCase()) {
+            return res.status(400).json({ success: false, message: 'You cannot use your own referral code' });
+        }
+        
+        // Find the referrer (who owns this code)
+        const referrer = await User.findOne({ referralCode: referralCode.toUpperCase() });
+        
+        if (!referrer) {
+            return res.status(404).json({ success: false, message: 'Invalid referral code' });
+        }
+        
+        // Apply referral
+       currentUser.referredBy = referrer._id;
+        currentUser.hasAppliedReferral = true;
+        await currentUser.save();
+
+        console.log('About to credit wallets...'); // ADD
+        await creditWallet(currentUser._id, 200, 'Welcome bonus - referral code applied');
+        await creditWallet(referrer._id, 500, `Referral bonus - ${currentUser.username} joined using your code`);
+        console.log('Wallets credited.'); // ADD
+        // ✅ Update referrer count
+        referrer.referredCount += 1;
+        await referrer.save();
+        
+        return res.status(200).json({ 
+            success: true, 
+            message: 'Referral code applied successfully! ₹200 added to your wallet.' 
+        });
+        
+    } catch (error) {
+        console.error('Error applying referral:', error);
+        return res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+// Get user referral stats
+export const getReferralStats = async (req, res) => {
+    try {
+        const user = await User.findById(req.user._id).select('referralCode referralBalance referredCount');
+        return res.json({ success: true, data: user });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+
+
+
+
+export const getReviewsPage = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const page = parseInt(req.query.page) || 1;
+    const limit = 8;
+
+    const totalReviews = await Review.countDocuments();
+    const reviews = await Review.find()
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean();
+
+    // Average rating
+    const allReviews = await Review.find().lean();
+    const averageRating = totalReviews > 0
+      ? (allReviews.reduce((sum, r) => sum + r.rating, 0) / totalReviews).toFixed(1)
+      : 0;
+
+    // Rating breakdown
+    const ratingBreakdown = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    allReviews.forEach(r => { ratingBreakdown[r.rating]++; });
+
+    // Stats
+    const withPhotos = 0; // extend later if you add photo uploads
+    const recommendedPercent = totalReviews > 0
+      ? Math.round((allReviews.filter(r => r.rating >= 4).length / totalReviews) * 100)
+      : 0;
+
+    const products = await Product.find({ isDeleted: false, isActive: true })
+      .select('name')
+      .lean();
+
+    res.render('user/home/reviews', {
+      reviews,
+      totalReviews,
+      averageRating,
+      ratingBreakdown,
+      withPhotos,
+      recommendedPercent,
+      products,
+      currentPage: page,
+      totalPages: Math.ceil(totalReviews / limit),
+      userLoggedIn: !!userId
+    });
+
+  } catch (error) {
+    console.error('getReviewsPage error:', error);
+    res.render('user/error/pageNotfound');
+  }
+};
+
+export const submitReview = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'Please login to submit a review' });
+    }
+
+    const { rating, title, content, productId } = req.body;
+
+    if (!rating || !title || !content) {
+      return res.json({ success: false, message: 'Rating, title and content are required' });
+    }
+
+    if (rating < 1 || rating > 5) {
+      return res.json({ success: false, message: 'Invalid rating' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.json({ success: false, message: 'User not found' });
+    }
+
+    let productName = '';
+    if (productId) {
+      const product = await Product.findById(productId).select('name');
+      if (product) productName = product.name;
+    }
+
+    await Review.create({
+      user: userId,
+      userName: user.username || user.fullname || 'Anonymous',
+      product: productId || null,
+      productName,
+      rating,
+      title,
+      content
+    });
+
+    return res.json({ success: true });
+
+  } catch (error) {
+    console.error('submitReview error:', error);
+    return res.json({ success: false, message: 'Something went wrong' });
+  }
+};
+
+export const markHelpful = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { id } = req.params;
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'Please login' });
+    }
+
+    const review = await Review.findById(id);
+    if (!review) {
+      return res.json({ success: false, message: 'Review not found' });
+    }
+
+    // Prevent double voting
+    const alreadyMarked = review.helpfulBy.some(
+      uid => uid.toString() === userId.toString()
+    );
+
+    if (alreadyMarked) {
+      return res.json({ success: false, message: 'Already marked as helpful' });
+    }
+
+    review.helpfulCount += 1;
+    review.helpfulBy.push(userId);
+    await review.save();
+
+    return res.json({ success: true, helpfulCount: review.helpfulCount });
+
+  } catch (error) {
+    console.error('markHelpful error:', error);
+    return res.json({ success: false, message: 'Something went wrong' });
+  }
+};
+
 
 
 export {

@@ -4,6 +4,8 @@ import * as service from '../../../service/user/auth.service.js';
 import * as render from './auth.render.controller.js'; // your render file
 import UserOtp from '../../../models/UserOtp.js';
 import bcrypt from 'bcrypt';
+import { generateReferralCode } from '../userController.js';
+import { creditWallet } from '../userController.js';
 
 // ================= HOME =================
 export const getHomePage = async (req, res) => {
@@ -49,6 +51,7 @@ export const postLogin = async (req, res) => {
     }
 
     const user = await service.validateLogin(email, password);
+
     if (!user) {
       req.flash('error', 'Incorrect Email or Password');
       return res.redirect('/login');
@@ -64,14 +67,25 @@ export const postLogin = async (req, res) => {
       return res.redirect('/login');
     }
 
-    req.session.user = {
-      id: user._id,
-      email: user.email,
-      role: user.role || 'user'
-    };
+    // IMPORTANT: create fresh session
+    req.session.regenerate((err) => {
+      if (err) {
+        console.log(err);
+        req.flash('error', 'Something went wrong');
+        return res.redirect('/login');
+      }
 
-    req.flash('success', 'Logged in successfully');
-    res.redirect('/');
+      req.session.user = {
+        id: user._id,
+        email: user.email,
+        role: user.role || 'user'
+      };
+
+      req.flash('success', 'Logged in successfully');
+
+      return res.redirect('/');
+    });
+
   } catch (error) {
     handleError(res, error, '/');
   }
@@ -89,6 +103,8 @@ export const getSignPage = async (req, res) => {
 export const postSignup = async (req, res) => {
   try {
     const { username, email, password, confirmPassword } = req.body;
+    const referralCodeFromInput = req.body.referralCode; // From form input
+    const referralCodeFromQuery = req.query.ref; // From URL ?ref=CODE
 
     if (password !== confirmPassword) {
       req.flash('error', 'Confirm password does not match');
@@ -98,7 +114,37 @@ export const postSignup = async (req, res) => {
     let user = await User.findOne({ email });
 
     if (!user) {
+      // Create new user
       user = await service.createUser(username, email, password);
+      
+      // Generate referral code for the new user
+      await generateReferralCode(user._id, username);
+
+      user = await User.findById(user._id);
+      
+      // Check for referral code (from input or URL query)
+      const referralCode = referralCodeFromInput || referralCodeFromQuery;
+      
+      if (referralCode) {
+        const referrer = await User.findOne({ referralCode: referralCode.toUpperCase() });
+
+        if (referrer && referrer._id.toString() !== user._id.toString()) {
+          user.referredBy = referrer._id;
+          user.hasAppliedReferral = true;
+          await user.save();
+
+          // ✅ Credit new user's wallet ₹200
+          await creditWallet(user._id, 200, 'Welcome bonus - referral code applied');
+
+          // ✅ Credit referrer's wallet ₹500
+          await creditWallet(referrer._id, 500, `Referral bonus - ${user.username} joined using your code`);
+
+          // ✅ Update referrer's count
+          referrer.referredCount += 1;
+          await referrer.save();
+        }
+      }
+      
     } else if (!user.isEmailVerified) {
       await service.resetUserPassword(user, password);
       await service.createOtp(user._id, email);
@@ -393,11 +439,20 @@ export const googleAuth = async (req, res) => {
 // ================= LOGOUT =================
 export const logout = (req, res) => {
   try {
+    req.logout((err) => {
+      if (err) {
+        console.log(err);
+      }
 
-    delete req.session.user
+      req.session.destroy((err) => {
+        if (err) {
+          console.log(err);
+        }
 
-    res.clearCookie('zfocus.sid');
-    res.redirect('/');
+        res.clearCookie('zfocus.sid');
+        return res.redirect('/login');
+      });
+    });
   } catch (error) {
     handleError(res, error, 'user/error/pageNotfound');
   }

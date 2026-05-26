@@ -294,9 +294,12 @@
             font-size: 0.85rem !important;
         }
 
-        /* ORDER ITEMS */
+        /* ORDER ITEMS with product images */
         .order-items {
             margin-bottom: 20px !important;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 8px;
         }
 
         .order-item {
@@ -305,10 +308,24 @@
             align-items: center !important;
             padding: 12px 0 !important;
             border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+            gap: 12px;
         }
 
         .order-item:last-child {
             border-bottom: none !important;
+        }
+
+        .item-image-thumb {
+            width: 48px;
+            height: 48px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid rgba(229, 182, 62, 0.3);
+            background: rgba(0,0,0,0.3);
+        }
+
+        .item-info {
+            flex: 1;
         }
 
         .item-name {
@@ -319,12 +336,13 @@
 
         .item-details {
             color: var(--text-muted) !important;
-            font-size: 0.8rem !important;
+            font-size: 0.75rem !important;
         }
 
         .item-price {
             font-weight: 700 !important;
             color: var(--gold) !important;
+            white-space: nowrap;
         }
 
         /* ORDER FOOTER */
@@ -334,6 +352,8 @@
             align-items: center !important;
             padding-top: 15px !important;
             border-top: 1px solid rgba(229, 182, 62, 0.15) !important;
+            flex-wrap: wrap;
+            gap: 12px;
         }
 
         .order-total {
@@ -361,6 +381,23 @@
 
         .text-gold {
             color: var(--gold) !important;
+        }
+
+        /* search highlight */
+        .search-highlight {
+            background-color: rgba(229, 182, 62, 0.4);
+            color: #fff0c0;
+            border-radius: 4px;
+            padding: 0 3px;
+            font-weight: 600;
+        }
+
+        .no-orders-message {
+            text-align: center;
+            padding: 60px 20px;
+            background: var(--card-bg);
+            border-radius: 32px;
+            backdrop-filter: blur(20px);
         }
 
         /* SIDEBAR STYLES */
@@ -402,6 +439,7 @@
             .sidebar { display: none !important; }
             .main-content { margin-left: 0 !important; padding: 0 1rem 1rem 1rem !important; }
             .search-box { width: 100% !important; }
+            .order-footer { flex-direction: column; align-items: stretch; text-align: center; }
         }
     </style>
 </head>
@@ -468,7 +506,7 @@
     <!-- Filters -->
     <div class="filter-section">
         <div class="filter-row">
-            <input type="text" class="search-box" placeholder="Search by order ID or customer..." id="searchInput">
+            <input type="text" class="search-box" placeholder="Search by order ID, customer, or product name..." id="searchInput">
             <select class="filter-dropdown" id="statusFilter">
                 <option value="">All Status</option>
                 <option value="pending">Pending</option>
@@ -491,10 +529,19 @@
     </div>
 
     <!-- Orders List -->
-    <div class="orders-container">
-        <% if (orders && orders.length > 0) { %>
-            <% orders.forEach(order => { %>
-                <div class="order-card" data-order-id="<%= order._id %>" data-status="<%= order.status.toLowerCase() %>" data-date="<%= new Date(order.createdAt).toISOString() %>">
+    <div class="orders-container" id="ordersContainer">
+        <% if (orders && orders.length > 0) { 
+            orders.forEach(order => { 
+                // helper to get product image
+                const getProductImage = (item) => {
+                    if (item.product && item.product.images && item.product.images.length > 0) return '/uploads/' + item.product.images[0];
+                    if (item.product && item.product.image) return '/uploads/' + item.product.image;
+                    return 'https://placehold.co/400x400/1e1e2e/d4af37?text=Item';
+                };
+        %>
+                <div class="order-card" data-order-id="<%= order._id %>" data-status="<%= order.status.toLowerCase() %>" data-date="<%= new Date(order.createdAt).toISOString() %>"
+                     data-order-id-text="<%= order.orderId.toLowerCase() %>" data-customer-name="<%= (order.userDetails?.username || 'Unknown Customer').toLowerCase() %>"
+                     data-products-text="<% order.items.forEach(item => { %><%= (item.product?.name || '').toLowerCase() %> <% }) %>">
                     <div class="order-header">
                         <div class="d-flex align-items-center gap-3">
                             <input type="checkbox" class="checkbox-select order-checkbox" value="<%= order._id %>" onclick="updateBulkActions()">
@@ -518,17 +565,21 @@
                             <%= (order.userDetails?.username || 'U').charAt(0).toUpperCase() %>
                         </div>
                         <div class="customer-details">
-                            <h6><%= order.userDetails?.username || 'Unknown Customer' %></h6>
+                            <h6 class="customer-name-text"><%= order.userDetails?.username || 'Unknown Customer' %></h6>
                             <p><%= order.userDetails?.email || 'No email' %></p>
                         </div>
                     </div>
 
                     <div class="order-items">
                         <% if (order.items && order.items.length > 0) { %>
-                            <% order.items.slice(0, 3).forEach(item => { %>
+                            <% order.items.slice(0, 3).forEach(item => { 
+                                const productName = item.product?.name || 'Unknown Product';
+                                const imgSrc = getProductImage(item);
+                            %>
                                 <div class="order-item">
+                                    <img src="<%= imgSrc %>" class="item-image-thumb" alt="<%= productName %>" onerror="this.onerror=null;this.src='https://placehold.co/400x400/1e1e2e/d4af37?text=Z';">
                                     <div class="item-info">
-                                        <div class="item-name"><%= item.product?.name || 'Unknown Product' %></div>
+                                        <div class="item-name product-name-item"><%= productName %></div>
                                         <div class="item-details">Qty: <%= item.quantity %></div>
                                     </div>
                                     <div class="item-price">₹<%= (item.price * item.quantity).toLocaleString() %></div>
@@ -576,9 +627,8 @@
                         </div>
                     </div>
                 </div>
-            <% }) %>
-        <% } else { %>
-            <div class="text-center py-5">
+        <% }) } else { %>
+            <div class="no-orders-message">
                 <i class="bi bi-box-seam display-1" style="color: var(--text-muted);"></i>
                 <h4 style="color: var(--text-muted);">No orders found</h4>
                 <p style="color: var(--text-muted);">Orders will appear here when customers make purchases</p>
@@ -660,73 +710,105 @@ async function bulkUpdateStatus() {
     });
 }
 
-document.getElementById('searchInput').addEventListener('input', function(e) {
-    const searchTerm = e.target.value.toLowerCase();
-    const orderCards = document.querySelectorAll('.order-card');
-    
-    orderCards.forEach(card => {
-        const orderId = card.querySelector('.order-id')?.textContent.toLowerCase() || '';
-        const customerName = card.querySelector('.customer-details h6')?.textContent.toLowerCase() || '';
-        
-        if (orderId.includes(searchTerm) || customerName.includes(searchTerm)) {
-            card.style.display = 'block';
-        } else {
-            card.style.display = 'none';
-        }
-    });
-});
-
-document.getElementById('statusFilter').addEventListener('change', function(e) {
-    const statusFilter = e.target.value;
-    const orderCards = document.querySelectorAll('.order-card');
-    
-    orderCards.forEach(card => {
-        const orderStatus = card.getAttribute('data-status');
-        
-        if (statusFilter === '' || orderStatus === statusFilter) {
-            card.style.display = 'block';
-        } else {
-            card.style.display = 'none';
-        }
-    });
-});
-
-document.getElementById('dateFilter').addEventListener('change', function(e) {
-    const filter = e.target.value;
+// ========== ENHANCED AUTO-SEARCH (orders by ID, customer name, product names) ==========
+function performUnifiedSearch() {
+    const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+    const statusFilter = document.getElementById('statusFilter').value;
+    const dateFilter = document.getElementById('dateFilter').value;
     const orderCards = document.querySelectorAll('.order-card');
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    let anyVisible = false;
     
     orderCards.forEach(card => {
-        const orderDate = new Date(card.getAttribute('data-date'));
-        let show = true;
+        // status filter
+        const orderStatus = card.getAttribute('data-status');
+        let statusMatch = (statusFilter === '' || orderStatus === statusFilter);
         
-        switch(filter) {
-            case 'today':
-                show = orderDate >= today;
-                break;
-            case 'week':
-                const weekAgo = new Date(today);
-                weekAgo.setDate(today.getDate() - 7);
-                show = orderDate >= weekAgo;
-                break;
-            case 'month':
-                const monthAgo = new Date(today);
-                monthAgo.setMonth(today.getMonth() - 1);
-                show = orderDate >= monthAgo;
-                break;
-            case 'year':
-                const yearAgo = new Date(today);
-                yearAgo.setFullYear(today.getFullYear() - 1);
-                show = orderDate >= yearAgo;
-                break;
-            default:
-                show = true;
+        // date filter
+        const orderDate = new Date(card.getAttribute('data-date'));
+        let dateMatch = true;
+        switch(dateFilter) {
+            case 'today': dateMatch = orderDate >= today; break;
+            case 'week': { const weekAgo = new Date(today); weekAgo.setDate(today.getDate() - 7); dateMatch = orderDate >= weekAgo; break; }
+            case 'month': { const monthAgo = new Date(today); monthAgo.setMonth(today.getMonth() - 1); dateMatch = orderDate >= monthAgo; break; }
+            case 'year': { const yearAgo = new Date(today); yearAgo.setFullYear(today.getFullYear() - 1); dateMatch = orderDate >= yearAgo; break; }
+            default: dateMatch = true;
         }
         
+        // search term match (order ID, customer name, product names)
+        let searchMatch = true;
+        if (searchTerm !== "") {
+            const orderIdText = card.getAttribute('data-order-id-text') || '';
+            const customerName = card.getAttribute('data-customer-name') || '';
+            const productsText = card.getAttribute('data-products-text') || '';
+            searchMatch = orderIdText.includes(searchTerm) || customerName.includes(searchTerm) || productsText.includes(searchTerm);
+            
+            // highlight inside order-id and customer name if needed (simple)
+            const orderIdSpan = card.querySelector('.order-id');
+            const customerNameSpan = card.querySelector('.customer-name-text');
+            if (orderIdSpan) {
+                const originalId = orderIdSpan.innerText;
+                if (searchTerm !== "" && originalId.toLowerCase().includes(searchTerm)) {
+                    const regex = new RegExp(`(${searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                    orderIdSpan.innerHTML = originalId.replace(regex, '<span class="search-highlight">$1</span>');
+                } else if (orderIdSpan.innerHTML !== originalId) {
+                    orderIdSpan.innerHTML = originalId;
+                }
+            }
+            if (customerNameSpan) {
+                const originalName = customerNameSpan.innerText;
+                if (searchTerm !== "" && originalName.toLowerCase().includes(searchTerm)) {
+                    const regex = new RegExp(`(${searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                    customerNameSpan.innerHTML = originalName.replace(regex, '<span class="search-highlight">$1</span>');
+                } else if (customerNameSpan.innerHTML !== originalName) {
+                    customerNameSpan.innerHTML = originalName;
+                }
+            }
+            // highlight product names inside items (simple re-run)
+            const productNameSpans = card.querySelectorAll('.product-name-item');
+            productNameSpans.forEach(span => {
+                const originalProd = span.innerText;
+                if (searchTerm !== "" && originalProd.toLowerCase().includes(searchTerm)) {
+                    const regex = new RegExp(`(${searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                    span.innerHTML = originalProd.replace(regex, '<span class="search-highlight">$1</span>');
+                } else if (span.innerHTML !== originalProd) {
+                    span.innerHTML = originalProd;
+                }
+            });
+        } else {
+            // reset highlights when search cleared
+            const orderIdSpan = card.querySelector('.order-id');
+            if (orderIdSpan && orderIdSpan.innerHTML !== orderIdSpan.innerText) orderIdSpan.innerHTML = orderIdSpan.innerText;
+            const customerNameSpan = card.querySelector('.customer-name-text');
+            if (customerNameSpan && customerNameSpan.innerHTML !== customerNameSpan.innerText) customerNameSpan.innerHTML = customerNameSpan.innerText;
+            const productNameSpans = card.querySelectorAll('.product-name-item');
+            productNameSpans.forEach(span => { if (span.innerHTML !== span.innerText) span.innerHTML = span.innerText; });
+        }
+        
+        const show = statusMatch && dateMatch && searchMatch;
         card.style.display = show ? 'block' : 'none';
+        if (show) anyVisible = true;
     });
-});
+    
+    // show message if no orders visible
+    let noMsg = document.getElementById('dynamicNoOrdersMsg');
+    if (!anyVisible && orderCards.length > 0) {
+        if (!noMsg) {
+            noMsg = document.createElement('div');
+            noMsg.id = 'dynamicNoOrdersMsg';
+            noMsg.className = 'no-orders-message';
+            noMsg.innerHTML = '<i class="bi bi-inbox" style="font-size: 2.5rem; opacity:0.5;"></i><p class="mt-2">No orders match your search or filters.</p>';
+            document.getElementById('ordersContainer').appendChild(noMsg);
+        }
+    } else if (noMsg) {
+        noMsg.remove();
+    }
+}
+
+document.getElementById('searchInput').addEventListener('input', performUnifiedSearch);
+document.getElementById('statusFilter').addEventListener('change', performUnifiedSearch);
+document.getElementById('dateFilter').addEventListener('change', performUnifiedSearch);
 
 function viewOrder(orderId) {
     window.location.href = `/admin/orders/${orderId}`;
@@ -749,29 +831,19 @@ function updateStatus(orderId, newStatus) {
         if (result.isConfirmed) {
             fetch(`/admin/orders/${orderId}/status`, {
                 method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ status: newStatus })
             })
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    Swal.fire({
-                        title: 'Success!',
-                        text: 'Order status updated successfully',
-                        icon: 'success',
-                        timer: 1500,
-                        showConfirmButton: false
-                    });
+                    Swal.fire({ title: 'Success!', text: 'Order status updated successfully', icon: 'success', timer: 1500, showConfirmButton: false });
                     setTimeout(() => location.reload(), 1500);
                 } else {
                     Swal.fire('Error', data.message || 'Failed to update order status', 'error');
                 }
             })
-            .catch(() => {
-                Swal.fire('Error', 'Something went wrong', 'error');
-            });
+            .catch(() => Swal.fire('Error', 'Something went wrong', 'error'));
         }
     });
 }
@@ -787,30 +859,17 @@ function cancelOrder(orderId) {
         confirmButtonText: 'Yes, cancel it!'
     }).then((result) => {
         if (result.isConfirmed) {
-            fetch(`/admin/orders/${orderId}/cancel`, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            })
+            fetch(`/admin/orders/${orderId}/cancel`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' } })
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    Swal.fire({
-                        title: 'Cancelled!',
-                        text: 'Order has been cancelled successfully',
-                        icon: 'success',
-                        timer: 1500,
-                        showConfirmButton: false
-                    });
+                    Swal.fire({ title: 'Cancelled!', text: 'Order has been cancelled successfully', icon: 'success', timer: 1500, showConfirmButton: false });
                     setTimeout(() => location.reload(), 1500);
                 } else {
                     Swal.fire('Error', data.message || 'Failed to cancel order', 'error');
                 }
             })
-            .catch(() => {
-                Swal.fire('Error', 'Something went wrong', 'error');
-            });
+            .catch(() => Swal.fire('Error', 'Something went wrong', 'error'));
         }
     });
 }
@@ -818,7 +877,18 @@ function cancelOrder(orderId) {
 function exportOrders() {
     window.location.href = '/admin/orders/export/csv';
 }
-</script>
 
+// initial reset for data attributes
+document.querySelectorAll('.order-card').forEach(card => {
+    const orderIdText = card.querySelector('.order-id')?.innerText.toLowerCase().replace('#', '') || '';
+    const customerName = card.querySelector('.customer-name-text')?.innerText.toLowerCase() || '';
+    let productsText = '';
+    card.querySelectorAll('.product-name-item').forEach(p => { productsText += p.innerText.toLowerCase() + ' '; });
+    card.setAttribute('data-order-id-text', orderIdText);
+    card.setAttribute('data-customer-name', customerName);
+    card.setAttribute('data-products-text', productsText);
+});
+performUnifiedSearch();
+</script>
 </body>
 </html>

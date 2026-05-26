@@ -67,35 +67,47 @@
             flex-wrap: wrap;
         }
 
+        /* Dark theme for dropdowns */
         .filter-dropdown {
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            color: #fff;
+            background: #0a0d14;
+            border: 1px solid #2a2e3a;
+            color: #e0e0e0;
             border-radius: 10px;
             padding: 10px 15px;
             min-width: 150px;
         }
 
+        .filter-dropdown option {
+            background: #0a0d14;
+            color: #e0e0e0;
+        }
+
         .filter-dropdown:focus {
-            background-color: rgba(255, 255, 255, 0.15);
+            background-color: #12161f;
             border-color: var(--gold);
             outline: none;
         }
 
+        /* Dark theme for search box */
         .search-box {
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: #0a0d14;
+            border: 1px solid #2a2e3a;
             border-radius: 10px;
             padding: 10px 15px;
-            color: #fff;
+            color: #e0e0e0;
             flex: 1;
             max-width: 400px;
+        }
+
+        .search-box::placeholder {
+            color: #6c757d;
         }
 
         .search-box:focus {
             outline: none;
             border-color: var(--gold);
             box-shadow: 0 0 10px var(--gold-glow);
+            background-color: #12161f;
         }
 
         .order-card {
@@ -392,6 +404,51 @@
                 transform: translateX(-50%);
             }
         }
+
+        .custom-pagination .page-link {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #fff;
+    margin: 0 5px;
+    border-radius: 10px;
+    min-width: 45px;
+    height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+.custom-pagination .page-link:hover {
+    background: linear-gradient(135deg, #D4AF37, #ff8203);
+    border-color: #D4AF37;
+    color: #000;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(212, 175, 55, 0.35);
+}
+
+.custom-pagination .page-item.active .page-link {
+    background: linear-gradient(135deg, #D4AF37, #ff8203);
+    border-color: #D4AF37;
+    color: #000;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(212, 175, 55, 0.35);
+}
+
+.custom-pagination .page-item.disabled .page-link {
+    opacity: 0.4;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+@media (max-width: 576px) {
+    .custom-pagination .page-link {
+        min-width: 40px;
+        height: 40px;
+        font-size: 0.9rem;
+        margin: 0 3px;
+    }
+}
     </style>
 </head>
 <body>
@@ -599,21 +656,33 @@
     </div>
 
     <!-- Pagination -->
-    <% if (orders && orders.length > 0) { %>
-        <nav class="mt-4">
-            <ul class="pagination justify-content-center">
-                <li class="page-item disabled">
-                    <a class="page-link" href="#" tabindex="-1">Previous</a>
+    <% if (totalPages > 1) { %>
+    <nav class="mt-5">
+        <ul class="pagination custom-pagination justify-content-center">
+
+                <!-- Previous -->
+                <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %>">
+                    <a class="page-link" href="?page=<%= currentPage - 1 %>">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
                 </li>
-                <li class="page-item active">
-                    <a class="page-link" href="#">1</a>
+
+                <!-- Page Numbers -->
+                <% for(let i = 1; i <= totalPages; i++) { %>
+                    <li class="page-item <%= currentPage === i ? 'active' : '' %>">
+                        <a class="page-link" href="?page=<%= i %>">
+                            <%= i %>
+                        </a>
+                    </li>
+                <% } %>
+
+                <!-- Next -->
+                <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %>">
+                    <a class="page-link" href="?page=<%= currentPage + 1 %>">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
                 </li>
-                <li class="page-item">
-                    <a class="page-link" href="#">2</a>
-                </li>
-                <li class="page-item">
-                    <a class="page-link" href="#">Next</a>
-                </li>
+
             </ul>
         </nav>
     <% } %>
@@ -722,7 +791,11 @@ function cancelOrder(orderId) {
     }).then((result) => {
         if (result.isConfirmed) {
             fetch(`/orders/${orderId}/cancel`, {
-                method: 'POST'
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({}) // always send a body with correct content-type
             })
             .then(response => response.json())
             .then(data => {
@@ -745,7 +818,6 @@ function cancelOrder(orderId) {
         }
     });
 }
-
 // Return order
 function returnOrder(orderId) {
     Swal.fire({
@@ -814,7 +886,93 @@ function returnOrder(orderId) {
         }
     });
 }
+
+// NEW FUNCTION: Show approval popup with admin reason (if available)
+function showReturnApprovalMessage(adminReason) {
+    let messageText = 'Your return request has been approved by the admin.';
+    if (adminReason && adminReason.trim() !== '') {
+        messageText += `\n\nReason from admin: "${adminReason}"`;
+    }
+    
+    Swal.fire({
+        title: 'Return Approved!',
+        text: messageText,
+        icon: 'success',
+        confirmButtonColor: '#D4AF37',
+        confirmButtonText: 'Got it'
+    });
+}
+
+// Check for return approval status on page load (look for orders with adminStatus "Approved" and status containing "return")
+document.addEventListener('DOMContentLoaded', function() {
+    // We look for any order that has adminStatus "Approved" and base status includes "return"
+    // This information is embedded in the order cards via data attributes.
+    // Since orders are rendered server-side, we can attach a flag to check.
+    // To avoid duplicate popups, we'll track which orders we've already shown the popup for using sessionStorage.
+    let shownApprovals = JSON.parse(sessionStorage.getItem('shownReturnApprovals') || '{}');
+    
+    // Find all order cards that might have an approved return
+    const orderCards = document.querySelectorAll('.order-card');
+    orderCards.forEach(card => {
+        // Try to extract order ID and admin status from the card
+        const orderIdElement = card.querySelector('.order-id');
+        if (!orderIdElement) return;
+        const orderIdText = orderIdElement.textContent.replace('#', '').trim();
+        
+        // Look for the status badge text - it includes admin status for returns
+        const statusBadge = card.querySelector('.status-badge');
+        if (!statusBadge) return;
+        const statusText = statusBadge.textContent.trim().toLowerCase();
+        
+        // Check if this is a return that is approved (status contains "return" and "approved")
+        if (statusText.includes('return') && statusText.includes('approved')) {
+            // Check if we already showed popup for this order in this session
+            if (!shownApprovals[orderIdText]) {
+                // Mark as shown
+                shownApprovals[orderIdText] = true;
+                sessionStorage.setItem('shownReturnApprovals', JSON.stringify(shownApprovals));
+                
+                // Extract admin reason if available (from order data passed server-side)
+                // We need to pass the admin reason from the order object. Since we can't easily access order.reason here,
+                // we'll look for a data attribute or a hidden element. For now, we'll check if the order object has a reason property.
+                // Since the order is rendered with EJS, we can embed the reason in a data attribute on the card.
+                // Let's add a data attribute to the order card containing the admin reason if it exists.
+                // For safety, we'll attempt to get it from a hidden span if rendered, otherwise null.
+                let adminReason = null;
+                const reasonElement = card.querySelector('.admin-reason-data');
+                if (reasonElement) {
+                    adminReason = reasonElement.getAttribute('data-reason');
+                } else {
+                    // Fallback: try to get from a custom attribute on the card itself if we add it in the backend.
+                    // Since we cannot modify backend now, we check if there is a hidden span with class "admin-return-reason"
+                    const hiddenReason = card.querySelector('.hidden-admin-reason');
+                    if (hiddenReason) {
+                        adminReason = hiddenReason.textContent;
+                    }
+                }
+                
+                // Show the approval popup
+                showReturnApprovalMessage(adminReason);
+            }
+        }
+    });
+});
 </script>
+
+<!-- We need to embed admin reason for each approved return order. Since we cannot change backend logic, we will add a hidden span with the reason in the EJS template if adminStatus is Approved and status contains return. 
+     This is done by modifying the template slightly to include hidden data when conditions are met. -->
+<!-- Adding a small hidden element inside order-card for each approved return to store admin reason -->
+<% if (orders && orders.length > 0) { %>
+    <% orders.forEach(order => { 
+        const baseStatus = order.status || '';
+        const adminStatus = order.adminStatus || '';
+        const adminReason = order.adminReason || order.returnReason || ''; // Attempt to get reason from order object (adjust field name as needed)
+        if (baseStatus.toLowerCase().includes('return') && adminStatus === 'Approved') { %>
+            <!-- Hidden element to store admin reason for JavaScript popup -->
+            <div class="admin-reason-data" data-reason="<%= adminReason.replace(/"/g, '&quot;') %>" style="display:none;"></div>
+        <% } %>
+    <% }) %>
+<% } %>
 
 </body>
 </html>

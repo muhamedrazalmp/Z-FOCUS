@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Reviews | Z-FOCUS</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-dark: #05070a;
+            --gold: #D4AF37;
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .reviews-container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Header Section */
+        .page-header {
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .page-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--gold), #ff8203);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .page-subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.1rem;
+        }
+
+        /* Stats Section */
+        .stats-section {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 40px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 30px;
+            text-align: center;
+        }
+
+        .stat-card {
+            padding: 20px;
+        }
+
+        .stat-value {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--gold);
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1rem;
+        }
+
+        .stars-display {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .stars-display i {
+            font-size: 1.5rem;
+        }
+
+        .rating-bars {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .rating-bar-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 12px;
+        }
+
+        .rating-star-label {
+            width: 60px;
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        .bar-container {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            height: 30px;
+        }
+
+        .bar-fill {
+            background: linear-gradient(90deg, var(--gold), #ff8203);
+            height: 100%;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: #000;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .rating-count {
+            width: 50px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        /* Write Review Section */
+        .write-review-section {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--gold);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .star-rating-input {
+            display: flex;
+            gap: 10px;
+            flex-direction: row-reverse;
+            justify-content: flex-end;
+        }
+
+        .star-rating-input input {
+            display: none;
+        }
+
+        .star-rating-input label {
+            font-size: 2rem;
+            color: rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .star-rating-input label:hover,
+        .star-rating-input label:hover ~ label,
+        .star-rating-input input:checked ~ label {
+            color: var(--gold);
+        }
+
+        .review-form {
+            margin-top: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 500;
+        }
+
+        /* Lighter input backgrounds for better visibility while typing */
+        .form-control {
+            width: 100%;
+            background: #e8edf5;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 12px 15px;
+            color: #1a1f2e;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .form-control::placeholder {
+            color: #6b7280;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 10px var(--gold-glow);
+            background: #ffffff;
+        }
+
+        /* Style for select dropdown options with light background */
+        .form-control option {
+            background: #ffffff;
+            color: #1a1f2e;
+        }
+
+        textarea.form-control {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, var(--gold), #ff8203);
+            color: #000;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px var(--gold-glow);
+        }
+
+        /* Reviews List */
+        .reviews-list {
+            margin-top: 30px;
+        }
+
+        .review-card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .review-card:hover {
+            border-color: var(--gold);
+            transform: translateY(-2px);
+        }
+
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .reviewer-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .reviewer-avatar {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--gold), #ff8203);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #000;
+        }
+
+        .reviewer-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .review-date {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .review-rating {
+            display: flex;
+            gap: 3px;
+        }
+
+        .review-rating i {
+            color: var(--gold);
+            font-size: 1rem;
+        }
+
+        .review-rating i.bi-star {
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        .review-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+
+        .review-content {
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .review-product {
+            font-size: 0.85rem;
+            color: var(--gold);
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .review-product i {
+            margin-right: 5px;
+        }
+
+        .helpful-section {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .btn-helpful {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-helpful:hover {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: #000;
+        }
+
+        /* Filter Section */
+        .filter-section {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        /* Lighter filter selects */
+        .filter-select {
+            background: #e8edf5;
+            border: 1px solid #cbd5e1;
+            color: #1a1f2e;
+            border-radius: 10px;
+            padding: 10px 15px;
+            cursor: pointer;
+        }
+
+        .filter-select option {
+            background: #ffffff;
+            color: #1a1f2e;
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+
+        /* Empty State */
+        .empty-reviews {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .empty-icon {
+            font-size: 5rem;
+            color: rgba(255, 255, 255, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .empty-title {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        /* Pagination */
+        .custom-pagination .page-link {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            margin: 0 5px;
+            border-radius: 10px;
+            min-width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .custom-pagination .page-link:hover {
+            background: linear-gradient(135deg, var(--gold), #ff8203);
+            border-color: var(--gold);
+            color: #000;
+        }
+
+        .custom-pagination .page-item.active .page-link {
+            background: linear-gradient(135deg, var(--gold), #ff8203);
+            border-color: var(--gold);
+            color: #000;
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .review-header {
+                flex-direction: column;
+            }
+            
+            .filter-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<%- include('../../partials/userHeader') %>
+
+<div class="reviews-container">
+    <!-- Header -->
+    <div class="page-header">
+        <h1 class="page-title">Customer Reviews</h1>
+        <p class="page-subtitle">What our customers say about Z-FOCUS</p>
+    </div>
+
+    <!-- Statistics Section -->
+    <div class="stats-section">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value"><%= totalReviews || 0 %></div>
+                <div class="stat-label">Total Reviews</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value"><%= averageRating || 0 %></div>
+                <div class="stat-label">Average Rating</div>
+                <div class="stars-display">
+                    <% const avgRating = Math.round(averageRating || 0); %>
+                    <% for(let i = 1; i <= 5; i++) { %>
+                        <% if(i <= avgRating) { %>
+                            <i class="bi bi-star-fill"></i>
+                        <% } else if(i - 0.5 <= avgRating) { %>
+                            <i class="bi bi-star-half"></i>
+                        <% } else { %>
+                            <i class="bi bi-star"></i>
+                        <% } %>
+                    <% } %>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value"><%= withPhotos || 0 %></div>
+                <div class="stat-label">With Photos</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value"><%= recommendedPercent || 0 %>%</div>
+                <div class="stat-label">Recommended</div>
+            </div>
+        </div>
+
+        <!-- Rating Breakdown -->
+        <div class="rating-bars">
+            <% for(let star = 5; star >= 1; star--) { %>
+                <% const count = ratingBreakdown ? (ratingBreakdown[star] || 0) : 0; %>
+                <% const percent = totalReviews > 0 ? (count / totalReviews * 100) : 0; %>
+                <div class="rating-bar-item">
+                    <div class="rating-star-label"><%= star %> ★</div>
+                    <div class="bar-container">
+                        <div class="bar-fill" style="width: <%= percent %>%;">
+                            <%= percent > 15 ? Math.round(percent) + '%' : '' %>
+                        </div>
+                    </div>
+                    <div class="rating-count"><%= count %></div>
+                </div>
+            <% } %>
+        </div>
+    </div>
+
+    <!-- Write Review Section -->
+    <% if (userLoggedIn) { %>
+    <div class="write-review-section">
+        <div class="section-title">
+            <i class="bi bi-pencil-square"></i>
+            Write a Review
+        </div>
+        
+        <form id="reviewForm">
+            <div class="form-group">
+                <label>Your Rating</label>
+                <div class="star-rating-input">
+                    <input type="radio" name="rating" value="5" id="star5">
+                    <label for="star5"><i class="bi bi-star-fill"></i></label>
+                    <input type="radio" name="rating" value="4" id="star4">
+                    <label for="star4"><i class="bi bi-star-fill"></i></label>
+                    <input type="radio" name="rating" value="3" id="star3">
+                    <label for="star3"><i class="bi bi-star-fill"></i></label>
+                    <input type="radio" name="rating" value="2" id="star2">
+                    <label for="star2"><i class="bi bi-star-fill"></i></label>
+                    <input type="radio" name="rating" value="1" id="star1">
+                    <label for="star1"><i class="bi bi-star-fill"></i></label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Review Title</label>
+                <input type="text" class="form-control" id="reviewTitle" placeholder="Summarize your experience" required>
+            </div>
+
+            <div class="form-group">
+                <label>Your Review</label>
+                <textarea class="form-control" id="reviewContent" placeholder="Share details about your experience with the product..." required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Product (Optional)</label>
+                <select class="form-control" id="productSelect">
+                    <option value="">Select a product (optional)</option>
+                    <% if (products && products.length > 0) { %>
+                        <% products.forEach(product => { %>
+                            <option value="<%= product._id %>"><%= product.name %></option>
+                        <% }) %>
+                    <% } %>
+                </select>
+            </div>
+
+            <button type="submit" class="btn-submit">
+                <i class="bi bi-send"></i> Submit Review
+            </button>
+        </form>
+    </div>
+    <% } else { %>
+    <div class="write-review-section" style="text-align: center;">
+        <i class="bi bi-box-arrow-in-right" style="font-size: 2rem; color: var(--gold);"></i>
+        <p style="margin-top: 15px;">Please <a href="/login" style="color: var(--gold);">login</a> to write a review</p>
+    </div>
+    <% } %>
+
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <div class="filter-row">
+            <select class="filter-select" id="ratingFilter">
+                <option value="all">All Ratings</option>
+                <option value="5">5 ★★★★★</option>
+                <option value="4">4 ★★★★☆</option>
+                <option value="3">3 ★★★☆☆</option>
+                <option value="2">2 ★★☆☆☆</option>
+                <option value="1">1 ★☆☆☆☆</option>
+            </select>
+            <select class="filter-select" id="sortFilter">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="highest">Highest Rating</option>
+                <option value="lowest">Lowest Rating</option>
+                <option value="helpful">Most Helpful</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Reviews List -->
+    <div class="reviews-list" id="reviewsList">
+        <% if (reviews && reviews.length > 0) { %>
+            <% reviews.forEach(review => { %>
+                <div class="review-card" data-rating="<%= review.rating %>" data-date="<%= new Date(review.createdAt).getTime() %>">
+                    <div class="review-header">
+                        <div class="reviewer-info">
+                            <div class="reviewer-avatar">
+                                <%= review.userName ? review.userName.charAt(0).toUpperCase() : 'U' %>
+                            </div>
+                            <div>
+                                <div class="reviewer-name"><%= review.userName || 'Anonymous User' %></div>
+                                <div class="review-date"><%= new Date(review.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %></div>
+                            </div>
+                        </div>
+                        <div class="review-rating">
+                            <% for(let i = 1; i <= 5; i++) { %>
+                                <% if(i <= review.rating) { %>
+                                    <i class="bi bi-star-fill"></i>
+                                <% } else { %>
+                                    <i class="bi bi-star"></i>
+                                <% } %>
+                            <% } %>
+                        </div>
+                    </div>
+                    
+                    <div class="review-title"><%= review.title || 'Customer Review' %></div>
+                    <div class="review-content"><%= review.content %></div>
+                    
+                    <% if (review.productName) { %>
+                    <div class="review-product">
+                        <i class="bi bi-bag"></i> Product: <%= review.productName %>
+                    </div>
+                    <% } %>
+                    
+                    <div class="helpful-section">
+                        <button class="btn-helpful" data-review-id="<%= review._id %>" onclick="markHelpful('<%= review._id %>')">
+                            <i class="bi bi-hand-thumbs-up"></i> Helpful (<span id="helpful-count-<%= review._id %>"><%= review.helpfulCount || 0 %></span>)
+                        </button>
+                    </div>
+                </div>
+            <% }) %>
+        <% } else { %>
+            <div class="empty-reviews">
+                <div class="empty-icon">
+                    <i class="bi bi-chat-dots"></i>
+                </div>
+                <h2 class="empty-title">No Reviews Yet</h2>
+                <p class="empty-message">Be the first to share your experience with Z-FOCUS!</p>
+            </div>
+        <% } %>
+    </div>
+
+    <!-- Pagination -->
+    <% if (totalPages > 1) { %>
+    <nav class="mt-5">
+        <ul class="pagination custom-pagination justify-content-center">
+            <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %>">
+                <a class="page-link" href="?page=<%= currentPage - 1 %>">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+            </li>
+            <% for(let i = 1; i <= totalPages; i++) { %>
+                <li class="page-item <%= currentPage === i ? 'active' : '' %>">
+                    <a class="page-link" href="?page=<%= i %>"><%= i %></a>
+                </li>
+            <% } %>
+            <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %>">
+                <a class="page-link" href="?page=<%= currentPage + 1 %>">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            </li>
+        </ul>
+    </nav>
+    <% } %>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // Filter and sort functionality
+    const ratingFilter = document.getElementById('ratingFilter');
+    const sortFilter = document.getElementById('sortFilter');
+    const reviewsList = document.getElementById('reviewsList');
+    
+    function filterAndSortReviews() {
+        const ratingValue = ratingFilter.value;
+        const sortValue = sortFilter.value;
+        const reviewCards = Array.from(document.querySelectorAll('.review-card'));
+        
+        // Filter
+        let filteredCards = reviewCards;
+        if (ratingValue !== 'all') {
+            filteredCards = reviewCards.filter(card => {
+                const cardRating = parseInt(card.getAttribute('data-rating'));
+                return cardRating === parseInt(ratingValue);
+            });
+        }
+        
+        // Sort
+        filteredCards.sort((a, b) => {
+            if (sortValue === 'newest') {
+                return parseInt(b.getAttribute('data-date')) - parseInt(a.getAttribute('data-date'));
+            } else if (sortValue === 'oldest') {
+                return parseInt(a.getAttribute('data-date')) - parseInt(b.getAttribute('data-date'));
+            } else if (sortValue === 'highest') {
+                return parseInt(b.getAttribute('data-rating')) - parseInt(a.getAttribute('data-rating'));
+            } else if (sortValue === 'lowest') {
+                return parseInt(a.getAttribute('data-rating')) - parseInt(b.getAttribute('data-rating'));
+            }
+            return 0;
+        });
+        
+        // Reorder DOM
+        filteredCards.forEach(card => {
+            reviewsList.appendChild(card);
+        });
+        
+        // Show empty message if no reviews
+        if (filteredCards.length === 0 && reviewCards.length > 0) {
+            if (!document.querySelector('.no-results-message')) {
+                const noResultsMsg = document.createElement('div');
+                noResultsMsg.className = 'empty-reviews no-results-message';
+                noResultsMsg.innerHTML = `
+                    <div class="empty-icon"><i class="bi bi-funnel"></i></div>
+                    <h2 class="empty-title">No Reviews Match</h2>
+                    <p>Try changing your filter criteria</p>
+                `;
+                reviewsList.appendChild(noResultsMsg);
+            }
+        } else {
+            const noResultsMsg = document.querySelector('.no-results-message');
+            if (noResultsMsg) noResultsMsg.remove();
+        }
+    }
+    
+    ratingFilter.addEventListener('change', filterAndSortReviews);
+    sortFilter.addEventListener('change', filterAndSortReviews);
+    
+    // Submit Review
+    const reviewForm = document.getElementById('reviewForm');
+    if (reviewForm) {
+        reviewForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const rating = document.querySelector('input[name="rating"]:checked');
+            if (!rating) {
+                Swal.fire('Error', 'Please select a rating', 'error');
+                return;
+            }
+            
+            const title = document.getElementById('reviewTitle').value;
+            const content = document.getElementById('reviewContent').value;
+            const productId = document.getElementById('productSelect').value;
+            
+            if (!title || !content) {
+                Swal.fire('Error', 'Please fill in all required fields', 'error');
+                return;
+            }
+            
+            const submitBtn = document.querySelector('.btn-submit');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Submitting...';
+            
+            try {
+                const response = await fetch('/reviews', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rating: parseInt(rating.value), title, content, productId })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    Swal.fire({
+                        title: 'Review Submitted!',
+                        text: 'Thank you for your feedback',
+                        icon: 'success',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    setTimeout(() => location.reload(), 2000);
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to submit review', 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="bi bi-send"></i> Submit Review';
+                }
+            } catch (error) {
+                Swal.fire('Error', 'Something went wrong', 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="bi bi-send"></i> Submit Review';
+            }
+        });
+    }
+    
+    // Mark as helpful
+    async function markHelpful(reviewId) {
+        try {
+            const response = await fetch(`/reviews/${reviewId}/helpful`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const data = await response.json();
+            
+            if (data.success) {
+                const countSpan = document.getElementById(`helpful-count-${reviewId}`);
+                countSpan.textContent = data.helpfulCount;
+                
+                const btn = document.querySelector(`[data-review-id="${reviewId}"]`);
+                btn.disabled = true;
+                btn.style.opacity = '0.6';
+                
+                Swal.fire({
+                    title: 'Thanks!',
+                    text: 'Your feedback helps other customers',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+            }
+        } catch (error) {
+            console.error('Error marking helpful:', error);
+        }
+    }
+    
+    // Animate rating bars on load
+    document.addEventListener('DOMContentLoaded', () => {
+        const bars = document.querySelectorAll('.bar-fill');
+        bars.forEach(bar => {
+            const width = bar.style.width;
+            bar.style.width = '0%';
+            setTimeout(() => {
+                bar.style.width = width;
+                bar.style.transition = 'width 0.8s ease';
+            }, 100);
+        });
+    });
+</script>
+
+</body>
+</html>

@@ -227,6 +227,34 @@
     object-fit: contain;
   }
 
+  /* Rating stars styling */
+  .review-stars {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 10px;
+  }
+  
+  .review-stars i {
+    color: #D4AF37;
+    font-size: 0.9rem;
+  }
+  
+  .review-stars i.bi-star {
+    color: rgba(255, 255, 255, 0.2);
+  }
+  
+  .reviewer-avatar-sm {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #D4AF37, #ff8203);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #000;
+  }
+
   @media (max-width: 768px) {
     .stats-section {
       padding: 1.5rem;
@@ -443,7 +471,7 @@
   </div>
 </section>
 
-<!-- Brand Showcase - FIXED -->
+<!-- Brand Showcase -->
 <section class="container py-4">
   <h2 class="fw-bold mb-4 text-center">Trusted By <span class="text-gold">Top Brands</span></h2>
   <div class="brand-showcase">
@@ -474,51 +502,63 @@
   </div>
 </section>
 
+<!-- REAL REVIEWS SECTION - Dynamic from Database -->
 <section class="container py-5 mb-5">
   <h2 class="fw-bold mb-5 text-center movable-illusion">What Creators Say</h2>
-  <div class="row g-4">
-    <div class="col-md-4">
-      <div class="glass-card p-4 testimonial-card">
-        <div class="text-gold mb-3">★★★★★</div>
-        <p class="text-secondary fst-italic">"The autofocus speed on the new Z-Focus series is unmatched. My wildlife shots have never been sharper."</p>
-        <div class="d-flex align-items-center gap-3">
-            <div class="bg-gold rounded-circle" style="width: 40px; height: 40px;"></div>
-            <div>
-              <strong>Alex Rivera</strong>
-              <p class="text-secondary small mb-0">Wildlife Photographer</p>
+  
+  <% if (reviews && reviews.length > 0) { %>
+    <div class="row g-4">
+      <% reviews.forEach(review => { %>
+        <div class="col-md-4">
+          <div class="glass-card p-4 testimonial-card h-100">
+            <div class="review-stars mb-3">
+              <% for(let i = 1; i <= 5; i++) { %>
+                <% if(i <= review.rating) { %>
+                  <i class="bi bi-star-fill"></i>
+                <% } else { %>
+                  <i class="bi bi-star"></i>
+                <% } %>
+              <% } %>
             </div>
+            <p class="text-secondary fst-italic mb-3">"<%= review.content.substring(0, 120) %><%= review.content.length > 120 ? '...' : '' %>"</p>
+            <div class="d-flex align-items-center gap-3">
+              <div class="reviewer-avatar-sm">
+                <%= review.userName ? review.userName.charAt(0).toUpperCase() : 'U' %>
+              </div>
+              <div>
+                <strong class="text-white"><%= review.userName || 'Anonymous User' %></strong>
+                <% if (review.productName) { %>
+                  <p class="text-secondary small mb-0">Reviewed: <%= review.productName.substring(0, 30) %></p>
+                <% } else { %>
+                  <p class="text-secondary small mb-0">Customer Review</p>
+                <% } %>
+              </div>
+            </div>
+            <div class="mt-2">
+              <small class="text-gold">
+                <i class="bi bi-hand-thumbs-up"></i> <%= review.helpfulCount || 0 %> found helpful
+              </small>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <div class="row justify-content-center">
+      <div class="col-md-8 text-center">
+        <div class="glass-card p-5">
+          <i class="bi bi-chat-dots" style="font-size: 4rem; color: var(--gold);"></i>
+          <h4 class="mt-3">No Reviews Yet</h4>
+          <p class="text-secondary">Be the first to share your experience with Z-FOCUS!</p>
+          <% if (isLoggedIn) { %>
+            <a href="/reviews" class="btn btn-gold mt-2">Write a Review</a>
+          <% } else { %>
+            <a href="/login" class="btn btn-gold mt-2">Login to Review</a>
+          <% } %>
         </div>
       </div>
     </div>
-    
-    <div class="col-md-4">
-      <div class="glass-card p-4 testimonial-card">
-        <div class="text-gold mb-3">★★★★★</div>
-        <p class="text-secondary fst-italic">"Incredible image quality and build. The best investment I've made for my photography business."</p>
-        <div class="d-flex align-items-center gap-3">
-            <div class="bg-gold rounded-circle" style="width: 40px; height: 40px;"></div>
-            <div>
-              <strong>Sarah Johnson</strong>
-              <p class="text-secondary small mb-0">Commercial Photographer</p>
-            </div>
-        </div>
-      </div>
-    </div>
-    
-    <div class="col-md-4">
-      <div class="glass-card p-4 testimonial-card">
-        <div class="text-gold mb-3">★★★★★</div>
-        <p class="text-secondary fst-italic">"The lens collection is phenomenal. Every shoot feels like a masterpiece waiting to happen."</p>
-        <div class="d-flex align-items-center gap-3">
-            <div class="bg-gold rounded-circle" style="width: 40px; height: 40px;"></div>
-            <div>
-              <strong>Michael Chen</strong>
-              <p class="text-secondary small mb-0">Filmmaker</p>
-            </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <% } %>
 </section>
 
 <!-- CTA Section -->

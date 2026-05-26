@@ -745,7 +745,7 @@
                 currentShipping = data.shippingCost || 0;
                 activeCouponCode = code;
                 updateOrderSummary();
-                Swal.fire({ icon: 'success', title: 'Coupon Applied', text: `Discount $${currentCouponDiscount} applied!`, background: '#0f1218', color: '#fff', timer: 1500, showConfirmButton: false });
+                Swal.fire({ icon: 'success', title: 'Coupon Applied', text: `Discount ₹${currentCouponDiscount} applied!`, background: '#0f1218', color: '#fff', timer: 1500, showConfirmButton: false });
             } else {
                 Swal.fire({ icon: 'error', title: 'Invalid Coupon', text: data.message || 'Coupon code not valid', background: '#0f1218', color: '#fff' });
             }
@@ -809,7 +809,23 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async functi
             .replace('₹', '')
             .replace(/,/g, '');
 
-        const amount = Number(amountText);
+        let amount = Number(amountText);
+
+        // TEST MODE MOCK PAYMENT
+        const isDevelopment = window.location.hostname === "localhost";
+
+        if (isDevelopment && amount > 35000) {
+
+            Swal.fire({
+                icon: "info",
+                title: "Test Mode",
+                text: "Large payments are mocked to ₹500 in Razorpay test mode.",
+                background: "#0f1218",
+                color: "#fff"
+            });
+
+            amount = 500;
+        }
 
         const response = await fetch('/create-razorpay-order', {
             method: 'POST',
@@ -826,13 +842,29 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async functi
         }
 
         const options = {
-            key: "<%= razorpayKey %>",
-            amount: data.order.amount,
-            currency: data.order.currency,
-            name: "Z-FOCUS",
-            description: "Order Payment",
-            order_id: data.order.id,
+                key: "<%= razorpayKey %>",
 
+                amount: data.order.amount,
+
+                currency: data.order.currency,
+
+                name: "Z-FOCUS",
+
+                description: "Camera Store Payment",
+
+                image: "/images/logo.png",
+
+                order_id: data.order.id,
+
+                prefill: {
+                    name: "Customer",
+                    email: "customer@example.com",
+                    contact: "9999999999"
+                },
+
+                notes: {
+                    address: "Z-FOCUS Store"
+                },
             handler: async function (response) {
 
                 const verifyResponse = await fetch('/verify-razorpay-payment', {
@@ -874,6 +906,19 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async functi
         };
 
         const razor = new Razorpay(options);
+
+        razor.on('payment.failed', function (response) {
+
+            console.log(response.error);
+
+            Swal.fire({
+                icon: 'error',
+                title: 'Payment Failed',
+                text: response.error.description,
+                background: '#0f1218',
+                color: '#fff'
+            });
+        });
 
         razor.open();
 

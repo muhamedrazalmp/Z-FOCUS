@@ -174,7 +174,7 @@
         .status-delivered { background: rgba(46, 204, 113, 0.12); color: #2ecc71; border: 0.5px solid rgba(46, 204, 113, 0.4); }
         .status-cancelled { background: rgba(231, 76, 60, 0.12); color: #e65c4f; border: 0.5px solid rgba(231, 76, 60, 0.3); }
 
-        /* Premium Table */
+        /* Premium Table with Product Image Column */
         .order-table {
             background: rgba(0, 0, 0, 0.2);
             border-radius: 20px;
@@ -208,6 +208,108 @@
             background: rgba(212, 175, 55, 0.08);
             font-weight: 700;
             color: #f0e0aa;
+        }
+
+        /* Product Image Thumbnail */
+        .product-thumb {
+            width: 55px;
+            height: 55px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            background: rgba(0,0,0,0.3);
+            transition: transform 0.2s ease;
+        }
+        .product-thumb:hover {
+            transform: scale(1.05);
+            border-color: var(--gold-primary);
+        }
+        .product-info-cell {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .product-text-details {
+            flex: 1;
+        }
+        .product-name {
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+        .sku-text {
+            font-size: 0.7rem;
+            opacity: 0.7;
+        }
+
+        /* Auto-search input styles */
+        .admin-search-wrapper {
+            margin-bottom: 20px;
+            position: relative;
+            max-width: 340px;
+        }
+        .admin-search-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 40px;
+            padding: 10px 20px 10px 44px;
+            color: #edeff5;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(4px);
+        }
+        .admin-search-input:focus {
+            outline: none;
+            border-color: var(--gold-primary);
+            box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2);
+            background: rgba(0, 0, 0, 0.6);
+        }
+        .admin-search-input::placeholder {
+            color: rgba(255, 255, 255, 0.35);
+        }
+        .admin-search-icon {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gold-primary);
+            font-size: 1rem;
+            pointer-events: none;
+        }
+        .admin-clear-search {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: none;
+            transition: 0.2s;
+        }
+        .admin-clear-search:hover {
+            color: var(--gold-primary);
+        }
+        .search-highlight {
+            background-color: rgba(212, 175, 55, 0.45);
+            color: #fff0c0;
+            border-radius: 4px;
+            padding: 0 3px;
+            font-weight: 600;
+        }
+        .no-results-placeholder {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-muted);
+        }
+        .no-results-placeholder i {
+            font-size: 2.5rem;
+            opacity: 0.4;
+            margin-bottom: 12px;
+            display: inline-block;
         }
 
         /* Buttons & Actions */
@@ -381,8 +483,16 @@
                         </div>
 
                         <h5 class="mb-3"><i class="bi bi-cart me-2"></i>Order Items</h5>
-                        <div class="table-responsive order-table">
-                            <table class="table">
+                        
+                        <!-- AUTO-SEARCH FEATURE (real-time filtering on product name, SKU, price) -->
+                        <div class="admin-search-wrapper">
+                            <i class="bi bi-search admin-search-icon"></i>
+                            <input type="text" id="adminItemSearch" class="admin-search-input" placeholder="Search by product name, SKU, or price..." autocomplete="off">
+                            <button id="adminClearSearch" class="admin-clear-search" aria-label="Clear"><i class="bi bi-x-lg"></i></button>
+                        </div>
+                        
+                        <div class="table-responsive order-table" id="orderItemsTableWrapper">
+                            <table class="table" id="orderItemsTable">
                                 <thead>
                                     <tr>
                                         <th>Product</th>
@@ -391,16 +501,37 @@
                                         <th>Line Total</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <% order.items.forEach(item => { %>
-                                        <tr>
+                                <tbody id="orderItemsBody">
+                                    <% order.items.forEach(item => { 
+                                        // Construct image path: fallback to placeholder if none
+                                        let productImage = '';
+                                        if (item.product && item.product.images && item.product.images.length > 0) {
+                                            productImage = '/uploads/' + item.product.images[0];
+                                        } else if (item.product && item.product.image) {
+                                            productImage = '/uploads/' + item.product.image;
+                                        } else {
+                                            productImage = 'https://placehold.co/400x400/1e1e2e/d4af37?text=Z';
+                                        }
+                                        const productNameRaw = (item.product?.name || 'Unknown Product');
+                                        const skuRaw = (item.product?.sku || 'N/A');
+                                    %>
+                                        <tr class="order-item-row" 
+                                            data-product-name="<%= productNameRaw.toLowerCase().replace(/"/g, '&quot;') %>" 
+                                            data-sku="<%= skuRaw.toLowerCase().replace(/"/g, '&quot;') %>" 
+                                            data-price="<%= item.price %>"
+                                            data-line-total="<%= (item.price * item.quantity) %>">
                                             <td>
-                                                <strong><%= item.product?.name || 'Unknown Product' %></strong>
-                                                <div class="small text-muted">SKU: <%= item.product?.sku || 'N/A' %></div>
+                                                <div class="product-info-cell">
+                                                    <img src="<%= productImage %>" class="product-thumb" alt="<%= productNameRaw %>" onerror="this.onerror=null;this.src='https://placehold.co/400x400/1e1e2e/d4af37?text=Product';">
+                                                    <div class="product-text-details">
+                                                        <div class="product-name"><%= productNameRaw %></div>
+                                                        <div class="sku-text">SKU: <%= skuRaw %></div>
+                                                    </div>
+                                                </div>
                                             </td>
                                             <td><%= item.quantity %> </td>
-                                            <td><span style="font-weight: 500;">₹<%= item.price.toLocaleString() %></span></td>
-                                            <td><span style="font-weight: 500;">₹<%= (item.price * item.quantity).toLocaleString() %></span></td>
+                                            <td><span class="price-unit">₹<%= item.price.toLocaleString() %></span></td>
+                                            <td><span class="line-total-val">₹<%= (item.price * item.quantity).toLocaleString() %></span></td>
                                         </tr>
                                     <% }) %>
                                 </tbody>
@@ -423,6 +554,12 @@
                                     </tr>
                                 </tfoot>
                             </table>
+                            <div id="adminNoResultsMsg" style="display: none;">
+                                <div class="no-results-placeholder">
+                                    <i class="bi bi-inbox"></i>
+                                    <p class="mb-0">No items match "<span id="searchTermDisplay"></span>"</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -541,7 +678,7 @@ function updateStatus(orderId, status) {
     }).then((result) => {
         if (result.isConfirmed) {
             fetch(`/admin/orders/${orderId}/status`, {
-                method: 'PUT',
+                method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
                 },
@@ -585,8 +722,8 @@ function cancelOrder(orderId) {
         color: '#edeff5'
     }).then((result) => {
         if (result.isConfirmed) {
-            fetch(`/admin/orders/${orderId}/status`, {
-                method: 'PUT',
+            fetch(`/admin/orders/${orderId}/cancel`, {
+                method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
                 },
@@ -616,6 +753,120 @@ function cancelOrder(orderId) {
         }
     });
 }
+
+// ========== FULLY WORKING AUTO-SEARCH (matches product name, SKU, price, line total) ==========
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('adminItemSearch');
+    const clearBtn = document.getElementById('adminClearSearch');
+    const tableRows = document.querySelectorAll('#orderItemsBody .order-item-row');
+    const noResultsDiv = document.getElementById('adminNoResultsMsg');
+    const tableElement = document.getElementById('orderItemsTable');
+    const searchTermSpan = document.getElementById('searchTermDisplay');
+
+    if (tableRows.length === 0) {
+        if (searchInput) searchInput.disabled = true;
+        if (clearBtn) clearBtn.style.display = 'none';
+        return;
+    }
+
+    function performSearch() {
+        const term = searchInput.value.trim().toLowerCase();
+        let hasVisible = false;
+        
+        // Update clear button visibility
+        if (clearBtn) {
+            clearBtn.style.display = term !== '' ? 'flex' : 'none';
+        }
+        
+        // Reset highlighting before new search
+        tableRows.forEach(row => {
+            const prodNameDiv = row.querySelector('.product-name');
+            if (prodNameDiv) {
+                // restore original text without inner spans
+                const originalText = prodNameDiv.getAttribute('data-original') || prodNameDiv.innerText;
+                prodNameDiv.setAttribute('data-original', originalText);
+                prodNameDiv.innerHTML = originalText;
+            }
+        });
+
+        if (term === "") {
+            // Show all rows
+            tableRows.forEach(row => { row.style.display = ''; });
+            hasVisible = tableRows.length > 0;
+            noResultsDiv.style.display = 'none';
+            if (tableElement) tableElement.style.opacity = '1';
+            return;
+        }
+        
+        // Filter and highlight
+        tableRows.forEach(row => {
+            // Get product name safely
+            const prodNameElem = row.querySelector('.product-name');
+            let productName = prodNameElem ? prodNameElem.innerText.toLowerCase() : '';
+            // Get SKU
+            const skuElem = row.querySelector('.sku-text');
+            let skuText = skuElem ? skuElem.innerText.toLowerCase().replace('sku:', '').trim() : '';
+            // Get unit price text and numeric
+            const priceCell = row.cells[2];
+            let unitPriceText = priceCell ? priceCell.innerText.toLowerCase().replace('₹', '').replace(/,/g, '').trim() : '';
+            // Get line total
+            const totalCell = row.cells[3];
+            let lineTotalText = totalCell ? totalCell.innerText.toLowerCase().replace('₹', '').replace(/,/g, '').trim() : '';
+            
+            let match = false;
+            if (productName.includes(term)) match = true;
+            else if (skuText.includes(term)) match = true;
+            else if (unitPriceText.includes(term)) match = true;
+            else if (lineTotalText.includes(term)) match = true;
+            
+            if (match) {
+                row.style.display = '';
+                hasVisible = true;
+                // Highlight within product name
+                if (prodNameElem && term !== "") {
+                    const originalRaw = prodNameElem.getAttribute('data-original') || prodNameElem.innerText;
+                    const regex = new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                    if (originalRaw.toLowerCase().includes(term)) {
+                        prodNameElem.innerHTML = originalRaw.replace(regex, '<span class="search-highlight">$1</span>');
+                    }
+                }
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        // Show no results message if needed
+        if (!hasVisible) {
+            noResultsDiv.style.display = 'block';
+            if (searchTermSpan) searchTermSpan.innerText = term;
+            if (tableElement) tableElement.style.opacity = '0.7';
+        } else {
+            noResultsDiv.style.display = 'none';
+            if (tableElement) tableElement.style.opacity = '1';
+        }
+    }
+    
+    if (searchInput) {
+        searchInput.addEventListener('input', performSearch);
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function() {
+                searchInput.value = '';
+                performSearch();
+                searchInput.focus();
+            });
+        }
+    }
+    
+    // Set data-original attribute for all product names initially
+    tableRows.forEach(row => {
+        const prodNameDiv = row.querySelector('.product-name');
+        if (prodNameDiv && !prodNameDiv.getAttribute('data-original')) {
+            prodNameDiv.setAttribute('data-original', prodNameDiv.innerText);
+        }
+    });
+    
+    performSearch(); // initial reset
+});
 </script>
 </body>
 </html>

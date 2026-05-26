@@ -168,7 +168,7 @@
         <div class="d-flex justify-content-center gap-3 mb-4">
           <div class="text-center">
             <span class="badge bg-gold text-dark"><i class="bi bi-gift-fill"></i> Referral Balance</span>
-            <h4 class="text-gold mt-2">₹<%= (user && user.referralBalance) ? user.referralBalance.toLocaleString() : '0' %></h4>
+            <h4 class="text-gold mt-2">₹<%= wallet.balance.toLocaleString() %></h4>
           </div>
           <div class="text-center">
             <span class="badge bg-secondary">Friends Joined</span>
@@ -192,6 +192,10 @@
           <a href="/wallet" class="btn btn-outline-info text-info">
             <i class="bi bi-wallet2 me-2"></i> Wallet 
           </a>
+          <a href="/reviews" class="btn btn-outline-gold">
+            <i class="bi bi-star-fill me-2"></i> My Reviews
+          </a>
+          
         </div>
       </div>
     </div>
@@ -248,28 +252,7 @@
           </div>
           <small class="text-secondary mt-2 d-block"><i class="bi bi-info-circle"></i> Share this code with friends. They can enter it during signup.</small>
         </div>
-
-        <!-- Apply Someone Else's Referral Code (Invite a friend's code input) -->
-        <div class="reward-card p-4 mt-3">
-          <h5 class="fw-bold mb-3"><i class="bi bi-gift text-gold"></i> Have a Referral Code?</h5>
-          <p class="text-secondary small mb-3">Enter a friend's referral code below to claim your welcome bonus (₹200 off on first order).</p>
-          
-          <div class="referral-input-group d-flex">
-            <input type="text" 
-                   class="form-control bg-dark text-white" 
-                   id="referralCodeInput" 
-                   placeholder="Enter referral code (e.g., ZFOCUS123)"
-                   maxlength="20"
-                   style="border-radius: 12px 0 0 12px; border: 1px solid rgba(212,175,55,0.3);">
-            <button class="btn btn-gold px-4" id="applyReferralBtn" style="border-radius: 0 12px 12px 0;">
-              <i class="bi bi-check-lg"></i> Apply Code
-            </button>
-          </div>
-          <div id="referralMessage" class="mt-2 small"></div>
-        </div>
-
-        
-        
+                
         <div class="row g-3 mt-3">
           <div class="col-md-6">
             <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: rgba(212,175,55,0.05);">
@@ -494,26 +477,5 @@
   `;
   document.head.appendChild(style);
 </script>
-
-<!-- Backend API routes expected (to be implemented in your backend):
-  
-  POST /api/referral/apply
-  Request body: { referralCode: string, userId: string }
-  Response: { success: boolean, message: string, reward?: number }
-  
-  User model should include:
-  - referralCode: String (unique, generated on signup)
-  - referralBalance: Number (wallet credit from referrals)
-  - referredCount: Number (how many friends signed up using their code)
-  - referredBy: ObjectId (reference to user who referred them)
-  
-  When user signs up with ?ref=CODE or enters referral code:
-  1. Validate referralCode exists
-  2. Add referredBy to new user
-  3. Increment referrer's referredCount
-  4. Add ₹500 to referrer's referralBalance
-  5. Add ₹200 to new user's wallet/discount
-  
--->
 </body>
 </html>

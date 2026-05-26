@@ -64,7 +64,6 @@ userRouter.post('/verify-razorpay-payment', userController.verifyRazorpayPayment
 //WALLET ROUTES
 userRouter.get('/wallet', ensureAuth, userController.getWalletPage);
 userRouter.get('/wallet/balance', ensureAuth, userController.getWalletBalance);
-userRouter.post('/wallet/topup', ensureAuth, userController.topupWallet);
 
 // ORDER ROUTES
 userRouter.get('/order-success/:id', ensureAuth, userController.orderSuccess);
@@ -78,5 +77,14 @@ userRouter.get('/orders/:id/invoice', ensureAuth, userController.downloadInvoice
 
 userRouter.get('/About',ensureAuth,userController.aboutPage)
 userRouter.get('/contact',ensureAuth,userController.ContactPage);
+
+// Referral routes
+userRouter.post('/api/referral/apply', ensureAuth, userController.applyReferralCode);
+userRouter.get('/api/referral/stats', ensureAuth, userController.getReferralStats);
+
+
+userRouter.get('/reviews', userController.getReviewsPage);
+userRouter.post('/reviews', ensureAuth, userController.submitReview);
+userRouter.post('/reviews/:id/helpful', ensureAuth, userController.markHelpful);
 
 export default userRouter;

@@ -222,75 +222,143 @@
             color: #fff;
         }
 
+        /* Enhanced Timeline Styles - Professional & Clean */
         .timeline {
-            margin-top: 30px;
-            padding: 20px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 15px;
+            margin-top: 35px;
+            padding: 28px 24px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.2s ease;
+        }
+
+        .timeline-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .timeline-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--gold);
+            letter-spacing: -0.2px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .timeline-title i {
+            font-size: 1.3rem;
+        }
+
+        .timeline-status-note {
+            font-size: 0.75rem;
+            background: rgba(212, 175, 55, 0.15);
+            padding: 4px 12px;
+            border-radius: 30px;
+            color: var(--gold);
         }
 
         .timeline-steps {
             display: flex;
             justify-content: space-between;
-            align-items: center;
+            align-items: flex-start;
             position: relative;
-            margin-bottom: 20px;
+            margin: 20px 0 15px;
         }
 
+        /* professional connecting line */
         .timeline-steps::before {
             content: '';
             position: absolute;
-            top: 50%;
-            left: 0;
-            right: 0;
+            top: 24px;
+            left: 60px;
+            right: 60px;
             height: 2px;
-            background: rgba(255, 255, 255, 0.2);
-            z-index: 1;
+            background: linear-gradient(90deg, rgba(212, 175, 55, 0.2) 0%, rgba(212, 175, 55, 0.6) 30%, rgba(212, 175, 55, 0.6) 70%, rgba(212, 175, 55, 0.2) 100%);
+            z-index: 0;
+            border-radius: 2px;
         }
 
         .timeline-step {
+            flex: 1;
             display: flex;
             flex-direction: column;
             align-items: center;
             position: relative;
             z-index: 2;
+            text-align: center;
+            gap: 10px;
         }
 
         .step-icon {
-            width: 40px;
-            height: 40px;
+            width: 48px;
+            height: 48px;
             border-radius: 50%;
-            background: rgba(255, 255, 255, 0.1);
-            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: rgba(20, 25, 35, 0.9);
+            border: 2px solid rgba(255, 255, 255, 0.2);
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 8px;
-            font-size: 0.9rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.5);
+            transition: all 0.25s ease;
+            backdrop-filter: blur(4px);
         }
 
         .step-icon.completed {
             background: var(--gold);
             border-color: var(--gold);
-            color: #000;
+            color: #0a0c12;
+            box-shadow: 0 0 12px rgba(212, 175, 55, 0.5);
         }
 
         .step-icon.active {
             background: #007bff;
             border-color: #007bff;
-            animation: pulse 2s infinite;
+            color: white;
+            box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.3);
+            animation: softPulse 1.8s infinite;
         }
 
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.1); }
-            100% { transform: scale(1); }
+        @keyframes softPulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.4); transform: scale(1);}
+            70% { box-shadow: 0 0 0 8px rgba(0, 123, 255, 0); transform: scale(1.02);}
+            100% { box-shadow: 0 0 0 0 rgba(0, 123, 255, 0); transform: scale(1);}
         }
 
         .step-label {
             font-size: 0.8rem;
-            color: rgba(255, 255, 255, 0.6);
-            text-align: center;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.7);
+            letter-spacing: 0.3px;
+        }
+
+        .step-date {
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.4);
+            margin-top: 4px;
+        }
+
+        .timeline-footer {
+            margin-top: 20px;
+            padding-top: 12px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.08);
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.45);
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .timeline-footer i {
+            margin-right: 5px;
         }
 
         @media (max-width: 768px) {
@@ -299,23 +367,41 @@
                 align-items: flex-start;
                 gap: 15px;
             }
-
             .order-item {
                 flex-direction: column;
                 text-align: center;
             }
-
             .timeline-steps {
                 flex-direction: column;
                 gap: 20px;
+                align-items: stretch;
             }
-
             .timeline-steps::before {
-                width: 2px;
-                height: 100%;
-                top: 0;
-                left: 50%;
-                transform: translateX(-50%);
+                display: none;
+            }
+            .timeline-step {
+                flex-direction: row;
+                justify-content: flex-start;
+                gap: 16px;
+                text-align: left;
+                padding: 8px 12px;
+                background: rgba(255,255,255,0.02);
+                border-radius: 40px;
+            }
+            .step-icon {
+                width: 42px;
+                height: 42px;
+                font-size: 1rem;
+            }
+            .step-label {
+                flex: 1;
+            }
+            .step-date {
+                margin-top: 0;
+                font-size: 0.7rem;
+            }
+            .timeline-header {
+                flex-direction: column;
             }
         }
     </style>
@@ -455,34 +541,118 @@
         
 
         <% if (!refund) { %>
-        <!-- Order Timeline -->
+        <!-- Enhanced Professional Order Timeline -->
         <div class="timeline">
-            <h3 class="section-title">Order Timeline</h3>
+            <div class="timeline-header">
+                <div class="timeline-title">
+                    <i class="bi bi-clock-history"></i> 
+                    <span>Journey of your order</span>
+                </div>
+                <div class="timeline-status-note">
+                    <i class="bi bi-info-circle-fill"></i> Current: <%= order.status %>
+                </div>
+            </div>
+
             <div class="timeline-steps">
+                <!-- Step 1: Order Placed -->
                 <div class="timeline-step">
                     <div class="step-icon completed">
-                        <i class="bi bi-check"></i>
+                        <i class="bi bi-check-lg"></i>
                     </div>
                     <div class="step-label">Order Placed</div>
+                    <div class="step-date">
+                        <%= new Date(order.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
+                    </div>
                 </div>
+
+                <!-- Step 2: Processing -->
                 <div class="timeline-step">
-                    <div class="step-icon <%= order.status === 'Processing' || order.status === 'Shipped' || order.status === 'Delivered' ? 'completed' : '' %>">
-                        <%= order.status === 'Processing' || order.status === 'Shipped' || order.status === 'Delivered' ? '<i class="bi bi-check"></i>' : '2' %>
+                    <div class="step-icon 
+                        <%= (order.status === 'Processing' || order.status === 'Shipped' || order.status === 'Delivered') ? 'completed' : (order.status === 'Pending' ? '' : '') %>">
+                        <% if (order.status === 'Processing' || order.status === 'Shipped' || order.status === 'Delivered') { %>
+                            <i class="bi bi-check-lg"></i>
+                        <% } else { %>
+                            <i class="bi bi-arrow-repeat"></i>
+                        <% } %>
                     </div>
                     <div class="step-label">Processing</div>
+                    <div class="step-date">
+                        <% if (order.processingDate) { %>
+                            <%= new Date(order.processingDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
+                        <% } else if (order.status !== 'Pending') { %>
+                            ~<%= new Date(order.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
+                        <% } else { %>
+                            —
+                        <% } %>
+                    </div>
                 </div>
+
+                <!-- Step 3: Shipped -->
                 <div class="timeline-step">
-                    <div class="step-icon <%= order.status === 'Shipped' || order.status === 'Delivered' ? 'completed' : '' %>">
-                        <%= order.status === 'Shipped' || order.status === 'Delivered' ? '<i class="bi bi-check"></i>' : '3' %>
+                    <div class="step-icon 
+                        <%= (order.status === 'Shipped' || order.status === 'Delivered') ? 'completed' : (order.status === 'Processing' ? 'active' : '') %>">
+                        <% if (order.status === 'Shipped' || order.status === 'Delivered') { %>
+                            <i class="bi bi-check-lg"></i>
+                        <% } else if (order.status === 'Processing') { %>
+                            <i class="bi bi-truck"></i>
+                        <% } else { %>
+                            <i class="bi bi-truck"></i>
+                        <% } %>
                     </div>
                     <div class="step-label">Shipped</div>
+                    <div class="step-date">
+                        <% if (order.shippedDate) { %>
+                            <%= new Date(order.shippedDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
+                        <% } else if (order.status === 'Shipped' || order.status === 'Delivered') { %>
+                            <%= new Date(order.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
+                        <% } else { %>
+                            —
+                        <% } %>
+                    </div>
                 </div>
+
+                <!-- Step 4: Delivered -->
                 <div class="timeline-step">
-                    <div class="step-icon <%= order.status === 'Delivered' ? 'completed' : order.status === 'Shipped' ? 'active' : '' %>">
-                        <%= order.status === 'Delivered' ? '<i class="bi bi-check"></i>' : '4' %>
+                    <div class="step-icon <%= order.status === 'Delivered' ? 'completed' : (order.status === 'Shipped' ? 'active' : '') %>">
+                        <% if (order.status === 'Delivered') { %>
+                            <i class="bi bi-check-all"></i>
+                        <% } else if (order.status === 'Shipped') { %>
+                            <i class="bi bi-house-check"></i>
+                        <% } else { %>
+                            <i class="bi bi-house"></i>
+                        <% } %>
                     </div>
                     <div class="step-label">Delivered</div>
+                    <div class="step-date">
+                        <% if (order.deliveredDate) { %>
+                            <%= new Date(order.deliveredDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
+                        <% } else if (order.status === 'Delivered') { %>
+                            <%= new Date(order.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
+                        <% } else { %>
+                            —
+                        <% } %>
+                    </div>
                 </div>
+            </div>
+
+            <div class="timeline-footer">
+                <span><i class="bi bi-calendar-check"></i> Order placed: <%= new Date(order.createdAt).toLocaleDateString() %></span>
+                <span><i class="bi bi-clock"></i> Est. delivery: 
+                    <% 
+                        let estDays = 7;
+                        if (order.status === 'Delivered') estDays = 0;
+                        else if (order.status === 'Shipped') estDays = 3;
+                        else if (order.status === 'Processing') estDays = 5;
+                        const estDate = new Date(order.createdAt);
+                        estDate.setDate(estDate.getDate() + estDays);
+                    %>
+                    <%= estDays === 0 ? 'Completed' : estDate.toLocaleDateString() %>
+                </span>
+                <% if (order.status === 'Shipped') { %>
+                    <span><i class="bi bi-geo-alt-fill"></i> In transit ✈️</span>
+                <% } else if (order.status === 'Processing') { %>
+                    <span><i class="bi bi-box-seam"></i> Getting ready</span>
+                <% } %>
             </div>
         </div>
         <% } %>
@@ -495,7 +665,7 @@
                 <i class="bi bi-download"></i> Download Invoice
             </button>
             <% if (['Pending', 'Processing'].includes(order.status)) { %>
-                <button class="btn-action btn-danger" onclick="cancelOrder()">
+                <button class="btn-action btn-danger" onclick="cancelOrder('<%= order._id %>')">
                     <i class="bi bi-x-circle"></i> Cancel Order
                 </button>
             <% } %>
@@ -517,10 +687,10 @@ function downloadInvoice() {
 }
 
 // Cancel Order
-function cancelOrder() {
+function cancelOrder(orderId) {
     Swal.fire({
         title: 'Cancel Order',
-        text: 'Are you sure you want to cancel this order?',
+        text: 'Are you sure you want to cancel this order? This action cannot be undone.',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#dc3545',
@@ -528,8 +698,12 @@ function cancelOrder() {
         confirmButtonText: 'Yes, cancel it!'
     }).then((result) => {
         if (result.isConfirmed) {
-            fetch(`/orders/<%= order._id %>/cancel`, {
-                method: 'POST'
+            fetch(`/orders/${orderId}/cancel`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({}) // always send a body with correct content-type
             })
             .then(response => response.json())
             .then(data => {
@@ -552,7 +726,6 @@ function cancelOrder() {
         }
     });
 }
-
 // Return Order
 function returnOrder() {
     Swal.fire({

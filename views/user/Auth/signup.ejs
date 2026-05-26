@@ -181,7 +181,7 @@
             <h1 class="display-5 fw-bold mb-3">Join the Community.</h1>
             <p class="text-secondary lead">Create your Z-FOCUS account and unlock advanced productivity tools today.</p>
             <div class="mt-4 pt-4 border-top border-white border-opacity-10">
-                <p class="small text-muted">Already a member? <a href="/login" class="text-white fw-bold text-decoration-none">Login here</a></p>
+                <p class="small text-muted">Already a member? <a href="/login" class="text-white fw-bold text-decoration-none">SignIn here</a></p>
             </div>
         </div>
 
@@ -259,7 +259,7 @@
 </main>
 
 <script>
-    const setupToggle = (btnId, inputId) => {
+   const setupToggle = (btnId, inputId) => {
         const btn = document.getElementById(btnId);
         const input = document.getElementById(inputId);
         if(!btn || !input) return;
@@ -273,6 +273,45 @@
     setupToggle('togglePassword', 'password');
     setupToggle('toggleConfirmPassword', 'confirmPassword');
 
+    // Toast popup function
+    function showToast(message) {
+        const existing = document.getElementById('validationToast');
+        if (existing) existing.remove();
+
+        const toast = document.createElement('div');
+        toast.id = 'validationToast';
+        toast.style.cssText = `
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            z-index: 9999;
+            background: #1a1a2e;
+            border-left: 4px solid #ff4d4d;
+            border-radius: 12px;
+            padding: 16px 20px;
+            color: #fff;
+            font-size: 0.9rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 280px;
+            animation: slideIn 0.3s ease;
+        `;
+        toast.innerHTML = `<i class="bi bi-exclamation-triangle-fill" style="color:#ff4d4d;font-size:1.1rem;"></i> ${message}`;
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.4s ease';
+            setTimeout(() => toast.remove(), 400);
+        }, 3000);
+    }
+
+    const style = document.createElement('style');
+    style.textContent = `@keyframes slideIn { from { opacity:0; transform: translateX(40px); } to { opacity:1; transform: translateX(0); } }`;
+    document.head.appendChild(style);
+
     const form = document.getElementById('signupForm');
     const username = form.querySelector('[name="username"]');
     const email = form.querySelector('[name="email"]');
@@ -280,50 +319,88 @@
     const confirmPass = document.getElementById('confirmPassword');
     const terms = document.getElementById('termsCheck');
     const passRE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
-    const emailRE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const usernameRE = /^[A-Za-z]+$/;
-
-    const validate = (input, test, msg) => {
-        const parent = input.closest('.input-group-custom') || input.closest('.form-check') || input.parentElement;
-        let feedback = parent.nextElementSibling;
-        if (!feedback?.classList.contains('invalid-feedback')) {
-            feedback = document.createElement('div');
-            feedback.className = 'invalid-feedback';
-            parent.after(feedback);
-        }
-        if (!test) {
-            input.classList.add('is-invalid');
-            feedback.textContent = msg;
-            feedback.style.display = 'block';
-            return false;
-        }
-        input.classList.remove('is-invalid');
-        feedback.style.display = 'none';
-        return true;
-    };
+    // Updated email regex: standard validation requiring @ and proper domain with dot
+    const emailRE = /^[^\s@]+@([^\s@]+\.)+[^\s@]+$/;
+    // Updated username regex: letters only (A-Z a-z) minimum 3 chars, no numbers, no special signs
+    const usernameRE = /^[A-Za-z]{3,}$/;
 
     form.addEventListener('submit', (e) => {
         e.preventDefault();
-        let valid = true;
-        valid = validate(username, username.value.trim().length >= 3 && usernameRE.test(username.value), 'Username: letters only, 3+ characters') && valid;
-        valid = validate(email, emailRE.test(email.value), 'Enter a valid email') && valid;
-        valid = validate(passInput, passRE.test(passInput.value), '8+ chars: uppercase, number & symbol') && valid;
-        valid = validate(confirmPass, confirmPass.value === passInput.value, 'Passwords must match') && valid;
-        valid = validate(terms, terms.checked, 'Accept terms to continue') && valid;
-        if (valid) form.submit();
+
+        // --- ENHANCED VALIDATION with all edge cases: empty fields, wrong data, numbers/special chars in name, email missing @ or . ---
+        
+        // 1) Username validation: non-empty, only letters (no digits/symbols), minimum length 3
+        const rawUsername = username.value;
+        if (!rawUsername || rawUsername.trim() === "") {
+            return showToast('Username cannot be empty. Please enter a valid username.');
+        }
+        const trimmedUsername = rawUsername.trim();
+        if (trimmedUsername.length < 3) {
+            return showToast('Username must be at least 3 characters long.');
+        }
+        if (!/^[A-Za-z]+$/.test(trimmedUsername)) {
+            return showToast('Username must contain only letters (A-Z, a-z). No numbers or special characters allowed.');
+        }
+        // Additional check for consistency with original regex (already covered)
+        if (!usernameRE.test(trimmedUsername)) {
+            return showToast('Username must contain only letters and be at least 3 characters long.');
+        }
+        
+        // 2) Email validation: non-empty, must contain @ and a dot after @ (standard domain structure)
+        const rawEmail = email.value;
+        if (!rawEmail || rawEmail.trim() === "") {
+            return showToast('Email address cannot be empty. Please provide your email.');
+        }
+        const trimmedEmail = rawEmail.trim();
+        // Check for presence of '@' and at least one dot after '@' to ensure valid email format
+        if (!trimmedEmail.includes('@')) {
+            return showToast('Email must contain "@" symbol (e.g., name@domain.com).');
+        }
+        const atIndex = trimmedEmail.indexOf('@');
+        const domainPart = trimmedEmail.substring(atIndex + 1);
+        if (!domainPart.includes('.')) {
+            return showToast('Email must contain a dot (.) in the domain part (e.g., domain.com).');
+        }
+        // Additional comprehensive regex to match valid email pattern with proper characters
+        if (!emailRE.test(trimmedEmail)) {
+            return showToast('Please enter a valid email address (e.g., user@example.com). Missing dot or invalid characters.');
+        }
+        
+        // 3) Password validation: non-empty, strong regex (unchanged from original but explicit empty check)
+        const rawPass = passInput.value;
+        if (!rawPass || rawPass.trim() === "") {
+            return showToast('Password cannot be empty. Please enter a strong password.');
+        }
+        if (!passRE.test(rawPass)) {
+            return showToast('Password must be 8+ characters with uppercase, number & symbol (e.g., Password1!).');
+        }
+        
+        // 4) Confirm password: non-empty and match
+        const rawConfirm = confirmPass.value;
+        if (!rawConfirm || rawConfirm.trim() === "") {
+            return showToast('Please confirm your password.');
+        }
+        if (rawConfirm !== rawPass) {
+            return showToast('Passwords do not match. Please re-enter.');
+        }
+        
+        // 5) Terms checkbox validation
+        if (!terms.checked) {
+            return showToast('Please accept the Terms and Privacy Policy to continue.');
+        }
+
+        // If all validations pass, submit the form
+        form.submit();
     });
 
-    [username, email, passInput, confirmPass].forEach(input => {
-        input.addEventListener('input', () => {
-            if (input === username) validate(username, username.value.trim().length >= 3 && usernameRE.test(username.value), '');
-            else if (input === email) validate(email, emailRE.test(email.value), '');
-            else if (input === passInput) {
-                validate(passInput, passRE.test(passInput.value), '');
-                if (confirmPass.value) validate(confirmPass, confirmPass.value === passInput.value, '');
-            }
-            else validate(confirmPass, confirmPass.value === passInput.value, '');
-        });
+    // Optional: Real-time field trim to avoid whitespace issues for username/email, but no other changes
+    username.addEventListener('blur', function() {
+        if (this.value) this.value = this.value.trim();
     });
+    email.addEventListener('blur', function() {
+        if (this.value) this.value = this.value.trim();
+    });
+    
 </script>
 
 <%- include('../../partials/footer') %>

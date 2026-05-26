@@ -211,6 +211,99 @@
       transform: translateY(0);
     }
 
+    /* Coming Soon Banner Styles */
+    .coming-soon-banner {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.15), rgba(0, 0, 0, 0.6));
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      border-radius: 20px;
+      padding: 20px 25px;
+      margin-bottom: 25px;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+    }
+    
+    .coming-soon-banner::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(212, 175, 55, 0.08), transparent 70%);
+      animation: rotateBanner 15s linear infinite;
+    }
+    
+    @keyframes rotateBanner {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    
+    .banner-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    
+    .banner-text {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    
+    .banner-icon {
+      font-size: 2rem;
+      color: #d4af37;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.1); opacity: 0.8; }
+    }
+    
+    .banner-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #d4af37;
+      margin: 0;
+    }
+    
+    .banner-message {
+      color: rgba(255, 255, 255, 0.8);
+      margin: 0;
+      font-size: 0.95rem;
+    }
+    
+    .banner-badge {
+      background: rgba(212, 175, 55, 0.2);
+      border: 1px solid #d4af37;
+      border-radius: 50px;
+      padding: 6px 18px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #d4af37;
+      white-space: nowrap;
+    }
+    
+    @media (max-width: 768px) {
+      .banner-content {
+        flex-direction: column;
+        text-align: center;
+      }
+      .banner-text {
+        justify-content: center;
+      }
+      .banner-title {
+        font-size: 1.1rem;
+      }
+    }
+
     @media (max-width: 768px) {
       .hero-contact {
         min-height: auto;
@@ -296,9 +389,25 @@
       </div>
     </div>
 
-    <!-- Right: Contact Form -->
+    <!-- Right: Contact Form with Coming Soon Banner -->
     <div class="col-lg-7">
       <div class="glass-card p-4 p-xl-5 fade-up">
+        <!-- COMING SOON BANNER ADDED HERE -->
+        <div class="coming-soon-banner">
+          <div class="banner-content">
+            <div class="banner-text">
+              <i class="bi bi-hourglass-split banner-icon"></i>
+              <div>
+                <h4 class="banner-title">🚀 New Messenger Experience</h4>
+                <p class="banner-message">Our enhanced chat support & real-time messaging system is launching soon!</p>
+              </div>
+            </div>
+            <div class="banner-badge">
+              <i class="bi bi-stars"></i> Coming Soon
+            </div>
+          </div>
+        </div>
+        
         <h3 class="fw-bold mb-2">Send us a <span class="text-gold">Message</span></h3>
         <p class="text-secondary mb-4">We'll get back to you within 24 hours. Let's create something remarkable.</p>
         <form id="mainContactForm" action="#" method="POST">

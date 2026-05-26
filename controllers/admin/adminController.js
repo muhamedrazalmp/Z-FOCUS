@@ -8,6 +8,7 @@ import bcrypt from 'bcrypt';
 import path from 'path';
 import fs from 'fs';
 import sharp from 'sharp';
+import { creditWallet } from '../user/userController.js';
 
 export const showLoginPage = (req,res) => {
   try{
@@ -816,23 +817,33 @@ export const updateRefundStatus = async (req, res) => {
     const { status, notes } = req.body;
 
     const refund = await Refund.findById(id);
+
     if (!refund) {
-      return res.json({ success: false, message: "Refund not found" });
+      return res.json({ success: false, message: 'Refund not found' });
     }
 
+    if (status === 'Approved' && refund.adminStatus !== 'Approved') {
+      await creditWallet(
+        refund.user,
+        refund.amount,
+        `Refund credited for order #${refund.orderId} — ${refund.productName}`,
+        refund.order
+      );
+    }
+
+    refund.status = status;
     refund.adminStatus = status;
     refund.adminNotes = notes;
 
     await refund.save();
 
-    return res.json({ success: true });
+    return res.json({ success: true, message: `Refund status updated to ${status}` });
 
   } catch (error) {
-    console.error(error);
-    res.json({ success: false, message: "Server error" });
+    console.error('updateRefundStatus error:', error);
+    return res.json({ success: false, message: 'Server error' });
   }
 };
-
 
 
 export const getCouponsPage = async (req, res) => {
@@ -1123,14 +1134,12 @@ export const getAdminDashboard = async (req, res) => {
 
 
 export const logout = (req, res) => {
-  req.session.isAdmin = null;
-
   req.session.destroy((err) => {
     if (err) {
-      console.log(err);
-      return res.redirect('/admin/customers');
+      console.error('Logout error:', err);
+      return res.redirect('/admin/dashboard');
     }
-
+    
     res.clearCookie('admin.sid');
     return res.redirect('/admin');
   });

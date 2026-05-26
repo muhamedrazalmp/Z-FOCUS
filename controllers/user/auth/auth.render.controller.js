@@ -1,6 +1,8 @@
 import Product from '../../../models/products.js';
 import Category from '../../../models/category.js';
 
+import Review from '../../../models/reviewModel.js';
+
 export const renderHome = async (req, res) => {
   try {
     const categories = await Category.find({
@@ -18,10 +20,16 @@ export const renderHome = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(8);
 
+    const reviews = await Review.find()
+      .sort({ helpfulCount: -1, createdAt: -1 })
+      .limit(3)
+      .lean();
+
     res.render("user/home/land", {
       isLoggedIn: req.session.user ? true : false,
       categories,
-      products
+      products,
+      reviews
     });
 
   } catch (error) {
