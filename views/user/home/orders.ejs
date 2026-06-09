@@ -449,6 +449,7 @@
         margin: 0 3px;
     }
 }
+
     </style>
 </head>
 <body>
@@ -623,7 +624,7 @@
                                 <i class="bi bi-download"></i> Invoice
                             </button>
 
-                            <% if (['Pending', 'Processing'].includes(baseStatus)) { %>
+                            <% if (['Pending', 'Processing', 'Paid'].includes(baseStatus)) { %>
                             <button class="btn-action btn-danger" onclick="cancelOrder('<%= order._id %>')">
                                 <i class="bi bi-x-circle"></i> Cancel
                             </button>
@@ -795,19 +796,27 @@ function cancelOrder(orderId) {
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({}) // always send a body with correct content-type
+                body: JSON.stringify({})
             })
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
+                    // ✅ SWEET SUCCESS MESSAGE FOR CANCELLATION
                     Swal.fire({
-                        title: 'Cancelled!',
-                        text: 'Your order has been cancelled successfully',
+                        title: 'Order Cancelled!',
+                        text: data.message || 'Your order has been cancelled successfully. Refund will be processed within 5-7 business days.',
                         icon: 'success',
-                        timer: 1500,
-                        showConfirmButton: false
+                        confirmButtonColor: '#D4AF37',
+                        confirmButtonText: 'Great!',
+                        backdrop: `
+                            rgba(0,0,0,0.8)
+                            url("/images/nyancat.gif")
+                            left top
+                            no-repeat
+                        `
+                    }).then(() => {
+                        location.reload();
                     });
-                    location.reload();
                 } else {
                     Swal.fire('Error', data.message || 'Failed to cancel order', 'error');
                 }

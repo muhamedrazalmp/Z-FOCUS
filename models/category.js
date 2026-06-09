@@ -26,6 +26,10 @@ const categorySchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  categoryOffer: {
+    type: Number,
+    default: 0
+  },
 }, { timestamps: true });
 
 export default mongoose.model("category", categorySchema);

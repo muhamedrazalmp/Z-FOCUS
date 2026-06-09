@@ -123,6 +123,13 @@
                 </div>
 
                 <div class="glass-card">
+                    <% if (error && error.length > 0) { %>
+                        <div class="alert alert-danger bg-danger bg-opacity-10 border border-danger text-danger mb-4 small rounded-3" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            <%= error[0] %>
+                        </div>
+                    <% } %>
+
                     <form id="loginForm" method="POST" action="/admin" novalidate>
                         <div class="mb-4">
                             <label class="admin-label">Admin Email</label>

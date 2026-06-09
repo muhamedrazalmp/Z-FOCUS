@@ -212,6 +212,17 @@
             font-size: 0.75rem;
             display: inline-block;
         }
+
+        /* Offer Badge */
+        .offer-badge {
+            background: #e74c3c;
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            display: inline-block;
+        }
     </style>
 </head>
 <body>
@@ -250,6 +261,7 @@
                     <th>Category Name</th>
                     <th>Description</th>
                     <th>Products</th>
+                    <th>Offer (%)</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -273,6 +285,13 @@
                         <td class="desc-cell"><%= category.description || 'No description available' %></td>
                         <td>
                             <span class="product-count"><%= category.productCount || 0 %></span>
+                        </td>
+                        <td>
+                            <% if (category.categoryOffer && category.categoryOffer > 0) { %>
+                                <span class="offer-badge"><%= category.categoryOffer %>%</span>
+                            <% } else { %>
+                                <span style="color: #a0a0a0; font-size: 0.75rem;">No offer</span>
+                            <% } %>
                         </td>
                         <td>
                             <div id="status-<%= category._id %>" class="status-pill <%= category.isActive ? 'status-active' : 'status-inactive' %>">
@@ -337,7 +356,7 @@
         document.getElementById("categoryCount").innerText = `${count} categories found`;
     }
 
-    // ✅ ADD CATEGORY (WITH SHIPPING)
+    
     function addCategory() {
         Swal.fire({
             title: 'Add New Category',
@@ -345,32 +364,70 @@
                 <div class="text-start">
                     <div class="mb-3">
                         <label class="form-label">Category Name</label>
-                        <input type="text" id="categoryName" class="form-control">
+                        <input type="text" id="categoryName" class="form-control" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Description</label>
-                        <textarea id="categoryDesc" class="form-control"></textarea>
+                        <textarea id="categoryDesc" class="form-control" rows="3"></textarea>
                     </div>
 
-                    <!-- ✅ NEW FIELD -->
                     <div class="mb-3">
                         <label class="form-label">Shipping Charge</label>
-                        <input type="number" id="categoryShipping" class="form-control">
+                        <input type="number" id="categoryShipping" class="form-control" min="0" step="0.01" value="0">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Category Offer (%)</label>
+                        <input type="number" id="categoryOffer" class="form-control" min="0" max="99" value="0">
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label">Category Image</label>
-                        <input type="file" id="categoryImage" class="form-control">
+                        <input type="file" id="categoryImage" class="form-control" accept="image/*">
                     </div>
                 </div>
             `,
             showCancelButton: true,
             confirmButtonText: 'Create Category',
+            showLoaderOnConfirm: true,
             preConfirm: () => {
+                const name = document.getElementById('categoryName').value.trim();
+                const desc = document.getElementById('categoryDesc').value.trim();
+                const shipping = Number(document.getElementById('categoryShipping').value);
+                const offer = Number(document.getElementById('categoryOffer').value);
+                const imageInput = document.getElementById('categoryImage');
+                const imageFile = imageInput.files[0];
+
+                if (!name) {
+                    Swal.showValidationMessage('Category name is required.');
+                    return false;
+                }
+                if (name.length < 3 || name.length > 50) {
+                    Swal.showValidationMessage('Category name must be between 3 and 50 characters.');
+                    return false;
+                }
+                if (desc.length > 250) {
+                    Swal.showValidationMessage('Description can be at most 250 characters.');
+                    return false;
+                }
+                if (Number.isNaN(shipping) || shipping < 0) {
+                    Swal.showValidationMessage('Shipping charge must be a valid non-negative number.');
+                    return false;
+                }
+                if (Number.isNaN(offer) || offer < 0 || offer > 99) {
+                    Swal.showValidationMessage('Category offer must be between 0 and 99.');
+                    return false;
+                }
+                if (imageFile && imageFile.size > 5 * 1024 * 1024) {
+                    Swal.showValidationMessage('Image size cannot exceed 5 MB.');
+                    return false;
+                }
+
                 return {
-                    name: document.getElementById('categoryName').value,
-                    desc: document.getElementById('categoryDesc').value,
-                    shipping: document.getElementById('categoryShipping').value
+                    name,
+                    desc,
+                    shipping: shipping.toFixed(2),
+                    offer: offer.toFixed(2)
                 };
             }
         }).then((result) => {
@@ -379,6 +436,7 @@
                 formData.append('name', result.value.name);
                 formData.append('description', result.value.desc);
                 formData.append('shippingCharge', result.value.shipping);
+                formData.append('categoryOffer', result.value.offer);
 
                 const imageFile = document.getElementById('categoryImage').files[0];
                 if (imageFile) formData.append('image', imageFile);
@@ -386,8 +444,18 @@
                 fetch('/admin/categories', {
                     method: 'POST',
                     body: formData
-                }).then(res => res.json())
-                .then(data => location.reload());
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (!data.success) {
+                        throw new Error(data.message || 'Failed to create category.');
+                    }
+                    Swal.fire('Created', 'Category added successfully.', 'success')
+                        .then(() => location.reload());
+                })
+                .catch((error) => {
+                    Swal.fire('Error', error.message, 'error');
+                });
             }
         });
     }
@@ -417,6 +485,11 @@
                         </div>
 
                         <div class="mb-3">
+                            <label>Category Offer (%)</label>
+                            <input type="number" id="categoryOffer" class="form-control" min="0" max="99" value="${category.categoryOffer || 0}">
+                        </div>
+
+                        <div class="mb-3">
                             <input type="file" id="categoryImage" class="form-control">
                         </div>
                     </div>
@@ -427,7 +500,8 @@
                     return {
                         name: document.getElementById('categoryName').value,
                         desc: document.getElementById('categoryDesc').value,
-                        shipping: document.getElementById('categoryShipping').value
+                        shipping: document.getElementById('categoryShipping').value,
+                        offer: document.getElementById('categoryOffer').value
                     };
                 }
             }).then(result => {
@@ -436,6 +510,7 @@
                     formData.append('name', result.value.name);
                     formData.append('description', result.value.desc);
                     formData.append('shippingCharge', result.value.shipping);
+                    formData.append('categoryOffer', result.value.offer);
 
                     const imageFile = document.getElementById('categoryImage').files[0];
                     if (imageFile) formData.append('image', imageFile);

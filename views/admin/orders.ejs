@@ -571,31 +571,48 @@
                     </div>
 
                     <div class="order-items">
-                        <% if (order.items && order.items.length > 0) { %>
-                            <% order.items.slice(0, 3).forEach(item => { 
-                                const productName = item.product?.name || 'Unknown Product';
-                                const imgSrc = getProductImage(item);
-                            %>
-                                <div class="order-item">
-                                    <img src="<%= imgSrc %>" class="item-image-thumb" alt="<%= productName %>" onerror="this.onerror=null;this.src='https://placehold.co/400x400/1e1e2e/d4af37?text=Z';">
-                                    <div class="item-info">
-                                        <div class="item-name product-name-item"><%= productName %></div>
-                                        <div class="item-details">Qty: <%= item.quantity %></div>
-                                    </div>
-                                    <div class="item-price">₹<%= (item.price * item.quantity).toLocaleString() %></div>
-                                </div>
-                            <% }) %>
-                            <% if (order.items.length > 3) { %>
-                                <div class="text-muted small mt-2">+ <%= order.items.length - 3 %> more items</div>
-                            <% } %>
-                        <% } else { %>
-                            <div class="order-item">
-                                <div class="item-info">
-                                    <div class="item-name">No items found</div>
-                                </div>
-                            </div>
+    <% if (order.items && order.items.length > 0) { %>
+        <% order.items.slice(0, 3).forEach(item => {
+            const productName = item.product?.name || 'Unknown Product';
+            const imgSrc = getProductImage(item);
+        %>
+            <div class="order-item">
+                <img src="<%= imgSrc %>" class="item-image-thumb" alt="<%= productName %>"
+                    onerror="this.onerror=null;this.src='https://placehold.co/400x400/1e1e2e/d4af37?text=Z';">
+
+                <div class="item-info">
+                    <div class="item-name product-name-item"><%= productName %></div>
+                    <div class="item-details">
+                        Qty: <%= item.quantity %>
+                        <% if (item.offerPercentage && item.offerPercentage > 0) { %>
+                            <span style="background:#e74c3c;color:#fff;padding:1px 7px;border-radius:20px;font-size:0.65rem;font-weight:700;margin-left:6px;">
+                                <%= item.offerPercentage %>% OFF
+                            </span>
                         <% } %>
                     </div>
+                    <% if (item.originalPrice && item.originalPrice > item.price) { %>
+                        <div style="color:#888;font-size:0.75rem;text-decoration:line-through;">
+                            ₹<%= (item.originalPrice * item.quantity).toLocaleString() %>
+                        </div>
+                    <% } %>
+                </div>
+
+                <div class="item-price">
+                    ₹<%= (item.price * item.quantity).toLocaleString() %>
+                                </div>
+                            </div>
+                        <% }) %>
+                        <% if (order.items.length > 3) { %>
+                            <div class="text-muted small mt-2">+ <%= order.items.length - 3 %> more items</div>
+                        <% } %>
+                    <% } else { %>
+                        <div class="order-item">
+                            <div class="item-info">
+                                <div class="item-name">No items found</div>
+                            </div>
+                        </div>
+                    <% } %>
+                </div>
 
                     <div class="order-footer">
                         <div class="order-total">₹<%= order.totalAmount.toLocaleString() %></div>

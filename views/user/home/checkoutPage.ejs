@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="/css/style.css">
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    
+
     <style>
         /* ============================================================
            Z-FOCUS PREMIUM STYLE GUIDE INTEGRATION (SAME AS CART)
@@ -296,6 +296,23 @@
 </head>
 
 <body>
+
+    <% if (typeof stockMessages !== 'undefined' && stockMessages.length > 0) { %>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      icon: 'warning',
+      title: 'Stock Update',
+      html: '<%- stockMessages.map(msg => "• " + msg).join("<br>") %>',
+      background: '#0f1218',
+      color: '#fff',
+      confirmButtonColor: '#D4AF37',
+      confirmButtonText: 'OK, got it'
+    });
+  });
+</script>
+<% } %>
+
     <% if (error && error.length > 0) { %>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -374,19 +391,25 @@
                     <% if (items && items.length > 0) { %>
                         <% items.forEach((item) => { %>
                             <div class="product-item">
-                                <!-- Product Image (same as cart) -->
                                 <img src="/uploads/<%= item.image %>" 
                                     alt="<%= item.name %>" 
                                     class="product-image">
                                 
                                 <div class="product-info">
-                                    <!-- Product Name (same) -->
                                     <div class="product-name"><%= item.name %></div>
-                                    <!-- Variant info (same as cart's variant display) -->
                                     <% if (item.variant) { %>
                                         <div class="product-variant"><%= item.variant %></div>
                                     <% } %>
-                                    <!-- Stock status indicator (mirroring cart logic) -->
+                                    
+                                    <!-- Offer badge matching shop page -->
+                                    <% if(item.offerPercentage && item.offerPercentage > 0) { %>
+                                        <div class="mt-1">
+                                            <span style="background:#e74c3c;color:#fff;padding:2px 8px;border-radius:20px;font-size:0.65rem;font-weight:700;display:inline-block;">
+                                                <%= item.offerPercentage %>% OFF
+                                            </span>
+                                        </div>
+                                    <% } %>
+                                    
                                     <div class="mt-1">
                                         <% if (item.stock <= 0) { %>
                                             <span class="badge bg-danger stock-badge">Out of Stock</span>
@@ -400,12 +423,16 @@
                                             </span>
                                         <% } %>
                                     </div>
-                                    <!-- Quantity display (same as cart) -->
                                     <div class="product-quantity mt-2">Quantity: <strong><%= item.quantity %></strong></div>
                                 </div>
-                                <!-- Price per item total (same formatting as cart) -->
-                                <div class="product-price">
-                                    ₹<%= (item.price * item.quantity).toLocaleString() %>
+                                
+                                <div class="product-price text-end">
+                                    <div>₹<%= (item.price * item.quantity).toLocaleString() %></div>
+                                    <% if(item.originalPrice && item.originalPrice > item.price) { %>
+                                        <div class="small text-muted text-decoration-line-through">
+                                            ₹<%= (item.originalPrice * item.quantity).toLocaleString() %>
+                                        </div>
+                                    <% } %>
                                 </div>
                             </div>
                         <% }) %>
@@ -435,7 +462,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="w-100">
-                        <input type="radio" name="paymentMethod" value="cod" class="payment-radio" checked="checked" required>
+                        <input type="radio" name="paymentMethod" value="cod" class="payment-radio"  required>
                         <div class="glass-card p-4 text-center payment-option h-100">
                             <i class="bi bi-cash-stack fs-2 mb-2 d-block"></i>
                             <span class="fw-bold d-block">COD</span>
@@ -445,7 +472,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="w-100">
-                        <input type="radio" name="paymentMethod" value="razorpay" class="payment-radio">
+                        <input type="radio" name="paymentMethod" value="razorpay" checked="checked" class="payment-radio">
                         <div class="glass-card p-4 text-center payment-option h-100">
                             <i class="bi bi-lightning-charge fs-2 mb-2 d-block"></i>
                             <span class="fw-bold d-block">Razorpay</span>
@@ -509,6 +536,22 @@
         </div>
 
         <div class="summary-row d-flex justify-content-between mb-2">
+            <span style="color: #fff;">Product Discount</span>
+
+            <span class="text-success">
+                -₹<%= (productDiscountTotal || 0).toLocaleString() %>
+            </span>
+        </div>
+
+        <div class="summary-row d-flex justify-content-between mb-2">
+            <span style="color: #fff;">Price After Offers</span>
+
+            <span style="color: #fff;">
+                ₹<%= subtotal.toLocaleString() %>
+            </span>
+        </div>
+
+        <div class="summary-row d-flex justify-content-between mb-2">
             <span style="color: #fff;">Coupon Discount</span>
 
             <span class="text-success" id="discountDisplay">
@@ -520,7 +563,7 @@
             <span style="color: #fff;">GST (18%)</span>
 
             <span style="color: #fff;" id="gstDisplay">
-                ₹<%= ((cartSubtotalAfterDiscount || cartTotalMrp) * 0.18).toLocaleString(undefined, { maximumFractionDigits: 2 }) %>
+                ₹<%= (cartSubtotalAfterDiscount * 0.18).toLocaleString(undefined, { maximumFractionDigits: 2 }) %>
             </span>
         </div>
 
@@ -612,9 +655,9 @@
 
                             <button 
                                 class="btn btn-sm btn-apply" 
+                                type="button"
                                 onclick="copyAndApply('<%= coupon.code %>')" 
                                 data-bs-dismiss="modal">
-
                                 Apply
                             </button>
                         </div>
@@ -697,7 +740,7 @@
     // ============================================
     let currentCouponDiscount = <%= couponDiscount || 0 %>;
     let currentCartTotalMrp = <%= cartTotalMrp || 0 %>;
-    let currentSubtotalAfterDiscount = <%= cartSubtotalAfterDiscount || cartTotalMrp || 0 %>;
+    let currentSubtotalAfterDiscount = <%= cartSubtotalAfterDiscount || 0 %>;
     let currentShipping = <%= shippingCost || 0 %>;
     let activeCouponCode = '<%= appliedCouponCode || "" %>';
 
@@ -723,38 +766,81 @@
         }
     }
 
-    document.getElementById('applyCouponBtn')?.addEventListener('click', async () => {
+    document.getElementById('applyCouponBtn')?.addEventListener('click', async function (e) {
+        e.preventDefault();           // ← Critical
+        e.stopPropagation();          // ← Extra safety
+
         const couponInput = document.getElementById('couponCodeInput');
-        const code = couponInput.value.trim();
+        const code = couponInput.value.trim().toUpperCase();
+
         if (!code) {
-            Swal.fire({ icon: 'warning', title: 'Empty Code', text: 'Please enter a coupon code', background: '#0f1218', color: '#fff' });
+            Swal.fire({
+                icon: 'warning',
+                title: 'Empty Code',
+                text: 'Please enter a coupon code',
+                background: '#0f1218',
+                color: '#fff'
+            });
             return;
         }
-        
+
+        // Disable button while processing
+        const btn = this;
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Applying...';
+
         try {
             const response = await fetch('/apply-coupon', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ couponCode: code })
             });
+
             const data = await response.json();
+
             if (data.success) {
-                // Update pricing based on server response
                 currentCouponDiscount = data.couponDiscount || 0;
-                currentSubtotalAfterDiscount = data.subtotalAfterDiscount || currentCartTotalMrp;
+                currentSubtotalAfterDiscount = data.subtotalAfterDiscount ?? currentSubtotalAfterDiscount;
                 currentShipping = data.shippingCost || 0;
                 activeCouponCode = code;
+
                 updateOrderSummary();
-                Swal.fire({ icon: 'success', title: 'Coupon Applied', text: `Discount ₹${currentCouponDiscount} applied!`, background: '#0f1218', color: '#fff', timer: 1500, showConfirmButton: false });
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Coupon Applied',
+                    text: `Discount ₹${currentCouponDiscount} applied!`,
+                    background: '#0f1218',
+                    color: '#fff',
+                    timer: 1800,
+                    showConfirmButton: false
+                });
+
+                couponInput.value = ''; // optional
             } else {
-                Swal.fire({ icon: 'error', title: 'Invalid Coupon', text: data.message || 'Coupon code not valid', background: '#0f1218', color: '#fff' });
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Invalid Coupon',
+                    text: data.message || 'This coupon is not valid or expired',
+                    background: '#0f1218',
+                    color: '#fff'
+                });
             }
         } catch (err) {
-            console.error(err);
-            Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to apply coupon', background: '#0f1218', color: '#fff' });
+            console.error('Coupon apply error:', err);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'Failed to apply coupon. Please try again.',
+                background: '#0f1218',
+                color: '#fff'
+            });
+        } finally {
+            btn.disabled = false;
+            btn.textContent = originalText;
         }
     });
-
     // ============================================
     // FORM VALIDATION (preserved original behavior)
     // ============================================
@@ -801,6 +887,16 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async functi
         this.submit();
         return;
     }
+
+    await fetch('/save-checkout-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            selectedAddress: address.value,
+            appliedCoupon: activeCouponCode || ''
+        })
+    });
+
 
     // RAZORPAY FLOW
     try {
@@ -907,16 +1003,33 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async functi
 
         const razor = new Razorpay(options);
 
+        
         razor.on('payment.failed', function (response) {
+            razor.close();
+            const params = new URLSearchParams({
+                code: response.error.code || 'PAYMENT_FAILED',
+                message: response.error.description || 'Your payment could not be completed.',
+                transactionId: response.error.metadata?.payment_id || 'N/A'
+            });
+            window.location.href = `/order-failed?${params.toString()}`;
+        });
 
-            console.log(response.error);
-
+          razor.on('modal.closed', function () {
             Swal.fire({
-                icon: 'error',
-                title: 'Payment Failed',
-                text: response.error.description,
+                icon: 'warning',
+                title: 'Payment Incomplete',
+                text: 'You closed the payment window. Your order was not placed.',
                 background: '#0f1218',
-                color: '#fff'
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonText: 'Try Again',
+                cancelButtonText: 'Cancel',
+                confirmButtonColor: '#D4AF37',
+                cancelButtonColor: '#333',
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    razor.open();
+                }
             });
         });
 
@@ -942,6 +1055,12 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async functi
     } else {
         updateOrderSummary();
     }
+
+
+    function copyAndApply(code) {
+        document.getElementById('couponCodeInput').value = code;
+        document.getElementById('applyCouponBtn').click();
+    }
 </script>
 
 <!-- Ensure backend passes the following variables exactly as cart data:
@@ -954,6 +1073,5 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async functi
      - finalPayable: final amount including gst+shipping
      This checkout page preserves the same product display, including variant, stock status, quantity, and pricing details.
 -->
-     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </body>
 </html>

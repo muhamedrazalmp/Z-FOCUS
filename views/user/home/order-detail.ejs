@@ -664,7 +664,7 @@
             <button class="btn-action" onclick="downloadInvoice()">
                 <i class="bi bi-download"></i> Download Invoice
             </button>
-            <% if (['Pending', 'Processing'].includes(order.status)) { %>
+            <% if (['Pending', 'Processing', 'Paid'].includes(order.status)) { %>
                 <button class="btn-action btn-danger" onclick="cancelOrder('<%= order._id %>')">
                     <i class="bi bi-x-circle"></i> Cancel Order
                 </button>

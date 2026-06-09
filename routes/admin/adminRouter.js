@@ -1,11 +1,11 @@
 import express from 'express';
 import * as adminController from '../../controllers/admin/adminController.js';
-import { ensureAdmin } from '../../middlewares/auth.js';
+import { ensureAdmin, redirectIfAdmin } from '../../middlewares/auth.js';
 import { upload } from '../../config/multer.js';
 
 const router = express.Router();
 
-router.get('/', adminController.showLoginPage);
+router.get('/', redirectIfAdmin, adminController.showLoginPage);
 router.post('/', adminController.login );
 
 router.get('/customers', ensureAdmin, adminController.showCustomers);
@@ -52,8 +52,10 @@ router.put('/coupons/:id', ensureAdmin,adminController.editCoupon);
 router.delete('/coupons/:id', ensureAdmin,adminController.deleteCoupon);
 
 router.get("/sales-report",ensureAdmin, adminController.getSalesReport);
+router.get('/sales-report/pdf', ensureAdmin, adminController.downloadSalesPDF);
 
 router.get("/dashboard",ensureAdmin, adminController.getAdminDashboard);
+router.get('/sales-report/excel', ensureAdmin, adminController.downloadSalesExcel);
 
 router.post('/logout', ensureAdmin, adminController.logout);
 

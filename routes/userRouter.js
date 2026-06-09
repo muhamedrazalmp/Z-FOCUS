@@ -19,6 +19,9 @@ userRouter.post("/resend-profile-otp", userController.resentOtp);
 
 userRouter.get('/change', ensureAuth, userController.loadchangePassword);
 userRouter.post('/change', ensureAuth, userController.changePassword);
+userRouter.get('/change-verify', ensureAuth, userController.loadChangeVerify);
+userRouter.post('/change-verify', ensureAuth, userController.verifyChangePassword);
+userRouter.post('/resend-change-otp', ensureAuth, userController.resendChangeOtp);
 
 userRouter.get('/address', ensureAuth, userController.loadAddress)
 
@@ -56,6 +59,7 @@ userRouter.get("/navbar-counts", ensureAuth, userController.getNavbarCounts);
 // CHECKOUT ROUTES
 userRouter.get('/checkout', ensureAuth, userController.loadcheckout);
 userRouter.post('/place-order', ensureAuth, userController.placeOrder);
+userRouter.post('/save-checkout-session', ensureAuth, userController.saveCheckoutSession);
 userRouter.post('/apply-coupon', ensureAuth, userController.applyCoupon);  
 
 userRouter.post('/create-razorpay-order', userController.createRazorpayOrder);

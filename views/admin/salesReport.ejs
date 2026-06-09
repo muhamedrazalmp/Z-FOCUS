@@ -94,6 +94,25 @@
             overflow-x: auto;
         }
 
+          @media print {
+            #bg-moving-layer,
+            .filter-container,
+            .page-header .d-flex,
+            .adminSidebar,
+            nav { display: none !important; }
+            .main-content { margin-left: 0 !important; }
+            body { background: white !important; color: black !important; }
+            .stat-card, .report-table-container { 
+            background: white !important; 
+            border: 1px solid #ccc !important;
+            color: black !important;
+            }
+            .stat-number, .text-gold { color: #000 !important; }
+            .custom-table thead th { color: #000 !important; }
+            .custom-table tbody tr { background: white !important; }
+            .custom-table td { color: black !important; }
+        }
+
         .custom-table { width: 100%; color: white; border-collapse: separate; border-spacing: 0 10px; }
         .custom-table thead th { color: var(--gold); font-weight: 600; text-transform: uppercase; font-size: 0.75rem; padding: 15px; border-bottom: 1px solid var(--glass-border); }
         .custom-table tbody tr { background: rgba(255,255,255,0.02); transition: 0.3s; }
@@ -118,10 +137,12 @@
                 <h4 class="mb-1 fw-bold">Sales Report</h4>
                 <p class="text-muted small mb-0">Track revenue and order performance.</p>
             </div>
-            <div class="d-flex gap-2">
-                <button onclick="window.print()" class="report-btn"><i class="bi bi-printer me-2"></i>PDF</button>
-                <button id="downloadExcel" class="report-btn"><i class="bi bi-file-earmark-excel me-2"></i>Excel</button>
-            </div>
+            <button onclick="downloadExcel()" class="report-btn">
+                <i class="bi bi-file-earmark-excel me-2"></i>Excel
+            </button>
+            <button onclick="downloadPDF()" class="report-btn">
+                <i class="bi bi-printer me-2"></i>PDF
+            </button>
         </div>
 
         <div class="filter-container">
@@ -147,6 +168,13 @@
                 </div>
             </form>
         </div>
+
+        <% if (typeof error !== 'undefined' && error) { %>
+            <div class="mx-4 mb-3 alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i><%= error %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        <% } %>
 
         <section class="stats-summary">
             <div class="stat-card">
@@ -209,6 +237,8 @@
     </div>
 
     <script>
+
+        
         // Parallax Effect
         document.addEventListener('mousemove', (e) => {
             const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
@@ -216,6 +246,38 @@
             const bg = document.getElementById('bg-moving-layer');
             if(bg) bg.style.transform = `translate(${moveX}px, ${moveY}px)`;
         });
+
+
+         function downloadExcel() {
+    const params = new URLSearchParams(window.location.search);
+    window.location.href = '/admin/sales-report/excel?' + params.toString();
+  }
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const startDate = document.querySelector('input[name="startDate"]').value;
+            const endDate = document.querySelector('input[name="endDate"]').value;
+
+            if (startDate && endDate) {
+            const s = new Date(startDate);
+            const e = new Date(endDate);
+            const now = new Date();
+
+            if (s > e) {
+                e.preventDefault();
+                alert('Start date cannot be after end date');
+                return;
+            }
+            if (e > now) {
+                e.preventDefault();
+                alert('End date cannot be in the future');
+                return;
+            }
+            }
+        });
+
+        function downloadPDF() {
+            const params = new URLSearchParams(window.location.search);
+                window.location.href = '/admin/sales-report/pdf?' + params.toString();
+        }
     </script>
 </body>
 </html>

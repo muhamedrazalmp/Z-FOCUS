@@ -111,7 +111,7 @@ const getEditProfile = async (req, res) => {
 }
 
 const editProfile = async (req, res) => {
-  try {
+  try {   
 
     let userId = req.session.user.id || (req.user && req.user.id);
 
@@ -145,8 +145,12 @@ const editProfile = async (req, res) => {
       }
 
       await User.findByIdAndUpdate(userId, { 
-         email: newEmail
-      })
+        pendingEmail: newEmail,
+        username: fullname,  
+        phone,
+        bio,
+        avatar
+      });
 
       console.log("Sending OTP to new email:", email);
 
@@ -154,7 +158,7 @@ const editProfile = async (req, res) => {
       await service.createOtp(user._id,newEmail);
 
       req.flash('success', `OTP sent to ${email}. Please verify to update your profile.`);
-      return res.render('user/home/email-verify');
+      return res.redirect('/verify-profile-otp')
     }
 
     if (phone) {
@@ -184,13 +188,18 @@ const editProfile = async (req, res) => {
   }
 };
 
-const loadVerify = async (req,res) => {
-  try{
-    res.render('user/home/email-verify');
-  }catch(error){
-      res.render('user/error/pageNotfound');
+const loadVerify = async (req, res) => {
+  try {
+    const userId = req.session.userId;
+    const user = userId ? await User.findById(userId) : null;
+
+    res.render('user/home/email-verify', {
+      pendingEmail: user?.pendingEmail || null
+    });
+  } catch (error) {
+    res.render('user/error/pageNotfound');
   }
-}
+};
 
 const verifyProfileOtp = async (req, res) => {
   try {
@@ -223,21 +232,14 @@ const verifyProfileEmail = async (req,res) => {
       return res.redirect('/verify-profile-otp');
     }
 
-    const user = await User.findById(userId);
-    if (!user || !user.pendingEmail) {
-      req.flash('error', 'No pending email found');
-      return res.redirect('/edit');
-    }
-
-    await User.findByIdAndUpdate(userId, {
+     await User.findByIdAndUpdate(userId, {
       email: result.email,
       pendingEmail: null
     });
 
     await UserOtp.deleteMany({ user: userId });
-  
+
     req.flash('success', 'Email changed successfully! Please login with your new email.');
-  
     req.session.destroy(() => {
       res.redirect('/login');
     });
@@ -248,13 +250,12 @@ const verifyProfileEmail = async (req,res) => {
   }
 }
 
-const resentOtp = async (req,res) => {
-  try{
-
+const resentOtp = async (req, res) => {
+  try {
     const userId = req.session.userId;
 
-    if(!userId){
-      req.flash('error',"session expired. Please login again.");
+    if (!userId) {
+      req.flash('error', 'Session expired. Please login again.');
       return res.redirect('/profile');
     }
 
@@ -265,18 +266,22 @@ const resentOtp = async (req,res) => {
       return res.redirect('/edit');
     }
 
-    const result = await service.resendOtpForUser(
-      userId,
-      user.pendingEmail,
-      user.username
-    );
-    
+    // ✅ Use the correct function
+    const result = await service.resendPendingEmailOtp(userId);
+
+    if (!result) {
+      req.flash('error', 'Failed to resend OTP. Please try again.');
+      return res.redirect('/verify-profile-otp');
+    }
+
     req.flash('success', 'OTP resent successfully');
     res.redirect('/verify-profile-otp');
-  }catch(error){
-
+  } catch (error) {
+    console.error('Resend profile OTP error:', error);
+    req.flash('error', 'Something went wrong.');
+    res.redirect('/verify-profile-otp');
   }
-}
+};
 
 const loadchangePassword = async (req,res) => {
     try{
@@ -286,9 +291,76 @@ const loadchangePassword = async (req,res) => {
     }
 }
 
+const loadChangeVerify = async (req, res) => {
+  try {
+    if (!req.session.pendingPassword) {
+      return res.redirect('/change');
+    }
+    res.render('user/home/forgot-verify');
+  } catch (error) {
+    res.render('user/error/pageNotfound');
+  }
+};
+
+const verifyChangePassword = async (req, res) => {
+  try {
+    const { otp } = req.body;
+    const userId = req.session.passwordUserId;
+    const pendingPassword = req.session.pendingPassword;
+
+    if (!userId || !pendingPassword) {
+      req.flash('error', 'Session expired. Please try again.');
+      return res.redirect('/change');
+    }
+
+    const verified = await service.verifyOtp(userId, otp);
+
+    if (!verified) {
+      req.flash('error', 'Invalid or expired OTP');
+      return res.redirect('/change-verify');
+    }
+
+    // ✅ OTP valid — now actually update the password
+    await User.findByIdAndUpdate(userId, {
+      password: pendingPassword
+    });
+
+    // Clean up session
+    delete req.session.pendingPassword;
+    delete req.session.passwordUserId;
+
+    req.flash('success', 'Password changed successfully!');
+    res.redirect('/profile');
+
+  } catch (error) {
+    console.error('Verify change password error:', error);
+    req.flash('error', 'Failed to verify OTP');
+    res.redirect('/change-verify');
+  }
+};
+
+const resendChangeOtp = async (req, res) => {
+  try {
+    const userId = req.session.passwordUserId;
+    if (!userId) {
+      req.flash('error', 'Session expired. Please try again.');
+      return res.redirect('/change');
+    }
+
+    const user = await User.findById(userId);
+    await service.createOtp(userId, user.email);
+
+    req.flash('success', 'OTP resent successfully');
+    res.redirect('/change-verify');
+  } catch (error) {
+    console.error('Resend change OTP error:', error);
+    req.flash('error', 'Failed to resend OTP');
+    res.redirect('/change-verify');
+  }
+};
+
 const changePassword = async (req, res) => {
   try {
-
     const { currentPassword, newPassword, confirmPassword } = req.body;
     const userId = req.session.user?.id || req.user?._id;
 
@@ -309,42 +381,43 @@ const changePassword = async (req, res) => {
       req.flash('error', 'Passwords do not match');
       return res.redirect('/change');
     }
-    
+
     const user = await User.findById(userId);
 
     if (!user.password) {
       req.flash('error', 'Cannot change password for Google login accounts');
       return res.redirect('/change');
     }
+
     const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.password);
-    
     if (!isCurrentPasswordValid) {
       req.flash('error', 'Current password is incorrect');
       return res.redirect('/change');
     }
 
     const isSamePassword = await bcrypt.compare(newPassword, user.password);
-    
     if (isSamePassword) {
       req.flash('error', 'New password must be different from current password');
       return res.redirect('/change');
     }
 
+    // ✅ Don't change password yet — send OTP first
+    // Store hashed new password in session temporarily
     const hashedPassword = await bcrypt.hash(newPassword, 10);
+    req.session.pendingPassword = hashedPassword;
+    req.session.passwordUserId = userId;
 
-    await User.findByIdAndUpdate(userId, {
-      password: hashedPassword
-    });
+    await service.createOtp(userId, user.email);
 
-    req.flash('success', 'Password changed successfully!');
-    res.redirect('/profile');
+    req.flash('success', `OTP sent to ${user.email}. Please verify to confirm password change.`);
+    return res.redirect('/change-verify');
 
   } catch (error) {
     console.error('Change password error:', error);
-    req.flash('error', 'An error occurred while changing password. Please try again.');
+    req.flash('error', 'An error occurred. Please try again.');
     res.redirect('/change');
   }
-}
+};
 
 const loadAddress = async (req,res) => {
     try{
@@ -377,7 +450,7 @@ const loadAddress = async (req,res) => {
 const loadAddaddress = async (req, res) => {
   try {
     const { from } = req.query;  
-    res.render('user/home/add-address', { from: from || '' });  
+    res.render('user/home/add-address', { from: from || '' ,  messages: req.flash() });  
   } catch (error) {
     console.log(error);
     res.render('user/error/pageNotfound');
@@ -458,7 +531,7 @@ const addAddress = async (req, res) => {
 
       if (!phoneRegex.test(phone)) {
         req.flash('error', 'Please enter a valid phone number');
-        return res.redirect('/edit');
+        return res.redirect('/add-address');
       }
     }
 
@@ -635,15 +708,28 @@ const loadShopPage = async (req, res) => {
   const transformedProducts = products.map(product => {
     const firstVariant = product.variants && product.variants.length > 0 ? product.variants[0] : null;
 
+    const productPrice = firstVariant ? firstVariant.price : 0;
+
+    const productOffer = product.discount || 0;
+    const categoryOffer = product.category?.categoryOffer || 0;
+
+    // Take the highest offer
+    const bestOffer = Math.max(productOffer, categoryOffer);
+
+    const discountedPrice =
+      bestOffer > 0
+        ? productPrice - (productPrice * bestOffer) / 100
+        : productPrice;
+
     return {
       ...product.toObject(),
-      salePrice: firstVariant ? firstVariant.price : 0,
-      regularPrice: firstVariant ? firstVariant.mrp : 0,
-      offerPrice: firstVariant && firstVariant.mrp > firstVariant.price,
+      salePrice: discountedPrice,
+      regularPrice: productPrice,
+      offerPercentage: bestOffer,
+      offerPrice: bestOffer > 0,
       defaultVariantId: firstVariant ? firstVariant._id : null
     };
   });
-
   const totalPages = Math.ceil(totalProducts / limit);
 
   res.render("user/home/shop", {
@@ -745,12 +831,22 @@ const filterShopProducts = async (req, res) => {
 
     const transformedProducts = paginatedProducts.map(product => {
       const firstVariant = product.variants?.[0] || null;
+      const productPrice = firstVariant ? firstVariant.price : 0;
+
+      const productOffer = product.discount || 0;
+      const categoryOffer = product.category?.categoryOffer || 0;
+      const bestOffer = Math.max(productOffer, categoryOffer);
+
+      const discountedPrice = bestOffer > 0
+        ? productPrice - (productPrice * bestOffer) / 100
+        : productPrice;
 
       return {
         ...product.toObject(),
-        salePrice: firstVariant ? firstVariant.price : 0,
-        regularPrice: firstVariant ? firstVariant.mrp : 0,
-        offerPrice: firstVariant && firstVariant.mrp > firstVariant.price
+        salePrice: discountedPrice,
+        regularPrice: productPrice,
+        offerPercentage: bestOffer,
+        offerPrice: bestOffer > 0
       };
     });
 
@@ -797,10 +893,16 @@ const loadProductDetails = async (req, res) => {
       product.reviews = populatedProduct.reviews;
     }
 
-    if (product.discount && product.discount > 0) {
+    const productOffer = product.discount || 0;
+    const categoryOffer = product.category?.categoryOffer || 0;
+    const bestOffer = Math.max(productOffer, categoryOffer);
+
+    product.effectiveDiscount = bestOffer;
+
+    if (bestOffer > 0) {
       product.variants = product.variants.map(variant => ({
         ...variant,
-        discountedPrice: variant.price - (variant.price * product.discount / 100)
+        discountedPrice: variant.price - (variant.price * bestOffer / 100)
       }));
     }
 
@@ -1015,69 +1117,83 @@ const getCartPage = async (req, res) => {
       });
     }
 
-    // =========================
-    // INACTIVE PRODUCT MESSAGES
-    // =========================
-    const inactiveMessages = [];
+      // =========================
+      // INACTIVE PRODUCT MESSAGES + AUTO-CLAMP QUANTITY
+      // =========================
+      const inactiveMessages = [];
 
-    userCart.items.forEach(item => {
+      for (const item of userCart.items) {
+        const product = item.product;
 
-      const product = item.product;
+        if (!product) {
+          inactiveMessages.push("A product was removed from your cart.");
+          continue;
+        }
 
-      if (!product) {
-        inactiveMessages.push("A product was removed from your cart.");
-        return;
+        if (product.isBlocked) {
+          inactiveMessages.push(`${product.name} was removed because it was blocked by admin.`);
+          continue;
+        }
+
+        if (product.isDeleted) {
+          inactiveMessages.push(`${product.name} is no longer available.`);
+          continue;
+        }
+
+        if (!product.isActive) {
+          inactiveMessages.push(`${product.name} is currently unavailable.`);
+          continue;
+        }
+
+       const variant = product.variants?.find(
+          v => v._id.toString() === item.variant.toString()
+        );
+
+        if (!variant) {
+          inactiveMessages.push(`${product.name} is out of stock.`);
+          continue;
+        }
+
+        // FORCEFULLY CLAMP QUANTITY IF STOCK IS LESS THAN CURRENT QUANTITY
+        if (item.quantity > variant.stock) {
+          if (variant.stock <= 0) {
+            inactiveMessages.push(`${product.name} is out of stock.`);
+          } else {
+            inactiveMessages.push(`${product.name} quantity was reduced from ${item.quantity} to ${variant.stock} (available stock).`);
+            item.quantity = variant.stock;
+            // Mark that we've updated this item so it survives the filter
+            item._wasClamped = true;
+          }
+        }
       }
+      let subtotal = 0;
+      let totalMrp = 0;
+      let shipping = 0;
 
-      if (product.isBlocked) {
-        inactiveMessages.push(`${product.name} was removed because it was blocked by admin.`);
-      }
+      // =========================
+      // FILTER INVALID ITEMS (MODIFIED)
+      // =========================
+      userCart.items = userCart.items.filter(item => {
+        const product = item.product;
 
-      if (product.isDeleted) {
-        inactiveMessages.push(`${product.name} is no longer available.`);
-      }
+        // If we just clamped this item, keep it even if stock is low
+        if (item._wasClamped) {
+          return true;
+        }
 
-      if (!product.isActive) {
-        inactiveMessages.push(`${product.name} is currently unavailable.`);
-      }
-
-      const variantExists = product.variants?.some(
-        v =>
-          v._id.toString() === item.variant.toString() &&
-          v.stock > 0
-      );
-
-      if (!variantExists) {
-        inactiveMessages.push(`${product.name} is out of stock.`);
-      }
-
-    });
-
-    // =========================
-    // FILTER INVALID ITEMS
-    // =========================
-    userCart.items = userCart.items.filter(item => {
-      const product = item.product;
-
-      return (
-        product &&
-        product.isActive &&
-        !product.isDeleted &&
-        !product.isBlocked &&
-        product.variants?.some(
-          v =>
-            v._id.toString() === item.variant.toString() &&
-            v.stock > 0
-        )
-      );
-    });
-
-    await userCart.save();
-
-    let subtotal = 0;
-    let totalMrp = 0;
-    let shipping = 0;
-
+        return (
+          product &&
+          product.isActive &&
+          !product.isDeleted &&
+          !product.isBlocked &&
+          product.variants?.some(
+            v =>
+              v._id.toString() === item.variant.toString() &&
+              v.stock > 0
+          )
+        );
+      });
+      
     // =========================
     // SHIPPING CALCULATION
     // =========================
@@ -1092,6 +1208,7 @@ const getCartPage = async (req, res) => {
     // =========================
     // ITEMS MAPPING
     // =========================
+    let productDiscountTotal = 0;
     const items = userCart.items.map(item => {
       const product = item.product;
 
@@ -1101,8 +1218,20 @@ const getCartPage = async (req, res) => {
 
       if (!variant) return null;
 
-      const price = variant.price || 0;
-      const mrp = variant.mrp || price;
+     const originalPrice = variant.price || 0;
+      const mrp = variant.mrp || originalPrice;
+
+      const productOffer = product.discount || 0;
+      const categoryOffer = product.category?.categoryOffer || 0;
+      const bestOffer = Math.max(productOffer, categoryOffer);
+
+    const price =
+        bestOffer > 0
+          ? Math.round(originalPrice - (originalPrice * bestOffer / 100))
+          : originalPrice;
+
+      const savedAmount = originalPrice - price;
+      productDiscountTotal += savedAmount * item.quantity;
 
       const image = product.images?.length
         ? product.images[0]
@@ -1111,17 +1240,19 @@ const getCartPage = async (req, res) => {
       subtotal += price * item.quantity;
       totalMrp += mrp * item.quantity;
 
-      return {
-        id: product._id,
-        variantId: variant._id,
-        name: product.name,
-        price,
-        mrp,
-        image,
-        quantity: item.quantity,
-        variant: variant.name,
-        stock: variant.stock
-      };
+    return {
+      id: product._id,
+      variantId: variant._id,
+      name: product.name,
+      price,
+      mrp,
+      originalPrice,
+      image,
+      quantity: item.quantity,
+      variant: variant.name,
+      stock: variant.stock,
+      offer: bestOffer
+    };
     }).filter(Boolean);
 
     // =========================
@@ -1193,7 +1324,8 @@ const getCartPage = async (req, res) => {
         couponCode,
         shipping,
         gst,
-        grandTotal
+        grandTotal,
+        productDiscountTotal
       },
       coupons,
       inactiveMessages
@@ -1333,27 +1465,55 @@ const getWishlistPage = async (req, res) => {
 
     let inactiveMessages = [];
 
-    const validProducts = wishlist.products.filter(product => {
+    const validProducts = wishlist.products
+      .filter(product => {
+        if (!product) return false;
 
-      if (!product) return false;
+        if (!product.isActive) {
+          inactiveMessages.push(`${product.name} is currently inactive`);
+          return false;
+        }
 
-      if (!product.isActive) {
-        inactiveMessages.push(`${product.name} is currently inactive`);
-        return false;
-      }
+        if (product.isDeleted) {
+          inactiveMessages.push(`${product.name} has been removed`);
+          return false;
+        }
 
-      if (product.isDeleted) {
-        inactiveMessages.push(`${product.name} has been removed`);
-        return false;
-      }
+        if (product.isBlocked) {
+          inactiveMessages.push(`${product.name} is blocked by admin`);
+          return false;
+        }
 
-      if (product.isBlocked) {
-        inactiveMessages.push(`${product.name} is blocked by admin`);
-        return false;
-      }
+        return true;
+      })
+      .map(product => {
+        const productObj = product.toObject();
 
-      return true;
-    });
+        const productOffer = productObj.discount || 0;
+        const categoryOffer = productObj.category?.categoryOffer || 0;
+
+        const bestOffer = Math.max(productOffer, categoryOffer);
+
+        productObj.effectiveDiscount = bestOffer;
+
+        if (productObj.variants?.length > 0) {
+          const basePrice = productObj.variants[0].price;
+
+          productObj.originalPrice = basePrice;
+          productObj.displayPrice =
+            basePrice - (basePrice * bestOffer / 100);
+
+          productObj.hasOffer = bestOffer > 0;
+          productObj.offerPercentage = bestOffer;
+        } else {
+          productObj.originalPrice = 0;
+          productObj.displayPrice = 0;
+          productObj.hasOffer = false;
+          productObj.offerPercentage = 0;
+        }
+
+        return productObj;
+      });
 
     res.render("user/home/wishlist", {
       products: validProducts,
@@ -1532,7 +1692,16 @@ const applyCoupon = async (req, res) => {
         v => v._id.toString() === item.variant.toString()
       );
       if (!variant) continue;
-      subtotal += (variant.price || 0) * item.quantity;
+
+      
+      const originalPrice = variant.price || 0;
+      const productOffer = product.discount || 0;
+      const categoryOffer = product.category?.categoryOffer || 0;
+      const bestOffer = Math.max(productOffer, categoryOffer);
+      const price = Math.round(originalPrice - (originalPrice * bestOffer / 100));
+
+      subtotal += price * item.quantity;
+
       if (product.category?.shippingCharge) {
         shippingCost += product.category.shippingCharge;
       }
@@ -1558,12 +1727,12 @@ const applyCoupon = async (req, res) => {
       });
     }
 
-    // ✅ FIX: Check overall max usage
+   
     if (coupon.maxUsage > 0 && coupon.usedCount >= coupon.maxUsage) {
       return res.json({ success: false, message: "Coupon usage limit reached" });
     }
 
-    // ✅ FIX: Check per-user usage limit
+
     const userUsage = coupon.usedBy.find(
       u => u.user.toString() === userId.toString()
     );
@@ -1587,14 +1756,14 @@ const applyCoupon = async (req, res) => {
 
     const subtotalAfterDiscount = subtotal - discount;
 
-    // ✅ SAVE COUPON DATA IN CART
+  
     cart.coupon = coupon._id;
     cart.couponCode = coupon.code;
     cart.couponDiscount = discount;
 
     await cart.save();
 
-    // ✅ SAVE SESSION TOO (optional)
+   
     req.session.appliedCoupon = {
       code: coupon.code,
       discount
@@ -1627,6 +1796,7 @@ const createRazorpayOrder = async (req, res) => {
         message: "Invalid amount"
       });
     }
+    req.session.lastRazorpayAmount = amount;
 
     // TEST MODE LIMIT FIX
     // limit very large payments in test mode
@@ -1645,11 +1815,19 @@ const createRazorpayOrder = async (req, res) => {
       payment_capture: 1
     };
 
+    if (req.body.selectedAddress) {
+       req.session.lastSelectedAddress = req.body.selectedAddress;
+    }
+      req.session.lastPaymentMethod = 'razorpay';
+      req.session.lastRazorpayAmount = amount;
+
     const order = await razorpay.orders.create(options);
+    
 
     return res.json({
       success: true,
-      order
+      order,
+      key: process.env.RAZORPAY_KEY_ID
     });
 
   } catch (error) {
@@ -1753,6 +1931,8 @@ const loadcheckout = async (req, res) => {
         items: [],
         cartTotalMrp: 0,
         couponDiscount: 0,
+        subtotal: 0,
+        productDiscountTotal: 0,
         cartSubtotalAfterDiscount: 0,
         shippingCost: 0,
         gst: 0,
@@ -1764,11 +1944,36 @@ const loadcheckout = async (req, res) => {
     }
 
     // =========================
-    // FILTER INVALID ITEMS
+    // FILTER INVALID ITEMS + CLAMP QUANTITY
     // =========================
-    cart.items = cart.items.filter(item => {
+    const stockMessages = [];
 
+    for (const item of cart.items) {
       const product = item.product;
+
+      if (!product || product.isDeleted || !product.isActive || product.isBlocked) continue;
+
+      const variant = product.variants?.find(
+        v => v._id.toString() === item.variant.toString()
+      );
+
+      if (!variant) continue;
+
+      if (item.quantity > variant.stock) {
+        if (variant.stock <= 0) {
+          stockMessages.push(`"${product.name}" is now out of stock and was removed.`);
+        } else {
+          stockMessages.push(`"${product.name}" quantity was reduced from ${item.quantity} to ${variant.stock} (available stock).`);
+          item.quantity = variant.stock;
+          item._wasClamped = true;
+        }
+      }
+    }
+
+    cart.items = cart.items.filter(item => {
+      const product = item.product;
+
+      if (item._wasClamped) return true;
 
       return (
         product &&
@@ -1788,6 +1993,7 @@ const loadcheckout = async (req, res) => {
     // =========================
     // BUILD ITEMS
     // =========================
+    let productDiscountTotal = 0;
     formattedItems = cart.items.map(item => {
 
       const product = item.product;
@@ -1798,11 +2004,26 @@ const loadcheckout = async (req, res) => {
 
       if (!variant) return null;
 
-      const price = variant.price || 0;
-      const mrp = variant.mrp || price;
+    const originalPrice = variant.price || 0;
 
-      subtotal += price * item.quantity;
-      cartTotalMrp += mrp * item.quantity;
+    const productOffer = product.discount || 0;
+    const categoryOffer = product.category?.categoryOffer || 0;
+
+    const bestOffer = Math.max(productOffer, categoryOffer);
+
+    const discountedPrice =
+      originalPrice - (originalPrice * bestOffer / 100);
+
+    const price = Math.round(discountedPrice);
+
+    const mrp = originalPrice;
+
+    const savedAmount = originalPrice - price;
+
+    productDiscountTotal += savedAmount * item.quantity;
+
+    subtotal += price * item.quantity;
+    cartTotalMrp += mrp * item.quantity;
 
       // SHIPPING
       const category = product.category;
@@ -1816,18 +2037,25 @@ const loadcheckout = async (req, res) => {
         : "no-image.png";
 
       return {
-        id: product._id,
-        productId: product._id,
-        variantId: variant._id,
-        name: product.name,
-        image,
-        quantity: item.quantity,
-        price,
-        mrp,
-        total: price * item.quantity,
-        stock: variant.stock || 0,
-        variant: variant.name || "Default"
-      };
+      id: product._id,
+      productId: product._id,
+      variantId: variant._id,
+      name: product.name,
+      image,
+      quantity: item.quantity,
+
+      price,
+      mrp,
+      originalPrice: originalPrice, // <-- add this
+
+      total: price * item.quantity,
+
+      offerPercentage: bestOffer,
+      hasOffer: bestOffer > 0,
+
+      stock: variant.stock || 0,
+      variant: variant.name || "Default"
+    };
 
     }).filter(Boolean);
 
@@ -1908,7 +2136,9 @@ const loadcheckout = async (req, res) => {
       finalPayable,
       appliedCouponCode,
       coupons,
-      razorpayKey: process.env.RAZORPAY_KEY_ID
+        productDiscountTotal,
+      razorpayKey: process.env.RAZORPAY_KEY_ID,
+      stockMessages
     });
 
   } catch (error) {
@@ -1917,6 +2147,19 @@ const loadcheckout = async (req, res) => {
 
     res.render("user/error/pageNotfound");
   }
+};
+
+
+export const saveCheckoutSession = async (req, res) => {
+    try {
+        const { selectedAddress, appliedCoupon } = req.body;
+        req.session.lastSelectedAddress = selectedAddress;
+        req.session.lastAppliedCoupon = appliedCoupon || null;
+        req.session.lastPaymentMethod = 'razorpay';
+        return res.json({ success: true });
+    } catch (err) {
+        return res.json({ success: false });
+    }
 };
 
 export const getOrCreateWallet = async (userId) => {
@@ -2085,7 +2328,14 @@ const placeOrder = async (req, res) => {
         return res.redirect("/cart");
       }
 
-      const price = variant.price || 0;
+      const originalPrice = variant.price || 0;
+
+     
+      const productOffer = product.discount || 0;
+      const categoryOffer = product.category?.categoryOffer || 0;
+      const bestOffer = Math.max(productOffer, categoryOffer);
+      const price = Math.round(originalPrice - (originalPrice * bestOffer / 100));
+
       subtotal += price * item.quantity;
 
       const category = product.category;
@@ -2096,7 +2346,9 @@ const placeOrder = async (req, res) => {
       orderItems.push({
         product: product._id,
         quantity: item.quantity,
-        price,
+        price,                        
+        originalPrice,                
+        offerPercentage: bestOffer,   
         variantName: variant.name || "Default",
         variantId: variant._id
       });
@@ -2175,7 +2427,7 @@ const placeOrder = async (req, res) => {
         req.flash('error', 'Wallet check failed');
         return res.redirect('/checkout');
       }
-      paymentStatus = 'Paid';
+      paymentStatus = 'Processing';
     }
 
     // ===============================
@@ -2188,6 +2440,8 @@ const placeOrder = async (req, res) => {
         product: item.product,
         quantity: item.quantity,
         price: item.price,
+        originalPrice: item.originalPrice,       
+        offerPercentage: item.offerPercentage,   
         status: 'Active'
       })),
       address: selectedAddress,
@@ -2276,10 +2530,18 @@ const orderSuccess = async (req, res) => {
  
 const orderFailed = async (req, res) => {
   try {
-    const message = req.flash("error")?.[0] || "Something went wrong with your order.";
-    res.render("user/home/order-failed", { message });
-  } catch (error) {
-    console.error("orderFailed error:", error);
+    const error = {
+      code: req.query.code || 'PAYMENT_FAILED',
+      message: req.query.message || 'Payment processing failed. Please try again.',
+      transactionId: req.query.transactionId || 'N/A'
+    };
+    res.render("user/home/order-failed", { 
+        error, 
+        retryAmount: req.session.lastRazorpayAmount || 0,
+        lastSelectedAddress: req.session.lastSelectedAddress || '',
+        lastAppliedCoupon: req.session.lastAppliedCoupon || ''
+    });
+  } catch (err) {
     res.render("user/error/pageNotfound");
   }
 };
@@ -2362,15 +2624,23 @@ const cancelOrder = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
 
-    if (!["Pending", "Processing"].includes(order.status)) {
+    // ✅ Added 'Paid' here
+    if (!["Pending", "Processing", "Paid"].includes(order.status)) {
       return res.status(400).json({ success: false, message: 'Order cannot be cancelled at this stage' });
     }
 
+    // ✅ Check refund eligibility BEFORE changing status
+    const refundEligible =
+      order.paymentMethod === 'wallet' ||
+      order.paymentMethod === 'razorpay';
+
+    // Restore stock
     for (const item of order.items) {
       if (item.status !== "Cancelled") {
-        await Product.findByIdAndUpdate(item.product, {
-          $inc: { "variants.0.stock": item.quantity }
-        });
+        await Product.findOneAndUpdate(
+          { _id: item.product, 'variants._id': item.variantId },
+          { $inc: { 'variants.$.stock': item.quantity } }
+        );
         item.status = "Cancelled";
         item.cancellationReason = reason;
       }
@@ -2380,7 +2650,31 @@ const cancelOrder = async (req, res) => {
     order.cancellationReason = reason;
     await order.save();
 
-    return res.json({ success: true, message: 'Order cancelled successfully' });
+    // ✅ Refund to wallet
+    if (refundEligible && order.totalAmount > 0) {
+      const wallet = await Wallet.findOneAndUpdate(
+        { user: userId },
+        { $inc: { balance: order.totalAmount } },
+        { new: true, upsert: true }
+      );
+
+      wallet.transactions.push({
+        type: 'credit',
+        amount: order.totalAmount,
+        description: `Refund for cancelled order #${order.orderId}`,
+        orderId: order._id,
+        balanceAfter: wallet.balance
+      });
+
+      await wallet.save();
+    }
+
+    return res.json({
+      success: true,
+      message: refundEligible
+        ? `Order cancelled. ₹${order.totalAmount.toLocaleString('en-IN')} refunded to your wallet.`
+        : 'Order cancelled successfully'
+    });
 
   } catch (error) {
     console.error("cancelOrder error:", error);
@@ -3024,5 +3318,9 @@ export {
   getOrderDetail,
   cancelOrder,
   returnOrder,
-  downloadInvoice
+  downloadInvoice,
+  verifyChangePassword,
+  loadChangeVerify ,
+  resendChangeOtp
 };
+

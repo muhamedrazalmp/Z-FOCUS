@@ -154,12 +154,31 @@
             font-size: 1.3rem;
             font-weight: 700;
             color: var(--gold);
-            margin-bottom: 15px;
+            margin-bottom: 5px;
+        }
+
+        .original-price {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.5);
+            text-decoration: line-through;
+            margin-left: 8px;
+        }
+
+        .offer-badge {
+            background: #e74c3c;
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            display: inline-block;
+            margin-left: 8px;
         }
 
         .product-actions {
             display: flex;
             gap: 10px;
+            margin-top: 15px;
         }
 
         .btn-small {
@@ -267,27 +286,24 @@
             }
         }
 
-        /* Custom Dark Theme for SweetAlert2 */
-.swal2-popup {
-    background-color: #0f1216 !important; /* Slightly lighter than pure black for depth */
-    border: 1px solid var(--glass-border) !important;
-    color: #fff !important;
-    border-radius: 20px !important;
-}
+        .swal2-popup {
+            background-color: #0f1216 !important;
+            border: 1px solid var(--glass-border) !important;
+            color: #fff !important;
+            border-radius: 20px !important;
+        }
 
-.swal2-title, .swal2-html-container {
-    color: #fff !important;
-}
+        .swal2-title, .swal2-html-container {
+            color: #fff !important;
+        }
 
-/* Optional: Subtle gold glow for the popup */
-.swal2-popup {
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
-}
+        .swal2-popup {
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
+        }
 
-/* Darken the overlay (background behind the popup) */
-.swal2-backdrop-show {
-    background: rgba(0, 0, 0, 0.85) !important;
-}
+        .swal2-backdrop-show {
+            background: rgba(0, 0, 0, 0.85) !important;
+        }
     </style>
 </head>
 <body>
@@ -315,7 +331,7 @@
     </div>
 
     <div class="wishlist-content">
-        <% if (products && products.length > 0) { %>
+       <% if (products && products.length > 0) { %>
             <div class="wishlist-grid">
                 <% products.forEach(product => { %>
                     <div class="product-card">
@@ -333,21 +349,27 @@
                                 <%= product.category ? product.category.name : 'Uncategorized' %>
                             </p>
                             
-                            <div class="product-rating">
-                                <div class="rating-stars">
-                                    <%= '★'.repeat(Math.floor(product.rating || 0)) %>
-                                    <%= '☆'.repeat(5 - Math.floor(product.rating || 0)) %>
-                                </div>
-                                <span class="rating-text">(<%= product.reviewCount || 0 %> reviews)</span>
-                            </div>
-                            
-                            <div class="product-price">
-                                <% if (product.variants && product.variants.length > 0) { %>
-                                    ₹<%= product.variants[0].price.toLocaleString() %>
-                                <% } else { %>
-                                    Price not available
+                            <!-- EXACT SAME PRICE DISPLAY AS YOUR SHOP PAGE -->
+                           <div class="price-row">
+                                <span class="fs-5 fw-bold" style="color: var(--gold); font-size: 1.3rem; font-weight: 700;">
+                                    ₹<%= Math.round(product.displayPrice).toLocaleString() %>
+                                </span>
+
+                                <% if(product.hasOffer) { %>
+                                    <span class="text-muted text-decoration-line-through small"
+                                        style="font-size: 0.9rem; color: rgba(255,255,255,0.5); margin-left: 8px;">
+                                        ₹<%= product.originalPrice.toLocaleString() %>
+                                    </span>
                                 <% } %>
                             </div>
+
+                            <% if(product.hasOffer) { %>
+                                <div class="mt-2">
+                                    <span style="background:#e74c3c;color:#fff;padding:3px 10px;border-radius:20px;font-size:0.72rem;font-weight:700;">
+                                        <%= product.offerPercentage %>% OFF
+                                    </span>
+                                </div>
+                            <% } %>
                         </div>
                         
                         <div class="product-actions">
@@ -361,7 +383,8 @@
                     </div>
                 <% }) %>
             </div>
-        <% } else { %>
+        <% }  else { %>
+
             <div class="empty-wishlist">
                 <div class="empty-icon">
                     <i class="bi bi-heart"></i>
@@ -373,6 +396,7 @@
                     Start Shopping
                 </a>
             </div>
+
         <% } %>
     </div>
 </div>
@@ -382,7 +406,6 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
-// Add to Cart (FROM WISHLIST)
 function addToCart(productId) {
     Swal.fire({
         title: 'Add to Cart',
@@ -400,11 +423,9 @@ function addToCart(productId) {
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-
                     if (typeof updateNavbarCounts === "function") {
                         updateNavbarCounts();
                     }
-
                     Swal.fire({
                         title: 'Added!',
                         text: 'Product added to cart',
@@ -412,11 +433,9 @@ function addToCart(productId) {
                         timer: 1200,
                         showConfirmButton: false
                     });
-
                     setTimeout(() => {
                         location.reload();
                     }, 800);
-
                 } else {
                     Swal.fire('Error', data.message || 'Failed to add to cart', 'error');
                 }
@@ -428,11 +447,7 @@ function addToCart(productId) {
     });
 }
 
-
-// Remove from Wishlist
 function removeFromWishlist(productId, silent = false) {
-
-    // ✅ if silent, skip popup
     if (silent) {
         fetch(`/wishlist/toggle/${productId}`, { method: 'POST' })
         .then(res => res.json())
@@ -444,7 +459,6 @@ function removeFromWishlist(productId, silent = false) {
         });
         return;
     }
-
     Swal.fire({
         title: 'Remove from Wishlist',
         text: 'Are you sure?',
@@ -461,20 +475,16 @@ function removeFromWishlist(productId, silent = false) {
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-
                     if (typeof updateNavbarCounts === "function") {
                         updateNavbarCounts();
                     }
-
                     Swal.fire({
                         title: 'Removed!',
                         icon: 'success',
                         timer: 1000,
                         showConfirmButton: false
                     });
-
                     location.reload();
-
                 } else {
                     Swal.fire('Error', data.message || 'Failed', 'error');
                 }
@@ -486,8 +496,6 @@ function removeFromWishlist(productId, silent = false) {
     });
 }
 
-
-// Add All to Cart
 function addAllToCart() {
     Swal.fire({
         title: 'Add All to Cart',
@@ -505,11 +513,9 @@ function addAllToCart() {
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-
                     if (typeof updateNavbarCounts === "function") {
                         updateNavbarCounts();
                     }
-
                     Swal.fire({
                         title: 'Done!',
                         text: `${data.count} items moved to cart`,
@@ -517,25 +523,19 @@ function addAllToCart() {
                         timer: 1200,
                         showConfirmButton: false
                     });
-
                     if (data.inactiveMessages && data.inactiveMessages.length > 0) {
-
                         setTimeout(() => {
-
                             Swal.fire({
                                 title: 'Some Wishlist Items Unavailable',
                                 html: data.inactiveMessages.map(msg => `• ${msg}`).join('<br>'),
                                 icon: 'warning',
                                 confirmButtonColor: '#D4AF37'
                             });
-
                         }, 1300);
                     }
-
                     setTimeout(() => {
                         window.location.href = '/cart';
                     }, 1200);
-
                 } else {
                     Swal.fire('Error', data.message || 'Failed', 'error');
                 }
@@ -544,8 +544,6 @@ function addAllToCart() {
     });
 }
 
-
-// Clear Wishlist
 function clearWishlist() {
     Swal.fire({
         title: 'Clear Wishlist',
@@ -563,20 +561,16 @@ function clearWishlist() {
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-
                     if (typeof updateNavbarCounts === "function") {
                         updateNavbarCounts();
                     }
-
                     Swal.fire({
                         title: 'Cleared!',
                         icon: 'success',
                         timer: 1000,
                         showConfirmButton: false
                     });
-
                     location.reload();
-
                 } else {
                     Swal.fire('Error', data.message || 'Failed', 'error');
                 }
@@ -585,19 +579,15 @@ function clearWishlist() {
     });
 }
 
-
-   const inactiveMessages = <%- JSON.stringify(inactiveMessages || []) %>;
-
-    if (inactiveMessages.length > 0) {
-
-        Swal.fire({
-            title: 'Some Wishlist Items Unavailable',
-            html: inactiveMessages.map(msg => `• ${msg}`).join('<br>'),
-            icon: 'warning',
-            confirmButtonColor: '#D4AF37'
-        });
-
-    }
+const inactiveMessages = <%- JSON.stringify(inactiveMessages || []) %>;
+if (inactiveMessages.length > 0) {
+    Swal.fire({
+        title: 'Some Wishlist Items Unavailable',
+        html: inactiveMessages.map(msg => `• ${msg}`).join('<br>'),
+        icon: 'warning',
+        confirmButtonColor: '#D4AF37'
+    });
+}
 </script>
 
 </body>

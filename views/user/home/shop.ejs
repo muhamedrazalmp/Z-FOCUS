@@ -437,6 +437,13 @@
                                         <span class="text-muted text-decoration-line-through small">₹<%= product.regularPrice.toLocaleString() %></span>
                                     <% } %>
                                 </div>
+                                <% if(product.offerPrice && product.offerPercentage) { %>
+                                    <div class="mt-2">
+                                        <span style="background:#e74c3c;color:#fff;padding:3px 10px;border-radius:20px;font-size:0.72rem;font-weight:700;">
+                                            <%= product.offerPercentage %>% OFF
+                                        </span>
+                                    </div>
+                                <% } %>
                             </div>
                         </div>
                     </div>

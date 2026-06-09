@@ -238,6 +238,39 @@
     .form-control, .form-select {
       transition: all 0.3s ease;
     }
+
+    /* Validation error styles */
+    .glass-input.is-invalid {
+      border-color: #dc3545 !important;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right calc(0.375em + 0.1875rem) center;
+      background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+    }
+    
+    .glass-input.is-valid {
+      border-color: #28a745 !important;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%2328a745' d='M2.3 6.73L.6 4.53c-.4-1.04.46-1.4 1.1-.8l1.1 1.4 3.4-3.8c.6-.63 1.6-.27 1.2.7l-4 4.6c-.43.5-.8.4-1.1.1z'/%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right calc(0.375em + 0.1875rem) center;
+      background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+    }
+    
+    .invalid-feedback-custom {
+      display: block;
+      width: 100%;
+      margin-top: 0.25rem;
+      font-size: 0.875em;
+      color: #dc3545;
+    }
+    
+    .valid-feedback-custom {
+      display: block;
+      width: 100%;
+      margin-top: 0.25rem;
+      font-size: 0.875em;
+      color: #28a745;
+    }
   </style>
 </head>
 <body>
@@ -255,7 +288,7 @@
 
   <div class="glass-card p-4 p-md-5 mx-auto fade-in" style="max-width: 760px;">
 
-    <form action="/add-address" method="POST">
+    <form action="/add-address" method="POST" id="addressForm" novalidate>
 
       <input type="hidden" name="from" value="<%= from %>">
 
@@ -264,12 +297,14 @@
         <label class="form-label small">
           <i class="bi bi-tag me-1"></i> Address Label
         </label>
-        <select name="label" class="form-select glass-input" required>
+        <select name="label" class="form-select glass-input" id="label" required>
+          <option value="">Select label</option>
           <option value="Home">🏠 Home</option>
           <option value="Studio">📸 Studio</option>
           <option value="Office">💼 Office</option>
           <option value="Other">📍 Other</option>
         </select>
+        <div class="invalid-feedback-custom" id="labelError"></div>
       </div>
 
       <!-- NAME -->
@@ -278,14 +313,16 @@
           <label class="form-label small">
             <i class="bi bi-person me-1"></i> Full Name
           </label>
-          <input type="text" name="fullName" class="form-control glass-input" placeholder="Enter full name" required>
+          <input type="text" name="fullName" class="form-control glass-input" id="fullName" placeholder="Enter full name" required>
+          <div class="invalid-feedback-custom" id="fullNameError"></div>
         </div>
 
         <div class="col-md-6">
           <label class="form-label small">
             <i class="bi bi-telephone me-1"></i> Phone Number
           </label>
-          <input type="tel" name="phone" class="form-control glass-input" placeholder="+91 XXXXXXXXXX" required>
+          <input type="tel" name="phone" class="form-control glass-input" id="phone" placeholder="+91 XXXXXXXXXX" required>
+          <div class="invalid-feedback-custom" id="phoneError"></div>
         </div>
       </div>
 
@@ -294,7 +331,8 @@
         <label class="form-label small">
           <i class="bi bi-house-door me-1"></i> Street Address
         </label>
-        <input type="text" name="street" class="form-control glass-input" placeholder="House number, street, locality" required>
+        <input type="text" name="street" class="form-control glass-input" id="street" placeholder="House number, street, locality" required>
+        <div class="invalid-feedback-custom" id="streetError"></div>
       </div>
 
       <!-- LOCATION -->
@@ -304,6 +342,7 @@
             <i class="bi bi-building me-1"></i> City
           </label>
           <input type="text" id="city" name="city" class="form-control glass-input" placeholder="City" required>
+          <div class="invalid-feedback-custom" id="cityError"></div>
         </div>
 
         <div class="col-md-4">
@@ -311,6 +350,7 @@
             <i class="bi bi-map me-1"></i> State
           </label>
           <input type="text" id="state" name="state" class="form-control glass-input" placeholder="State" required>
+          <div class="invalid-feedback-custom" id="stateError"></div>
         </div>
 
         <div class="col-md-4">
@@ -326,6 +366,7 @@
             placeholder="6-digit pincode"
             required
           >
+          <div class="invalid-feedback-custom" id="pincodeError"></div>
         </div>
       </div>
 
@@ -340,9 +381,11 @@
           type="text"
           name="country"
           class="form-control glass-input"
+          id="country"
           value="India"
           required
         >
+        <div class="invalid-feedback-custom" id="countryError"></div>
       </div>
 
       <!-- DEFAULT TOGGLE -->
@@ -359,7 +402,7 @@
           <i class="bi bi-x-lg me-2"></i> Cancel
         </a>
 
-        <button type="submit" class="btn btn-gold px-4">
+        <button type="submit" class="btn btn-gold px-4" id="submitBtn">
           <i class="bi bi-save me-2"></i> Save Address
         </button>
       </div>
@@ -371,11 +414,40 @@
 </main>
 
 <%- include('../../partials/footer') %>
-
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="/js/userHeader.js"></script>
 
 <script>
+  // ── Flash Messages via SweetAlert ──────────────────────────────
+  <% if (locals.messages) { %>
+    <% if (messages.error && messages.error.length > 0) { %>
+      Swal.fire({
+        icon: 'error',
+        title: 'Validation Error',
+        text: '<%= messages.error[0] %>',
+        background: '#0f0f1a',
+        color: '#f1f1f1',
+        confirmButtonColor: '#d4af37',
+        confirmButtonText: 'OK'
+      });
+    <% } %>
+    <% if (messages.success && messages.success.length > 0) { %>
+      Swal.fire({
+        icon: 'success',
+        title: 'Address Saved!',
+        text: '<%= messages.success[0] %>',
+        background: '#0f0f1a',
+        color: '#f1f1f1',
+        confirmButtonColor: '#d4af37',
+        timer: 2000,
+        timerProgressBar: true,
+        showConfirmButton: false
+      });
+    <% } %>
+  <% } %>
+
+  // ── Pincode Auto-fill ──────────────────────────────────────────
   const pincodeInput = document.getElementById("pincode");
   const cityInput = document.getElementById("city");
   const stateInput = document.getElementById("state");
@@ -408,18 +480,17 @@
       cityInput.value = data.city;
       stateInput.value = data.state;
 
-      // Add visual feedback for successful validation
       pincodeInput.style.borderColor = "#d4af37";
-      setTimeout(() => {
-        pincodeInput.style.borderColor = "";
-      }, 1500);
+      setTimeout(() => { pincodeInput.style.borderColor = ""; }, 1500);
 
     } catch (err) {
-      pinError.textContent = "Unable to validate pincode";
+      if (err.name !== 'AbortError') {
+        pinError.textContent = "Unable to validate pincode";
+      }
     }
   });
 
-  // Add fade-in animation for form fields
+  // ── Fade-in Animation ──────────────────────────────────────────
   document.addEventListener('DOMContentLoaded', () => {
     const formElements = document.querySelectorAll('.glass-input, .form-check, .btn');
     formElements.forEach((el, index) => {
@@ -431,6 +502,307 @@
         el.style.transform = 'translateY(0)';
       }, index * 50);
     });
+  });
+
+  // ============================================
+  // CLIENT-SIDE VALIDATION (Added without changing other functionality)
+  // ============================================
+  
+  const form = document.getElementById('addressForm');
+  const submitBtn = document.getElementById('submitBtn');
+  
+  // Helper function to show error for a field
+  function showError(inputId, errorDivId, message) {
+    const input = document.getElementById(inputId);
+    const errorDiv = document.getElementById(errorDivId);
+    if (input && errorDiv) {
+      input.classList.remove('is-valid');
+      input.classList.add('is-invalid');
+      errorDiv.textContent = message;
+    }
+  }
+  
+  // Helper function to show success for a field
+  function showSuccess(inputId, errorDivId) {
+    const input = document.getElementById(inputId);
+    const errorDiv = document.getElementById(errorDivId);
+    if (input && errorDiv) {
+      input.classList.remove('is-invalid');
+      input.classList.add('is-valid');
+      errorDiv.textContent = '';
+    }
+  }
+  
+  // Helper function to clear validation for a field
+  function clearValidation(inputId, errorDivId) {
+    const input = document.getElementById(inputId);
+    const errorDiv = document.getElementById(errorDivId);
+    if (input && errorDiv) {
+      input.classList.remove('is-invalid', 'is-valid');
+      errorDiv.textContent = '';
+    }
+  }
+  
+  // Validate Full Name (at least 2 characters, only letters and spaces)
+  function validateFullName() {
+    const fullName = document.getElementById('fullName');
+    if (!fullName) return true;
+    const value = fullName.value.trim();
+    if (value === '') {
+      showError('fullName', 'fullNameError', 'Full name is required');
+      return false;
+    }
+    if (value.length < 2) {
+      showError('fullName', 'fullNameError', 'Full name must be at least 2 characters');
+      return false;
+    }
+    if (value.length > 50) {
+      showError('fullName', 'fullNameError', 'Full name must be less than 50 characters');
+      return false;
+    }
+    if (!/^[a-zA-Z\s\-\.]+$/.test(value)) {
+      showError('fullName', 'fullNameError', 'Full name can only contain letters, spaces, hyphens and dots');
+      return false;
+    }
+    showSuccess('fullName', 'fullNameError');
+    return true;
+  }
+  
+  // Validate Phone Number (Indian format: +91 XXXXXXXXXX, 10 digits starting with 6-9)
+  function validatePhone() {
+    const phone = document.getElementById('phone');
+    if (!phone) return true;
+    let value = phone.value.trim();
+    if (value === '') {
+      showError('phone', 'phoneError', 'Phone number is required');
+      return false;
+    }
+    // Remove spaces, +91 prefix, leading zeros
+    let cleanNumber = value.replace(/\s+/g, '');
+    if (cleanNumber.startsWith('+91')) {
+      cleanNumber = cleanNumber.substring(3);
+    } else if (cleanNumber.startsWith('0')) {
+      cleanNumber = cleanNumber.replace(/^0+/, '');
+    }
+    // Check if it's a valid Indian mobile number (10 digits, starts with 6-9)
+    const phoneRegex = /^[6-9]\d{9}$/;
+    if (!phoneRegex.test(cleanNumber)) {
+      showError('phone', 'phoneError', 'Please enter a valid 10-digit Indian mobile number (starts with 6-9)');
+      return false;
+    }
+    showSuccess('phone', 'phoneError');
+    return true;
+  }
+  
+  // Validate Street Address
+  function validateStreet() {
+    const street = document.getElementById('street');
+    if (!street) return true;
+    const value = street.value.trim();
+    if (value === '') {
+      showError('street', 'streetError', 'Street address is required');
+      return false;
+    }
+    if (value.length < 5) {
+      showError('street', 'streetError', 'Please enter a complete street address (minimum 5 characters)');
+      return false;
+    }
+    if (value.length > 200) {
+      showError('street', 'streetError', 'Street address is too long (maximum 200 characters)');
+      return false;
+    }
+    showSuccess('street', 'streetError');
+    return true;
+  }
+  
+  // Validate City
+  function validateCity() {
+    const city = document.getElementById('city');
+    if (!city) return true;
+    const value = city.value.trim();
+    if (value === '') {
+      showError('city', 'cityError', 'City is required');
+      return false;
+    }
+    if (value.length < 2) {
+      showError('city', 'cityError', 'Please enter a valid city name');
+      return false;
+    }
+    if (value.length > 50) {
+      showError('city', 'cityError', 'City name is too long');
+      return false;
+    }
+    if (!/^[a-zA-Z\s\-\.]+$/.test(value)) {
+      showError('city', 'cityError', 'City name can only contain letters, spaces, hyphens and dots');
+      return false;
+    }
+    showSuccess('city', 'cityError');
+    return true;
+  }
+  
+  // Validate State
+  function validateState() {
+    const state = document.getElementById('state');
+    if (!state) return true;
+    const value = state.value.trim();
+    if (value === '') {
+      showError('state', 'stateError', 'State is required');
+      return false;
+    }
+    if (value.length < 2) {
+      showError('state', 'stateError', 'Please enter a valid state name');
+      return false;
+    }
+    if (value.length > 50) {
+      showError('state', 'stateError', 'State name is too long');
+      return false;
+    }
+    if (!/^[a-zA-Z\s\-\.]+$/.test(value)) {
+      showError('state', 'stateError', 'State name can only contain letters, spaces, hyphens and dots');
+      return false;
+    }
+    showSuccess('state', 'stateError');
+    return true;
+  }
+  
+  // Validate Pincode
+  function validatePincode() {
+    const pincode = document.getElementById('pincode');
+    if (!pincode) return true;
+    const value = pincode.value.trim();
+    if (value === '') {
+      showError('pincode', 'pincodeError', 'Pincode is required');
+      return false;
+    }
+    const pincodeRegex = /^\d{6}$/;
+    if (!pincodeRegex.test(value)) {
+      showError('pincode', 'pincodeError', 'Pincode must be exactly 6 digits');
+      return false;
+    }
+    showSuccess('pincode', 'pincodeError');
+    return true;
+  }
+  
+  // Validate Country
+  function validateCountry() {
+    const country = document.getElementById('country');
+    if (!country) return true;
+    const value = country.value.trim();
+    if (value === '') {
+      showError('country', 'countryError', 'Country is required');
+      return false;
+    }
+    if (value.length < 2) {
+      showError('country', 'countryError', 'Please enter a valid country name');
+      return false;
+    }
+    if (value.length > 50) {
+      showError('country', 'countryError', 'Country name is too long');
+      return false;
+    }
+    if (!/^[a-zA-Z\s\-\.]+$/.test(value)) {
+      showError('country', 'countryError', 'Country name can only contain letters, spaces, hyphens and dots');
+      return false;
+    }
+    showSuccess('country', 'countryError');
+    return true;
+  }
+  
+  // Validate Label (Address Type)
+  function validateLabel() {
+    const label = document.getElementById('label');
+    if (!label) return true;
+    const value = label.value;
+    if (value === '') {
+      showError('label', 'labelError', 'Please select an address label');
+      return false;
+    }
+    showSuccess('label', 'labelError');
+    return true;
+  }
+  
+  // Real-time validation event listeners
+  document.getElementById('fullName')?.addEventListener('input', validateFullName);
+  document.getElementById('fullName')?.addEventListener('blur', validateFullName);
+  
+  document.getElementById('phone')?.addEventListener('input', validatePhone);
+  document.getElementById('phone')?.addEventListener('blur', validatePhone);
+  
+  document.getElementById('street')?.addEventListener('input', validateStreet);
+  document.getElementById('street')?.addEventListener('blur', validateStreet);
+  
+  document.getElementById('city')?.addEventListener('input', validateCity);
+  document.getElementById('city')?.addEventListener('blur', validateCity);
+  
+  document.getElementById('state')?.addEventListener('input', validateState);
+  document.getElementById('state')?.addEventListener('blur', validateState);
+  
+  document.getElementById('pincode')?.addEventListener('input', function() {
+    validatePincode();
+    // Also clear pinError if pincode is valid
+    if (/^\d{6}$/.test(this.value.trim())) {
+      pinError.textContent = "";
+    }
+  });
+  document.getElementById('pincode')?.addEventListener('blur', validatePincode);
+  
+  document.getElementById('country')?.addEventListener('input', validateCountry);
+  document.getElementById('country')?.addEventListener('blur', validateCountry);
+  
+  document.getElementById('label')?.addEventListener('change', validateLabel);
+  document.getElementById('label')?.addEventListener('blur', validateLabel);
+  
+  // Form submission validation
+  form.addEventListener('submit', function(e) {
+    // Validate all fields
+    const isLabelValid = validateLabel();
+    const isFullNameValid = validateFullName();
+    const isPhoneValid = validatePhone();
+    const isStreetValid = validateStreet();
+    const isCityValid = validateCity();
+    const isStateValid = validateState();
+    const isPincodeValid = validatePincode();
+    const isCountryValid = validateCountry();
+    
+    // Additional check for pincode API validation (if pincode was validated by API)
+    const pincodeVal = document.getElementById('pincode').value.trim();
+    if (isPincodeValid && /^\d{6}$/.test(pincodeVal)) {
+      // If pincode is valid format but API hasn't verified yet, show warning
+      if (pinError.textContent && pinError.textContent !== "") {
+        e.preventDefault();
+        Swal.fire({
+          icon: 'warning',
+          title: 'Invalid Pincode',
+          text: pinError.textContent,
+          background: '#0f0f1a',
+          color: '#f1f1f1',
+          confirmButtonColor: '#d4af37'
+        });
+        return false;
+      }
+    }
+    
+    if (!isLabelValid || !isFullNameValid || !isPhoneValid || !isStreetValid || 
+        !isCityValid || !isStateValid || !isPincodeValid || !isCountryValid) {
+      e.preventDefault();
+      // Scroll to first error
+      const firstError = document.querySelector('.is-invalid');
+      if (firstError) {
+        firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      Swal.fire({
+        icon: 'error',
+        title: 'Validation Error',
+        text: 'Please check all fields and fill them correctly.',
+        background: '#0f0f1a',
+        color: '#f1f1f1',
+        confirmButtonColor: '#d4af37'
+      });
+      return false;
+    }
+    
+    // If all validations pass, allow form submission
+    return true;
   });
 </script>
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Wallet | Z-FOCUS</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -41,105 +41,205 @@
             transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
         }
 
-        .wallet-wrapper { max-width: 1000px; margin-top: 50px; }
+        .wallet-wrapper { max-width: 1200px; margin-top: 50px; }
 
         .wallet-header-title {
-            font-size: 2rem;
-            font-weight: 700;
-            color: var(--gold);
-            text-shadow: 0 0 15px var(--gold-glow);
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--gold), #ff8203);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
             letter-spacing: 1px;
         }
 
         /* BALANCE CARD */
         .balance-card {
-            background: linear-gradient(135deg, rgba(212, 175, 55, 0.1) 0%, rgba(0,0,0,0.4) 100%);
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.15) 0%, rgba(0,0,0,0.5) 100%);
             backdrop-filter: blur(25px);
             border: 1px solid var(--gold);
             border-radius: 30px;
-            padding: 40px;
+            padding: 45px;
             text-align: center;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5), 0 0 20px var(--gold-glow);
             margin-bottom: 40px;
+            transition: transform 0.3s ease;
+        }
+
+        .balance-card:hover {
+            transform: translateY(-5px);
         }
 
         .balance-amount {
-            font-size: 3.5rem;
+            font-size: 4rem;
             font-weight: 800;
-            color: var(--text-white);
-            margin: 10px 0;
+            background: linear-gradient(135deg, #fff, var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 15px 0;
         }
 
-        .btn-add-money {
-            background: var(--gold);
-            color: #000;
-            font-weight: 700;
-            border: none;
-            padding: 12px 30px;
-            border-radius: 12px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            transition: 0.3s;
+        .wallet-info-text {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 16px;
+            padding: 12px 20px;
+            margin-top: 15px;
+            display: inline-block;
+            border-left: 3px solid var(--gold);
         }
 
-        .btn-add-money:hover {
-            background: #fff;
-            transform: translateY(-3px);
-            box-shadow: 0 5px 15px var(--gold-glow);
+        .wallet-info-text p {
+            margin: 0;
+            font-size: 0.9rem;
         }
 
-        /* TRANSACTION TABLE */
+        /* ENHANCED TRANSACTION SECTION */
         .transaction-card {
             background: var(--glass);
             backdrop-filter: blur(20px);
             border: 1px solid var(--glass-border);
-            border-radius: 24px;
-            padding: 25px;
+            border-radius: 28px;
+            padding: 0;
+            overflow: hidden;
         }
 
-        .table { color: var(--text-white); margin-bottom: 0; }
-        .table thead th {
+        .transaction-header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 22px 28px;
             border-bottom: 1px solid var(--glass-border);
+        }
+
+        .transaction-header h5 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .transaction-stats {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .stat-badge {
+            background: rgba(212, 175, 55, 0.1);
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 0.8rem;
             color: var(--gold);
-            text-transform: uppercase;
-            font-size: 0.75rem;
-            letter-spacing: 1px;
-        }
-        .table td {
-            border-bottom: 1px solid rgba(255,255,255,0.03);
-            padding: 15px 10px;
-            vertical-align: middle;
-            font-size: 0.9rem;
         }
 
-        .status-pill {
-            padding: 4px 12px;
-            border-radius: 999px;
-            font-size: 0.75rem;
-            font-weight: 600;
+        /* TRANSACTION CARDS (instead of table) */
+        .transactions-list {
+            padding: 20px;
         }
-        .status-credit { background: rgba(40, 167, 69, 0.15); color: #2ecc71; }
-        .status-debit { background: rgba(220, 53, 69, 0.15); color: #e74c3c; }
 
-        .amt-credit { color: #2ecc71; font-weight: 600; }
-        .amt-debit { color: #e74c3c; font-weight: 600; }
+        .transaction-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 18px 22px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
 
-        /* MODAL CUSTOMIZATION */
-        .modal-content {
-            background: var(--charcoal);
-            border: 1px solid var(--gold);
-            border-radius: 24px;
+        .transaction-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(212, 175, 55, 0.3);
+            transform: translateX(5px);
         }
-        .form-control-dark {
-            background: rgba(0,0,0,0.3);
-            border: 1px solid var(--glass-border);
-            color: #fff;
+
+        .transaction-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(212, 175, 55, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
         }
-        .form-control-dark:focus {
-            background: rgba(0,0,0,0.5);
-            border-color: var(--gold);
-            color: #fff;
-            box-shadow: none;
+
+        .transaction-icon.credit { background: rgba(46, 204, 113, 0.15); color: #2ecc71; }
+        .transaction-icon.debit { background: rgba(231, 76, 60, 0.15); color: #e74c3c; }
+
+        .transaction-details {
+            flex: 1;
+        }
+
+        .transaction-title {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .transaction-date {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .transaction-amount {
+            text-align: right;
+        }
+
+        .amount-value {
+            font-size: 1.2rem;
+            font-weight: 800;
+        }
+
+        .amount-value.credit { color: #2ecc71; }
+        .amount-value.debit { color: #e74c3c; }
+
+        .transaction-type {
+            font-size: 0.7rem;
+            padding: 3px 10px;
+            border-radius: 50px;
+            display: inline-block;
+        }
+
+        .transaction-type.credit { background: rgba(46, 204, 113, 0.15); color: #2ecc71; }
+        .transaction-type.debit { background: rgba(231, 76, 60, 0.15); color: #e74c3c; }
+
+        /* Empty state */
+        .empty-transactions {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            color: rgba(255, 255, 255, 0.2);
+            margin-bottom: 20px;
+        }
+
+        /* Animation */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .transaction-item {
+            animation: fadeInUp 0.4s ease forwards;
+            animation-delay: calc(var(--animation-order, 0) * 0.05s);
+            opacity: 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .wallet-wrapper { margin-top: 20px; }
+            .balance-amount { font-size: 2.8rem; }
+            .transaction-item { padding: 15px; }
+            .transaction-icon { width: 40px; height: 40px; font-size: 1.1rem; }
+            .amount-value { font-size: 1rem; }
+            .wallet-info-text p { font-size: 0.75rem; }
         }
     </style>
 </head>
@@ -152,81 +252,94 @@
     <div class="container wallet-wrapper py-5" style="position: relative; z-index: 1;">
 
         <div class="text-center mb-5">
-            <h1 class="wallet-header-title">Z-FOCUS WALLET</h1>
+            <h1 class="wallet-header-title">⚡ Z-FOCUS WALLET</h1>
             <p class="text-muted">Secure, fast, and seamless transactions.</p>
         </div>
 
         <div class="row justify-content-center">
             <div class="col-lg-10">
                 <div class="balance-card">
-                    <span class="text-muted text-uppercase small fw-bold">Current Balance</span>
+                    <span class="text-muted text-uppercase small fw-bold">
+                        <i class="bi bi-wallet2 me-1"></i> Current Balance
+                    </span>
                     <div class="balance-amount">₹<%= wallet.balance.toLocaleString() %></div>
-                    <p class="text-muted small mt-3 mb-0">
-                        <i class="bi bi-info-circle me-1"></i>
-                        Wallet is credited via refunds and referral rewards
-                    </p>
+                    
+                    <!-- VISIBLE TEXT INSIDE MAIN BOX (ENHANCED) -->
+                    <div class="wallet-info-text">
+                        <p>
+                            <i class="bi bi-info-circle-fill me-2" style="color: var(--gold);"></i>
+                            <strong>Wallet is credited via refunds and referral rewards only</strong>
+                        </p>
+                        <p class="small mt-2 mb-0" style="color: var(--text-muted);">
+                            Direct wallet top-up is currently not available. Your balance updates automatically when you receive refunds or referral bonuses.
+                        </p>
+                    </div>
                 </div>
 
                 <div class="transaction-card">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h5 class="fw-bold mb-0">Transaction History</h5>
-                        <i class="bi bi-clock-history text-gold"></i>
-                    </div>
-
-                    <div class="table-responsive">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>Date</th>
-                                    <th>Description</th>
-                                    <th>Type</th>
-                                    <th class="text-end">Amount</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% if (transactions && transactions.length > 0) { %>
-                                    <% transactions.forEach(tx => { %>
-                                        <tr>
-                                            <td class="text-muted"><%= new Date(tx.createdAt).toLocaleDateString('en-IN') %></td>
-                                            <td><%= tx.description %></td>
-                                            <td>
-                                                <span class="status-pill <%= tx.type === 'credit' ? 'status-credit' : 'status-debit' %>">
-                                                    <%= tx.type.toUpperCase() %>
-                                                </span>
-                                            </td>
-                                            <td class="text-end fw-bold <%= tx.type === 'credit' ? 'amt-credit' : 'amt-debit' %>">
-                                                <%= tx.type === 'credit' ? '+' : '-' %> ₹<%= tx.amount.toLocaleString() %>
-                                            </td>
-                                        </tr>
-                                    <% }) %>
-                                <% } else { %>
-                                    <tr>
-                                        <td colspan="4" class="text-center py-4 text-muted">No transactions yet.</td>
-                                    </tr>
-                                <% } %>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal fade" id="addMoneyModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-body p-4">
-                    <div class="d-flex justify-content-between mb-4">
-                        <h5 class="fw-bold text-gold">Top Up Wallet</h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                    </div>
-                    <form id="topupForm">
-                        <div class="mb-4">
-                            <label class="form-label text-muted small">Enter Amount (₹)</label>
-                            <input type="number" class="form-control form-control-dark py-3" id="topupAmount" placeholder="0.00" required min="100">
+                    <div class="transaction-header">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                            <h5>
+                                <i class="bi bi-clock-history me-2" style="color: var(--gold);"></i>
+                                Transaction History
+                            </h5>
+                            <div class="transaction-stats">
+                                <span class="stat-badge">
+                                    <i class="bi bi-arrow-up-circle me-1"></i>
+                                    Credits: 
+                                    <%= transactions ? transactions.filter(t => t.type === 'credit').reduce((sum, t) => sum + t.amount, 0).toLocaleString() : 0 %>
+                                </span>
+                                <span class="stat-badge">
+                                    <i class="bi bi-arrow-down-circle me-1"></i>
+                                    Debits: 
+                                    <%= transactions ? transactions.filter(t => t.type === 'debit').reduce((sum, t) => sum + t.amount, 0).toLocaleString() : 0 %>
+                                </span>
+                            </div>
                         </div>
-                        <button type="submit" class="btn-add-money w-100">Proceed to Pay</button>
-                    </form>
+                    </div>
+
+                    <div class="transactions-list">
+                        <% if (transactions && transactions.length > 0) { %>
+                            <% transactions.forEach((tx, index) => { %>
+                                <div class="transaction-item" style="--animation-order: <%= index %>;">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="transaction-icon <%= tx.type %>">
+                                            <i class="bi bi-<%= tx.type === 'credit' ? 'arrow-down-circle' : 'arrow-up-circle' %>"></i>
+                                        </div>
+                                        <div class="transaction-details">
+                                            <div class="transaction-title"><%= tx.description %></div>
+                                            <div class="transaction-date">
+                                                <i class="bi bi-calendar3 me-1"></i>
+                                                <%= new Date(tx.createdAt).toLocaleDateString('en-IN', { 
+                                                    year: 'numeric', 
+                                                    month: 'short', 
+                                                    day: 'numeric',
+                                                    hour: '2-digit',
+                                                    minute: '2-digit'
+                                                }) %>
+                                            </div>
+                                        </div>
+                                        <div class="transaction-amount">
+                                            <div class="amount-value <%= tx.type === 'credit' ? 'credit' : 'debit' %>">
+                                                <%= tx.type === 'credit' ? '+' : '-' %> ₹<%= tx.amount.toLocaleString() %>
+                                            </div>
+                                            <div class="transaction-type <%= tx.type %>">
+                                                <%= tx.type === 'credit' ? 'CREDITED' : 'DEBITED' %>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            <% }) %>
+                        <% } else { %>
+                            <div class="empty-transactions">
+                                <div class="empty-icon">
+                                    <i class="bi bi-receipt"></i>
+                                </div>
+                                <h6 class="fw-bold mb-2">No Transactions Yet</h6>
+                                <p class="text-muted small">Your transaction history will appear here once you make your first transaction.</p>
+                            </div>
+                        <% } %>
+                    </div>
                 </div>
             </div>
         </div>
@@ -243,39 +356,6 @@
             const layer = document.getElementById('bg-moving-layer');
             if (layer) {
                 layer.style.transform = `translate(${moveX}px, ${moveY}px) scale(1.1)`;
-            }
-        });
-
-        // Top-up Logic (Integration placeholder)
-        document.getElementById('topupForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-
-            const amount = document.getElementById('topupAmount').value;
-
-            const res = await fetch('/wallet/topup', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ amount })
-            });
-
-            const data = await res.json();
-
-            if (data.success) {
-                Swal.fire({
-                    title: 'Success',
-                    text: `₹${amount} added to wallet`,
-                    icon: 'success',
-                    background: '#0f1218',
-                    color: '#fff'
-                }).then(() => location.reload());
-            } else {
-                Swal.fire({
-                    title: 'Error',
-                    text: data.message,
-                    icon: 'error'
-                });
             }
         });
     </script>

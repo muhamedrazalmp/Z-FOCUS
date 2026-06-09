@@ -187,7 +187,7 @@
                             <button onclick="deleteCoupon('<%= coupon._id %>')" class="btn btn-sm btn-outline-danger flex-grow-1">
                                 <i class="bi bi-trash"></i> Delete
                             </button>
-                            <button onclick="editCoupon('<%= JSON.stringify(coupon) %>')" class="btn btn-sm btn-outline-light flex-grow-1">
+                            <button onclick='editCoupon(<%= JSON.stringify(coupon) %>)' class="btn btn-sm btn-outline-light flex-grow-1">
                                 <i class="bi bi-pencil"></i> Edit
                             </button>
                         </div>
@@ -251,18 +251,28 @@
                 confirmButtonColor: '#D4AF37',
                 confirmButtonText: 'Generate Coupon',
                 preConfirm: () => {
-                    return {
-                        code: document.getElementById('c-code').value,
-                        discountType: document.getElementById('c-type').value,
-                        discountValue: document.getElementById('c-value').value,
-                        minPurchase: document.getElementById('c-min').value,
-                        expiryDate: document.getElementById('c-expiry').value
+                    const code = document.getElementById('c-code').value.trim();
+                    const discountValue = document.getElementById('c-value').value;
+                    const minPurchase = document.getElementById('c-min').value;
+                    const expiryDate = document.getElementById('c-expiry').value;
+                    const discountType = document.getElementById('c-type').value;
+
+                    if (!code || !discountValue || !minPurchase || !expiryDate) {
+                        Swal.showValidationMessage('All fields are required');
+                        return false;
                     }
+
+                    return {
+                        code,
+                        discountType,
+                        discountValue: parseFloat(discountValue),
+                        minPurchase: parseFloat(minPurchase),
+                        expiryDate
+                    };
                 }
             });
 
             if (formValues) {
-                // Perform Fetch POST to /admin/coupons
                 submitCoupon(formValues);
             }
         }
@@ -271,16 +281,40 @@
             try {
                 const response = await fetch('/admin/coupons/add', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
                     body: JSON.stringify(data)
                 });
+
                 const result = await response.json();
-                if (result.success) {
-                    Swal.fire({ icon: 'success', title: 'Coupon Created', background: '#0f1218', color: '#fff' })
-                    .then(() => location.reload());
+
+                if (!result.success) {
+                    return Swal.fire({
+                        icon: 'error',
+                        title: 'Validation Error',
+                        text: result.message,
+                        background: '#0f1218',
+                        color: '#fff'
+                    });
                 }
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Coupon Created',
+                    background: '#0f1218',
+                    color: '#fff'
+                }).then(() => location.reload());
+
             } catch (err) {
-                Swal.fire('Error', 'Failed to create coupon', 'error');
+                console.error(err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to create coupon',
+                    background: '#0f1218',
+                    color: '#fff'
+                });
             }
         }
 
@@ -298,45 +332,177 @@
             if (confirm.isConfirmed) {
                 try {
                     const response = await fetch(`/admin/coupons/${id}`, { method: 'DELETE' });
-                    if (response.ok) location.reload();
+                    const result = await response.json();
+                    if (result.success) {
+                        location.reload();
+                    } else {
+                        Swal.fire('Error', result.message || 'Delete failed', 'error');
+                    }
                 } catch (err) {
                     Swal.fire('Error', 'Delete failed', 'error');
                 }
             }
         }
 
+        // FIXED EDIT UI - Now properly passes the coupon object
+        async function editCoupon(coupon) {
+            console.log('Editing coupon:', coupon);
 
-        async function editCoupon(data) {
-            const coupon = JSON.parse(data);
+            // Format expiry date for date input (YYYY-MM-DD)
+            let expiryDateFormatted = '';
+            if (coupon.expiryDate) {
+                const expiry = new Date(coupon.expiryDate);
+                if (!isNaN(expiry.getTime())) {
+                    expiryDateFormatted = expiry.toISOString().split('T')[0];
+                }
+            }
 
             const { value: formValues } = await Swal.fire({
                 title: 'Edit Coupon',
                 background: '#0f1218',
                 color: '#fff',
                 html: `
-                    <input id="c-code" class="form-control mb-2" value="${coupon.code}">
-                    <input id="c-value" type="number" class="form-control mb-2" value="${coupon.discountValue}">
-                    <input id="c-min" type="number" class="form-control mb-2" value="${coupon.minPurchase}">
-                    <input id="c-expiry" type="date" class="form-control" value="${coupon.expiryDate.split('T')[0]}">
+                    <div class="text-start px-2">
+                        <div class="mb-3">
+                            <label class="small text-gold fw-bold">Coupon Code</label>
+                            <input id="edit-code" class="form-control" value="${escapeHtml(coupon.code || '')}" placeholder="Coupon code">
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="small text-gold fw-bold">Discount Type</label>
+                                <select id="edit-type" class="form-select">
+                                    <option value="percentage" ${coupon.discountType === 'percentage' ? 'selected' : ''}>Percentage (%)</option>
+                                    <option value="fixed" ${coupon.discountType === 'fixed' ? 'selected' : ''}>Fixed Amount (₹)</option>
+                                </select>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="small text-gold fw-bold">Discount Value</label>
+                                <input id="edit-value" type="number" class="form-control" value="${coupon.discountValue || ''}" step="any">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="small text-gold fw-bold">Minimum Purchase Amount (₹)</label>
+                            <input id="edit-min" type="number" class="form-control" value="${coupon.minPurchase || 0}" step="any">
+                        </div>
+                        <div class="mb-3">
+                            <label class="small text-gold fw-bold">Expiry Date</label>
+                            <input id="edit-expiry" type="date" class="form-control" value="${expiryDateFormatted}">
+                        </div>
+                    </div>
                 `,
-                preConfirm: () => ({
-                    code: document.getElementById('c-code').value,
-                    discountValue: document.getElementById('c-value').value,
-                    minPurchase: document.getElementById('c-min').value,
-                    expiryDate: document.getElementById('c-expiry').value,
-                    discountType: coupon.discountType
-                })
+                showCancelButton: true,
+                confirmButtonColor: '#D4AF37',
+                confirmButtonText: 'Update Coupon',
+                preConfirm: () => {
+                    const code = document.getElementById('edit-code').value.trim();
+                    const discountType = document.getElementById('edit-type').value;
+                    const discountValue = document.getElementById('edit-value').value;
+                    const minPurchase = document.getElementById('edit-min').value;
+                    const expiryDate = document.getElementById('edit-expiry').value;
+
+                    if (!code) {
+                        Swal.showValidationMessage('Coupon code is required');
+                        return false;
+                    }
+                    if (!discountValue || discountValue <= 0) {
+                        Swal.showValidationMessage('Discount value must be greater than 0');
+                        return false;
+                    }
+                    if (!expiryDate) {
+                        Swal.showValidationMessage('Expiry date is required');
+                        return false;
+                    }
+                    
+                    // Fix date comparison - compare dates only, not times
+                    const selectedDate = new Date(expiryDate);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    
+                    if (selectedDate <= today) {
+                        Swal.showValidationMessage('Expiry date must be in the future');
+                        return false;
+                    }
+                    
+                    if (minPurchase === undefined || minPurchase === null || minPurchase < 0) {
+                        Swal.showValidationMessage('Minimum purchase amount is required');
+                        return false;
+                    }
+                    
+                    if (discountType === 'fixed' && Number(discountValue) >= Number(minPurchase)) {
+                        Swal.showValidationMessage('Minimum purchase must be greater than discount amount');
+                        return false;
+                    }
+
+                    if (discountType === 'percentage' && Number(discountValue) > 100) {
+                        Swal.showValidationMessage('Percentage discount cannot exceed 100%');
+                        return false;
+                    }
+
+                    return {
+                        code: code,
+                        discountType: discountType,
+                        discountValue: parseFloat(discountValue),
+                        minPurchase: parseFloat(minPurchase),
+                        expiryDate: expiryDate
+                    };
+                }
             });
 
             if (formValues) {
-                await fetch(`/admin/coupons/${coupon._id}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(formValues)
-                });
+                try {
+                    console.log('Sending update:', formValues);
+                    
+                    const response = await fetch(`/admin/coupons/${coupon._id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(formValues)
+                    });
 
-                location.reload();
+                    const result = await response.json();
+                    console.log('Update response:', result);
+
+                    if (!result.success) {
+                        return Swal.fire({
+                            icon: 'error',
+                            title: 'Update Failed',
+                            text: result.message || 'Something went wrong',
+                            background: '#0f1218',
+                            color: '#fff'
+                        });
+                    }
+
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Coupon Updated!',
+                        text: 'Coupon has been successfully updated.',
+                        background: '#0f1218',
+                        color: '#fff',
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => location.reload());
+
+                } catch (err) {
+                    console.error('Update error:', err);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Failed to update coupon: ' + err.message,
+                        background: '#0f1218',
+                        color: '#fff'
+                    });
+                }
             }
+        }
+
+        // Helper function to escape HTML to prevent XSS
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
         }
     </script>
 </body>

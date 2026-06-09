@@ -55,7 +55,7 @@ const couponSchema = new mongoose.Schema({
 
   usagePerUser: {
     type: Number,
-    default: 1
+    default: 2
   },
 
   usedBy: [

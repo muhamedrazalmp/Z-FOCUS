@@ -16,6 +16,8 @@ const orderItemSchema = new mongoose.Schema({
     required: true,
     min: 0
   },
+  originalPrice: { type: Number, default: 0 },
+  offerPercentage: { type: Number, default: 0 },
   status: {
     type: String,
     enum: ['Active', 'Cancelled'],

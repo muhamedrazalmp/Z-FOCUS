@@ -61,7 +61,7 @@ export const setLoginState = (req, res, next) => {
 
 export const redirectIfAdmin = (req, res, next) => {
   if (req.session && req.session.isAdmin) {
-    return res.redirect('/admin/customers');
+    return res.redirect('/admin/dashboard');
   }
   next();
 };

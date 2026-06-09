@@ -181,7 +181,7 @@
 
             <div id="priceSection">
                 <% const basePrice = product.variants[0].price; %>
-                <% const discount = product.discount || 0; %>
+                <% const discount = product.effectiveDiscount || 0; %>
                 <% const finalPrice = discount > 0 ? basePrice - (basePrice * discount / 100) : basePrice; %>
 
                 <div class="price-large" id="finalPrice">
@@ -213,8 +213,8 @@
             <div class="variant-selector">
                 <label class="small text-secondary mb-3 d-block fw-bold">SELECT VARIANT</label>
                 <% product.variants.forEach((variant, index) => { 
-                    const variantPrice = product.discount ? 
-                        variant.price - (variant.price * product.discount / 100) : 
+                    const variantPrice = (product.effectiveDiscount && product.effectiveDiscount > 0) ? 
+                        variant.price - (variant.price * product.effectiveDiscount / 100) : 
                         variant.price;
                 %>
                     <div class="form-check d-flex justify-content-between align-items-center mb-3">
@@ -398,7 +398,7 @@
             const price = parseFloat(this.dataset.price);
             const discountedPrice = parseFloat(this.dataset.discountedPrice);
             const stock = parseInt(this.dataset.stock);
-            const hasDiscount = <%= product.discount || 0 %> > 0;
+            const hasDiscount = <%= product.effectiveDiscount || 0 %> > 0;
             
             const displayPrice = hasDiscount ? discountedPrice : price;
             document.getElementById("finalPrice").innerHTML = "₹" + displayPrice.toLocaleString();

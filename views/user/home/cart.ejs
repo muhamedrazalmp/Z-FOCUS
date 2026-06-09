@@ -265,6 +265,17 @@
                                     <span class="cart-card-title"><%= item.name %></span>
                                     <span class="small text-muted"><%= item.variant %></span>
                                     
+                                    <!-- ADD OFFER BADGE HERE - Matching shop page -->
+                                    <% if(item.mrp && item.mrp > item.price) { 
+                                        let discountPercentage = Math.round(((item.mrp - item.price) / item.mrp) * 100);
+                                    %>
+                                        <div class="mt-1">
+                                            <span style="background:#e74c3c;color:#fff;padding:2px 8px;border-radius:20px;font-size:0.65rem;font-weight:700;display:inline-block;">
+                                                <%= discountPercentage %>% OFF
+                                            </span>
+                                        </div>
+                                    <% } %>
+                                    
                                     <div class="mt-1">
                                         <% if (item.stock <= 0) { %>
                                             <span class="badge bg-danger">Out of Stock</span>
@@ -303,9 +314,16 @@
                             </div>
 
                             <div class="d-flex flex-column align-items-end justify-content-between h-100">
-                                <span class="cart-card-price"><%= item.price.toLocaleString() %></span>
+                                <div class="text-end">
+                                    <span class="cart-card-price">₹<%= item.price.toLocaleString() %></span>
+                                    <% if(item.mrp && item.mrp > item.price) { %>
+                                        <div class="original-price small text-muted text-decoration-line-through" style="font-size: 0.75rem;">
+                                            ₹<%= item.mrp.toLocaleString() %>
+                                        </div>
+                                    <% } %>
+                                </div>
                                 <button class="btn p-0 btn-delete-item" type="button"
-                                      onclick="removeItem('<%= item.id %>', '<%= item.variantId %>')">
+                                    onclick="removeItem('<%= item.id %>', '<%= item.variantId %>')">
                                     <i class="bi bi-trash3 fs-5"></i>
                                 </button>
                             </div>
@@ -350,6 +368,20 @@
                     <div class="summary-row d-flex justify-content-between mb-2">
                         <span style="color: #fff;">Total MRP</span>
                         <span style="color: #fff;">₹<%= cart.totalMrp.toLocaleString() %></span>
+                    </div>
+                    
+                    <div class="summary-row d-flex justify-content-between mb-2">
+                        <span style="color: #fff;">Product Discount</span>
+                        <span class="text-success">
+                            -₹<%= (cart.productDiscountTotal || 0).toLocaleString() %>
+                        </span>
+                    </div>
+
+                    <div class="summary-row d-flex justify-content-between mb-2">
+                        <span style="color:#fff;">Subtotal</span>
+                        <span style="color:#fff;">
+                            ₹<%= cart.subtotal.toLocaleString() %>
+                        </span>
                     </div>
 
                     <div class="summary-row d-flex justify-content-between mb-2">
@@ -431,7 +463,7 @@
         if (inactiveMessages.length > 0) {
 
             Swal.fire({
-                title: 'Some Cart Items Unavailable',
+                title: 'Stock Update',
                 html: inactiveMessages.map(msg => `• ${msg}`).join('<br>'),
                 icon: 'warning',
                 confirmButtonColor: '#D4AF37',

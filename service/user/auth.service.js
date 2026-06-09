@@ -95,6 +95,28 @@ export const resendOtpForUser = async (userId) => {
   return otp;
 };
 
+export const resendPendingEmailOtp = async (userId) => {
+  const user = await User.findById(userId);
+  if (!user) return null;
+
+  const existing = await UserOtp.findOne({ user: userId });
+  const targetEmail = existing?.pendingEmail || user.pendingEmail;
+  
+  if (!targetEmail) return null; // safety net
+
+  const otp = generateOtp();
+  await UserOtp.deleteMany({ user: userId });
+  await UserOtp.create({
+    user: userId,
+    otp,
+    pendingEmail: targetEmail,
+    expiresAt: new Date(Date.now() + 1 * 60 * 1000)
+  });
+
+  await sendOtpEmail(targetEmail, otp);
+  return otp;
+};
+
 // ===== FORGOT PASSWORD =====
 export const forgotPasswordOtp = async (email, name) => {
   const user = await User.findOne({ email });
