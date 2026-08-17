@@ -1,423 +1,441 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard | Z-Focus</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | Z-Focus</title>
+  <!-- Google Fonts, Bootstrap, Icons, Tailwind, Chart.js -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <style>
+    :root {
+      --deep-black: #050505;
+      --gold: #D4AF37;
+      --gold-glow: rgba(212, 175, 55, 0.3);
+      --glass: rgba(255, 255, 255, 0.03);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-muted: #a0a0a0;
+    }
+
+    body { 
+      background-color: var(--deep-black); 
+      color: #fff; 
+      font-family: 'Outfit', sans-serif; 
+      overflow-x: hidden;
+    }
+
+    #bg-moving-layer {
+      position: fixed;
+      top: -10%; left: -10%;
+      width: 120%; height: 120%;
+      background: linear-gradient(rgba(5, 5, 5, 0.85), rgba(5, 5, 5, 0.85)), 
+                  url('/images/wallpaperflare.com_wallpaper.jpg');
+      background-size: cover;
+      z-index: -1;
+    }
+
+    .main-content { margin-left: 240px; min-height: 100vh; position: relative; }
+    .page-header { padding: 40px; }
+
+    /* Chart Cards */
+    .dashboard-card {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 24px;
+      height: 100%;
+      transition: 0.3s;
+    }
+    .dashboard-card:hover { border-color: var(--gold-glow); }
+
+    .card-title {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--gold);
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    .chart-filter-btn {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--glass-border);
+      color: white;
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      transition: 0.3s;
+      cursor: pointer;
+    }
+    .chart-filter-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      transform: translateY(-2px);
+    }
+    .chart-filter-btn.active {
+      background: var(--gold);
+      color: #000;
+      border-color: var(--gold);
+    }
+
+    /* Rank List Styling */
+    .rank-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .rank-item:last-child { border-bottom: none; }
+    .rank-number {
+      width: 35px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+    .rank-name { 
+      flex-grow: 1; 
+      font-size: 0.85rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-right: 10px;
+    }
+    .rank-value { 
+      font-weight: 600; 
+      color: var(--gold); 
+      font-size: 0.85rem;
+      font-family: monospace;
+    }
+
+    .ledger-badge {
+      background: linear-gradient(45deg, #D4AF37, #f2d06b);
+      color: black;
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: 0.3s;
+    }
+    .ledger-badge:hover { transform: scale(1.05); color: black; }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--glass);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--gold);
+      border-radius: 4px;
+    }
     
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    /* Chart container */
+    canvas {
+      max-height: 400px;
+    }
     
-    <style>
-        :root {
-            --deep-black: #050505;
-            --gold: #D4AF37;
-            --gold-glow: rgba(212, 175, 55, 0.3);
-            --glass: rgba(255, 255, 255, 0.03);
-            --glass-border: rgba(255, 255, 255, 0.08);
-            --text-muted: #a0a0a0;
-        }
+    /* Loading state */
+    .loading {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+    
+    /* Tooltip styling */
+    .chart-tooltip {
+      background: rgba(0,0,0,0.9);
+      border: 1px solid var(--gold);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
 
-        body { 
-            background-color: var(--deep-black); 
-            color: #fff; 
-            font-family: 'Outfit', sans-serif; 
-            overflow-x: hidden;
-        }
-
-        #bg-moving-layer {
-            position: fixed;
-            top: -10%; left: -10%;
-            width: 120%; height: 120%;
-            background: linear-gradient(rgba(5, 5, 5, 0.85), rgba(5, 5, 5, 0.85)), 
-                        url('/images/wallpaperflare.com_wallpaper.jpg');
-            background-size: cover;
-            z-index: -1;
-        }
-
-        .main-content { margin-left: 240px; min-height: 100vh; position: relative; }
-        .page-header { padding: 40px; }
-
-        /* Chart Cards */
-        .dashboard-card {
-            background: var(--glass);
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            border-radius: 24px;
-            padding: 24px;
-            height: 100%;
-            transition: 0.3s;
-        }
-        .dashboard-card:hover { border-color: var(--gold-glow); }
-
-        .card-title {
-            font-size: 0.9rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--gold);
-            margin-bottom: 20px;
-            font-weight: 600;
-        }
-
-        .chart-filter-btn {
-            background: rgba(255,255,255,0.05);
-            border: 1px solid var(--glass-border);
-            color: white;
-            padding: 4px 12px;
-            border-radius: 8px;
-            font-size: 0.75rem;
-            transition: 0.3s;
-            cursor: pointer;
-        }
-        .chart-filter-btn:hover {
-            border-color: var(--gold);
-            color: var(--gold);
-            transform: translateY(-2px);
-        }
-        .chart-filter-btn.active {
-            background: var(--gold);
-            color: #000;
-            border-color: var(--gold);
-        }
-
-        /* Rank List Styling */
-        .rank-item {
-            display: flex;
-            align-items: center;
-            padding: 12px 0;
-            border-bottom: 1px solid var(--glass-border);
-        }
-        .rank-item:last-child { border-bottom: none; }
-        .rank-number {
-            width: 35px;
-            font-weight: 800;
-            color: var(--text-muted);
-        }
-        .rank-name { 
-            flex-grow: 1; 
-            font-size: 0.85rem;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            padding-right: 10px;
-        }
-        .rank-value { 
-            font-weight: 600; 
-            color: var(--gold); 
-            font-size: 0.85rem;
-            font-family: monospace;
-        }
-
-        .ledger-badge {
-            background: linear-gradient(45deg, #D4AF37, #f2d06b);
-            color: black;
-            padding: 10px 20px;
-            border-radius: 12px;
-            font-weight: 700;
-            text-decoration: none;
-            transition: 0.3s;
-        }
-        .ledger-badge:hover { transform: scale(1.05); color: black; }
-
-        /* Custom scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: var(--glass);
-        }
-        ::-webkit-scrollbar-thumb {
-            background: var(--gold);
-            border-radius: 4px;
-        }
-        
-        /* Chart container */
-        canvas {
-            max-height: 400px;
-        }
-        
-        /* Loading state */
-        .loading {
-            opacity: 0.6;
-            pointer-events: none;
-        }
-        
-        /* Tooltip styling */
-        .chart-tooltip {
-            background: rgba(0,0,0,0.9);
-            border: 1px solid var(--gold);
-            border-radius: 8px;
-            padding: 8px 12px;
-            font-size: 12px;
-        }
-    </style>
+    .action-buttons .btn-outline-gold {
+      color: var(--gold);
+      border-color: var(--gold);
+      background: transparent;
+      transition: 0.3s;
+    }
+    .action-buttons .btn-outline-gold:hover {
+      background: var(--gold);
+      color: #000;
+      border-color: var(--gold);
+    }
+  </style>
 </head>
 <body>
 
-    <div id="bg-moving-layer"></div>
-    <%- include('../partials/adminSidebar') %>
+<div id="bg-moving-layer"></div>
+<%- include('../partials/adminSidebar') %>
 
-    <div class="main-content">
-        <%- include('../partials/adminHeader') %>
+<div class="main-content">
+  <%- include('../partials/adminHeader') %>
 
-        <div class="page-header d-flex justify-content-between align-items-center">
-            <div>
-                <h4 class="mb-1 fw-bold">Business Intelligence</h4>
-                <p class="text-muted small mb-0">Analytics, Top Sellers, and Financial Overview</p>
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+      <h4 class="mb-1 fw-bold">Business Intelligence</h4>
+      <p class="text-muted small mb-0">Analytics, Top Sellers, and Financial Overview</p>
+    </div>
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <span class="text-muted small">
+        <i class="bi bi-calendar3"></i> Last updated: <%= new Date().toLocaleDateString() %>
+      </span>
+      
+    </div>
+  </div>
+
+  <div class="px-10 pb-10">
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="dashboard-card">
+          <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+            <h6 class="card-title mb-0">Revenue Overview</h6>
+            <div class="d-flex gap-2">
+              <button class="chart-filter-btn <%= currentFilter === 'daily' ? 'active' : '' %>" onclick="updateMainChart('daily')">
+                <i class="bi bi-calendar-day"></i> Daily
+              </button>
+              <button class="chart-filter-btn <%= currentFilter === 'monthly' ? 'active' : '' %>" onclick="updateMainChart('monthly')">
+                <i class="bi bi-calendar-month"></i> Monthly
+              </button>
+              <button class="chart-filter-btn <%= currentFilter === 'yearly' ? 'active' : '' %>" onclick="updateMainChart('yearly')">
+                <i class="bi bi-calendar-year"></i> Yearly
+              </button>
             </div>
-            <div>
-                <span class="text-muted small">
-                    <i class="bi bi-calendar3"></i> Last updated: <%= new Date().toLocaleDateString() %>
-                </span>
-            </div>
+          </div>
+          <canvas id="mainSalesChart" height="100"></canvas>
+          <div class="text-center mt-3">
+            <small class="text-muted">
+              <i class="bi bi-info-circle"></i> 
+              <%= currentFilter === 'daily' ? 'Showing last 30 days' : (currentFilter === 'yearly' ? 'Showing last 5 years' : 'Showing current year') %>
+            </small>
+          </div>
         </div>
-
-        <div class="px-10 pb-10">
-            <div class="row mb-4">
-                <div class="col-12">
-                    <div class="dashboard-card">
-                        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-                            <h6 class="card-title mb-0">Revenue Overview</h6>
-                            <div class="d-flex gap-2">
-                                <button class="chart-filter-btn <%= currentFilter === 'daily' ? 'active' : '' %>" onclick="updateMainChart('daily')">
-                                    <i class="bi bi-calendar-day"></i> Daily
-                                </button>
-                                <button class="chart-filter-btn <%= currentFilter === 'monthly' ? 'active' : '' %>" onclick="updateMainChart('monthly')">
-                                    <i class="bi bi-calendar-month"></i> Monthly
-                                </button>
-                                <button class="chart-filter-btn <%= currentFilter === 'yearly' ? 'active' : '' %>" onclick="updateMainChart('yearly')">
-                                    <i class="bi bi-calendar-year"></i> Yearly
-                                </button>
-                            </div>
-                        </div>
-                        <canvas id="mainSalesChart" height="100"></canvas>
-                        <div class="text-center mt-3">
-                            <small class="text-muted">
-                                <i class="bi bi-info-circle"></i> 
-                                <%= currentFilter === 'daily' ? 'Showing last 30 days' : (currentFilter === 'yearly' ? 'Showing last 5 years' : 'Showing current year') %>
-                            </small>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="row g-4">  
-                <div class="col-md-4">
-                    <div class="dashboard-card">
-                        <h6 class="card-title">
-                            <i class="bi bi-trophy"></i> Top 10 Products
-                        </h6>
-                        <% if (topProducts && topProducts.length > 0) { %>
-                            <% topProducts.forEach((item, index) => { %>
-                                <div class="rank-item">
-                                    <span class="rank-number">#<%= index + 1 %></span>
-                                    <span class="rank-name" title="<%= item.name %>"><%= item.name.length > 25 ? item.name.substring(0, 25) + '...' : item.name %></span>
-                                    <span class="rank-value"><%= item.totalSold %> sold</span>
-                                </div>
-                            <% }) %>
-                        <% } else { %>
-                            <div class="text-center py-5 text-muted">
-                                <i class="bi bi-box-seam" style="font-size: 2rem;"></i>
-                                <p class="mt-2 small">No products data available</p>
-                            </div>
-                        <% } %>
-                    </div>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="dashboard-card">
-                        <h6 class="card-title">
-                            <i class="bi bi-tags"></i> Top 10 Categories
-                        </h6>
-                        <% if (topCategories && topCategories.length > 0) { %>
-                            <% topCategories.forEach((item, index) => { %>
-                                <div class="rank-item">
-                                    <span class="rank-number">#<%= index + 1 %></span>
-                                    <span class="rank-name"><%= item.name %></span>
-                                    <span class="rank-value"><%= item.count %> orders</span>
-                                </div>
-                            <% }) %>
-                        <% } else { %>
-                            <div class="text-center py-5 text-muted">
-                                <i class="bi bi-folder2-open" style="font-size: 2rem;"></i>
-                                <p class="mt-2 small">No categories data available</p>
-                            </div>
-                        <% } %>
-                    </div>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="dashboard-card">
-                        <h6 class="card-title">
-                            <i class="bi bi-building"></i> Top 10 Brands
-                        </h6>
-                        <% if (topBrands && topBrands.length > 0) { %>
-                            <% topBrands.forEach((item, index) => { %>
-                                <div class="rank-item">
-                                    <span class="rank-number">#<%= index + 1 %></span>
-                                    <span class="rank-name"><%= item.name %></span>
-                                    <span class="rank-value">₹<%= item.revenue.toLocaleString() %></span>
-                                </div>
-                            <% }) %>
-                        <% } else { %>
-                            <div class="text-center py-5 text-muted">
-                                <i class="bi bi-building" style="font-size: 2rem;"></i>
-                                <p class="mt-2 small">No brands data available</p>
-                            </div>
-                        <% } %>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <%- include('../partials/adminFooter') %>
+      </div>
     </div>
 
-    <script>
-        // Main Revenue Chart Initialization
-        const ctx = document.getElementById('mainSalesChart').getContext('2d');
-        
-        // Format currency for tooltips
-        const formatCurrency = (value) => {
-            return new Intl.NumberFormat('en-IN', {
-                style: 'currency',
-                currency: 'INR',
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 0
-            }).format(value);
-        };
-        
-        let salesChart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: <%- JSON.stringify(chartLabels) %>,
-                datasets: [{
-                    label: 'Revenue (₹)',
-                    data: <%- JSON.stringify(chartData) %>,
-                    borderColor: '#D4AF37',
-                    backgroundColor: 'rgba(212, 175, 55, 0.1)',
-                    fill: true,
-                    tension: 0.4,
-                    borderWidth: 3,
-                    pointBackgroundColor: '#D4AF37',
-                    pointBorderColor: '#ffffff',
-                    pointBorderWidth: 2,
-                    pointRadius: 4,
-                    pointHoverRadius: 6,
-                    pointHoverBackgroundColor: '#f2d06b'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                interaction: {
-                    mode: 'index',
-                    intersect: false,
-                },
-                plugins: { 
-                    legend: { 
-                        display: true,
-                        labels: {
-                            color: '#D4AF37',
-                            font: { family: 'Outfit', size: 12 }
-                        }
-                    },
-                    tooltip: {
-                        backgroundColor: 'rgba(0,0,0,0.9)',
-                        titleColor: '#D4AF37',
-                        bodyColor: '#ffffff',
-                        borderColor: '#D4AF37',
-                        borderWidth: 1,
-                        callbacks: {
-                            label: function(context) {
-                                return `Revenue: ${formatCurrency(context.raw)}`;
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    y: { 
-                        grid: { color: 'rgba(255,255,255,0.05)' },
-                        ticks: { 
-                            color: '#a0a0a0',
-                            callback: function(value) {
-                                return '₹' + value.toLocaleString();
-                            }
-                        },
-                        title: {
-                            display: true,
-                            text: 'Revenue (₹)',
-                            color: '#a0a0a0',
-                            font: { family: 'Outfit', size: 12 }
-                        }
-                    },
-                    x: { 
-                        grid: { display: false },
-                        ticks: { 
-                            color: '#a0a0a0',
-                            maxRotation: 45,
-                            minRotation: 45,
-                            autoSkip: true,
-                            maxTicksLimit: 12
-                        },
-                        title: {
-                            display: true,
-                            text: '<%= currentFilter === "daily" ? "Date" : (currentFilter === "yearly" ? "Year" : "Month") %>',
-                            color: '#a0a0a0',
-                            font: { family: 'Outfit', size: 12 }
-                        }
-                    }
-                }
-            }
-        });
+    <div class="row g-4">  
+      <div class="col-md-4">
+        <div class="dashboard-card">
+          <h6 class="card-title">
+            <i class="bi bi-trophy"></i> Top 10 Products
+          </h6>
+          <% if (topProducts && topProducts.length > 0) { %>
+            <% topProducts.forEach((item, index) => { %>
+              <div class="rank-item">
+                <span class="rank-number">#<%= index + 1 %></span>
+                <span class="rank-name" title="<%= item.name %>"><%= item.name.length > 25 ? item.name.substring(0, 25) + '...' : item.name %></span>
+                <span class="rank-value"><%= item.totalSold %> sold</span>
+              </div>
+            <% }) %>
+          <% } else { %>
+            <div class="text-center py-5 text-muted">
+              <i class="bi bi-box-seam" style="font-size: 2rem;"></i>
+              <p class="mt-2 small">No products data available</p>
+            </div>
+          <% } %>
+        </div>
+      </div>
 
-        // Function to handle filter button clicks with loading animation
-        function updateMainChart(filter) {
-            // Add loading effect
-            const chartContainer = document.querySelector('.dashboard-card');
-            chartContainer.style.opacity = '0.6';
-            
-            // Update URL with new filter
-            window.location.href = `/admin/dashboard?filter=${filter}`;
+      <div class="col-md-4">
+        <div class="dashboard-card">
+          <h6 class="card-title">
+            <i class="bi bi-tags"></i> Top 10 Categories
+          </h6>
+          <% if (topCategories && topCategories.length > 0) { %>
+            <% topCategories.forEach((item, index) => { %>
+              <div class="rank-item">
+                <span class="rank-number">#<%= index + 1 %></span>
+                <span class="rank-name"><%= item.name %></span>
+                <span class="rank-value"><%= item.count %> orders</span>
+              </div>
+            <% }) %>
+          <% } else { %>
+            <div class="text-center py-5 text-muted">
+              <i class="bi bi-folder2-open" style="font-size: 2rem;"></i>
+              <p class="mt-2 small">No categories data available</p>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="dashboard-card">
+          <h6 class="card-title">
+            <i class="bi bi-building"></i> Top 10 Brands
+          </h6>
+          <% if (topBrands && topBrands.length > 0) { %>
+            <% topBrands.forEach((item, index) => { %>
+              <div class="rank-item">
+                <span class="rank-number">#<%= index + 1 %></span>
+                <span class="rank-name"><%= item.name %></span>
+                <span class="rank-value">₹<%= item.revenue.toLocaleString() %></span>
+              </div>
+            <% }) %>
+          <% } else { %>
+            <div class="text-center py-5 text-muted">
+              <i class="bi bi-building" style="font-size: 2rem;"></i>
+              <p class="mt-2 small">No brands data available</p>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%- include('../partials/adminFooter') %>
+</div>
+
+<script>
+  // Main Revenue Chart Initialization
+  const ctx = document.getElementById('mainSalesChart').getContext('2d');
+  
+  // Format currency for tooltips
+  const formatCurrency = (value) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    }).format(value);
+  };
+  
+  let salesChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: <%- JSON.stringify(chartLabels) %>,
+      datasets: [{
+        label: 'Revenue (₹)',
+        data: <%- JSON.stringify(chartData) %>,
+        borderColor: '#D4AF37',
+        backgroundColor: 'rgba(212, 175, 55, 0.1)',
+        fill: true,
+        tension: 0.4,
+        borderWidth: 3,
+        pointBackgroundColor: '#D4AF37',
+        pointBorderColor: '#ffffff',
+        pointBorderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        pointHoverBackgroundColor: '#f2d06b'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      interaction: {
+        mode: 'index',
+        intersect: false,
+      },
+      plugins: { 
+        legend: { 
+          display: true,
+          labels: {
+            color: '#D4AF37',
+            font: { family: 'Outfit', size: 12 }
+          }
+        },
+        tooltip: {
+          backgroundColor: 'rgba(0,0,0,0.9)',
+          titleColor: '#D4AF37',
+          bodyColor: '#ffffff',
+          borderColor: '#D4AF37',
+          borderWidth: 1,
+          callbacks: {
+            label: function(context) {
+              return `Revenue: ${formatCurrency(context.raw)}`;
+            }
+          }
         }
+      },
+      scales: {
+        y: { 
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { 
+            color: '#a0a0a0',
+            callback: function(value) {
+              return '₹' + value.toLocaleString();
+            }
+          },
+          title: {
+            display: true,
+            text: 'Revenue (₹)',
+            color: '#a0a0a0',
+            font: { family: 'Outfit', size: 12 }
+          }
+        },
+        x: { 
+          grid: { display: false },
+          ticks: { 
+            color: '#a0a0a0',
+            maxRotation: 45,
+            minRotation: 45,
+            autoSkip: true,
+            maxTicksLimit: 12
+          },
+          title: {
+            display: true,
+            text: '<%= currentFilter === "daily" ? "Date" : (currentFilter === "yearly" ? "Year" : "Month") %>',
+            color: '#a0a0a0',
+            font: { family: 'Outfit', size: 12 }
+          }
+        }
+      }
+    }
+  });
 
-        // Background Parallax
-        document.addEventListener('mousemove', (e) => {
-            const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
-            const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
-            const bg = document.getElementById('bg-moving-layer');
-            if(bg) bg.style.transform = `translate(${moveX}px, ${moveY}px)`;
-        });
-        
-        // Auto-refresh data every 5 minutes (optional)
-        let autoRefresh = setInterval(() => {
-            // Only refresh if page is visible
-            if (!document.hidden) {
-                location.reload();
-            }
-        }, 300000); // 5 minutes
-        
-        // Stop auto-refresh when page is hidden to save resources
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) {
-                clearInterval(autoRefresh);
-            } else {
-                autoRefresh = setInterval(() => {
-                    if (!document.hidden) {
-                        location.reload();
-                    }
-                }, 300000);
-            }
-        });
-        
-        // Log chart data for debugging
-        console.log('Chart Labels:', <%- JSON.stringify(chartLabels) %>);
-        console.log('Chart Data:', <%- JSON.stringify(chartData) %>);
-        console.log('Current Filter:', '<%= currentFilter %>');
-    </script>
+  // Function to handle filter button clicks with loading animation
+  function updateMainChart(filter) {
+    const chartContainer = document.querySelector('.dashboard-card');
+    chartContainer.style.opacity = '0.6';
+    window.location.href = `/admin/dashboard?filter=${filter}`;
+  }
+
+  // Background Parallax
+  document.addEventListener('mousemove', (e) => {
+    const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
+    const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
+    const bg = document.getElementById('bg-moving-layer');
+    if(bg) bg.style.transform = `translate(${moveX}px, ${moveY}px)`;
+  });
+  
+  // Auto-refresh data every 5 minutes (optional)
+  let autoRefresh = setInterval(() => {
+    if (!document.hidden) {
+      location.reload();
+    }
+  }, 300000);
+  
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearInterval(autoRefresh);
+    } else {
+      autoRefresh = setInterval(() => {
+        if (!document.hidden) {
+          location.reload();
+        }
+      }, 300000);
+    }
+  });
+
+  function exportReport(type) {
+    const filter = '<%= currentFilter %>';
+    window.location.href = '/admin/dashboard/export/' + type + '?filter=' + filter;
+  }
+
+
+
+
+
+
+  console.log('Chart Labels:', <%- JSON.stringify(chartLabels) %>);
+  console.log('Chart Data:', <%- JSON.stringify(chartData) %>);
+  console.log('Current Filter:', '<%= currentFilter %>');
+</script>
+
 </body>
 </html>

@@ -697,7 +697,7 @@ async function retryPayment() {
                 message: response.error.description || 'Payment could not be completed.',
                 transactionId: response.error.metadata?.payment_id || 'N/A'
             });
-            window.location.href = `/order-failed?${params.toString()}`;
+            window.location.href = `/order-failed/<%= order?._id || '' %>?${params.toString()}`;
         });
         razor.open();
 
@@ -729,3 +729,6 @@ function resetRetryBtn() {
 
 </body>
 </html>
+
+
+

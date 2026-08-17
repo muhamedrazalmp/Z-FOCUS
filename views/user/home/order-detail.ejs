@@ -404,6 +404,42 @@
                 flex-direction: column;
             }
         }
+
+                /* Item Tracking Cards */
+        .item-tracking-card:hover {
+            background: rgba(255, 255, 255, 0.06) !important;
+            border-color: rgba(212, 175, 55, 0.15) !important;
+            transform: translateX(3px);
+        }
+
+        /* Status badge colors for individual items */
+        .status-active { background: rgba(46, 204, 113, 0.15); color: #5de08a; border: 1px solid rgba(46, 204, 113, 0.2); }
+        .status-processing { background: rgba(23, 162, 184, 0.15); color: #5dd8e0; border: 1px solid rgba(23, 162, 184, 0.2); }
+        .status-shipped { background: rgba(0, 123, 255, 0.15); color: #6ba8ff; border: 1px solid rgba(0, 123, 255, 0.2); }
+        .status-delivered { background: rgba(40, 167, 69, 0.15); color: #5de08a; border: 1px solid rgba(40, 167, 69, 0.2); }
+        .status-cancelled { background: rgba(220, 53, 69, 0.15); color: #f08070; border: 1px solid rgba(220, 53, 69, 0.2); }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .item-tracking-card {
+                padding: 12px 15px !important;
+            }
+            
+            .item-tracking-card > div:first-child {
+                flex-direction: column;
+                align-items: flex-start !important;
+                gap: 10px !important;
+            }
+            
+            .item-tracking-card > div:last-child {
+                flex-wrap: wrap;
+                gap: 6px !important;
+            }
+            
+            .item-tracking-card > div:last-child > div {
+                font-size: 0.65rem !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -465,6 +501,13 @@
                             <div class="item-name"><%= item.product ? item.product.name : 'Unknown Product' %></div>
                             <div class="item-meta">Quantity: <%= item.quantity %></div>
                             <div class="item-meta">Status: <%= item.status || 'Active' %></div>
+
+                            <% if (item.product && item.status !== 'Cancelled' && ['Pending', 'Processing', 'Paid'].includes(order.status)) { %>
+                                <button class="btn-action btn-danger mt-2" style="padding: 4px 12px; font-size: 0.8rem;"
+                                    onclick="cancelOrderItem('<%= order._id %>', '<%= item.product._id %>')">
+                                    <i class="bi bi-x-circle"></i> Cancel This Item
+                                </button>
+                            <% } %>
                         </div>
                         <div class="item-price">₹<%= (item.price * item.quantity).toLocaleString() %></div>
                     </div>
@@ -503,9 +546,53 @@
             <div class="info-row">
                 <span class="info-label">Payment Status:</span>
                 <span class="info-value">
-                    <%= order.paymentMethod === 'cod' ? 'Pending' : 'Completed' %>
+                    <% if (order.paymentMethod === 'cod') { %>
+                        Pending (Cash on Delivery)
+                    <% } else if (order.paymentDetails && order.paymentDetails.status) { %>
+                        <%= order.paymentDetails.status %>
+                    <% } else { %>
+                        Completed
+                    <% } %>
                 </span>
             </div>
+            <% if (order.paymentDetails && order.paymentDetails.status === 'Failed') { %>
+                <div class="info-row">
+                    <span class="info-label">Failure Reason:</span>
+                    <span class="info-value" style="color:#dc3545;">
+                        <%= order.paymentDetails.failureReason || 'Unknown error' %>
+                    </span>
+                </div>
+                <% if (order.paymentDetails.failureCode) { %>
+                <div class="info-row">
+                    <span class="info-label">Error Code:</span>
+                    <span class="info-value"><%= order.paymentDetails.failureCode %></span>
+                </div>
+                <% } %>
+                <% if (order.paymentDetails.failedAt) { %>
+                <div class="info-row">
+                    <span class="info-label">Last Attempt:</span>
+                    <span class="info-value">
+                        <%= new Date(order.paymentDetails.failedAt).toLocaleString('en-IN') %>
+                    </span>
+                </div>
+                <% } %>
+                <% if (order.paymentDetails.attempts && order.paymentDetails.attempts.length > 0) { %>
+                <div class="info-row" style="flex-direction:column; align-items:flex-start; gap:8px;">
+                    <span class="info-label">Attempt History:</span>
+                    <% order.paymentDetails.attempts.slice().reverse().forEach(att => { %>
+                        <div style="font-size:0.8rem; color: rgba(255,255,255,0.5); padding-left:10px; border-left:2px solid rgba(220,53,69,0.4);">
+                            ₹<%= att.amount.toLocaleString('en-IN') %> — <%= att.reason || 'Failed' %>
+                            <span style="color:rgba(255,255,255,0.3);">
+                                (<%= new Date(att.attemptedAt).toLocaleString('en-IN') %>)
+                            </span>
+                        </div>
+                    <% }) %>
+                </div>
+                <% } %>
+                <a href="/checkout/retry/<%= order._id %>" class="btn-action btn-danger mt-3" style="display:inline-flex;">
+                    <i class="bi bi-arrow-repeat"></i> Retry Payment
+                </a>
+            <% } %>
         </div>
 
         <div class="order-summary">
@@ -540,122 +627,173 @@
         </div>
         
 
-        <% if (!refund) { %>
-        <!-- Enhanced Professional Order Timeline -->
-        <div class="timeline">
-            <div class="timeline-header">
-                <div class="timeline-title">
-                    <i class="bi bi-clock-history"></i> 
-                    <span>Journey of your order</span>
-                </div>
-                <div class="timeline-status-note">
-                    <i class="bi bi-info-circle-fill"></i> Current: <%= order.status %>
-                </div>
-            </div>
-
-            <div class="timeline-steps">
-                <!-- Step 1: Order Placed -->
-                <div class="timeline-step">
-                    <div class="step-icon completed">
-                        <i class="bi bi-check-lg"></i>
-                    </div>
-                    <div class="step-label">Order Placed</div>
-                    <div class="step-date">
-                        <%= new Date(order.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
-                    </div>
-                </div>
-
-                <!-- Step 2: Processing -->
-                <div class="timeline-step">
-                    <div class="step-icon 
-                        <%= (order.status === 'Processing' || order.status === 'Shipped' || order.status === 'Delivered') ? 'completed' : (order.status === 'Pending' ? '' : '') %>">
-                        <% if (order.status === 'Processing' || order.status === 'Shipped' || order.status === 'Delivered') { %>
-                            <i class="bi bi-check-lg"></i>
-                        <% } else { %>
-                            <i class="bi bi-arrow-repeat"></i>
-                        <% } %>
-                    </div>
-                    <div class="step-label">Processing</div>
-                    <div class="step-date">
-                        <% if (order.processingDate) { %>
-                            <%= new Date(order.processingDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
-                        <% } else if (order.status !== 'Pending') { %>
-                            ~<%= new Date(order.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
-                        <% } else { %>
-                            —
-                        <% } %>
-                    </div>
-                </div>
-
-                <!-- Step 3: Shipped -->
-                <div class="timeline-step">
-                    <div class="step-icon 
-                        <%= (order.status === 'Shipped' || order.status === 'Delivered') ? 'completed' : (order.status === 'Processing' ? 'active' : '') %>">
-                        <% if (order.status === 'Shipped' || order.status === 'Delivered') { %>
-                            <i class="bi bi-check-lg"></i>
-                        <% } else if (order.status === 'Processing') { %>
-                            <i class="bi bi-truck"></i>
-                        <% } else { %>
-                            <i class="bi bi-truck"></i>
-                        <% } %>
-                    </div>
-                    <div class="step-label">Shipped</div>
-                    <div class="step-date">
-                        <% if (order.shippedDate) { %>
-                            <%= new Date(order.shippedDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
-                        <% } else if (order.status === 'Shipped' || order.status === 'Delivered') { %>
-                            <%= new Date(order.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
-                        <% } else { %>
-                            —
-                        <% } %>
-                    </div>
-                </div>
-
-                <!-- Step 4: Delivered -->
-                <div class="timeline-step">
-                    <div class="step-icon <%= order.status === 'Delivered' ? 'completed' : (order.status === 'Shipped' ? 'active' : '') %>">
-                        <% if (order.status === 'Delivered') { %>
-                            <i class="bi bi-check-all"></i>
-                        <% } else if (order.status === 'Shipped') { %>
-                            <i class="bi bi-house-check"></i>
-                        <% } else { %>
-                            <i class="bi bi-house"></i>
-                        <% } %>
-                    </div>
-                    <div class="step-label">Delivered</div>
-                    <div class="step-date">
-                        <% if (order.deliveredDate) { %>
-                            <%= new Date(order.deliveredDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
-                        <% } else if (order.status === 'Delivered') { %>
-                            <%= new Date(order.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) %>
-                        <% } else { %>
-                            —
-                        <% } %>
-                    </div>
-                </div>
-            </div>
-
-            <div class="timeline-footer">
-                <span><i class="bi bi-calendar-check"></i> Order placed: <%= new Date(order.createdAt).toLocaleDateString() %></span>
-                <span><i class="bi bi-clock"></i> Est. delivery: 
-                    <% 
-                        let estDays = 7;
-                        if (order.status === 'Delivered') estDays = 0;
-                        else if (order.status === 'Shipped') estDays = 3;
-                        else if (order.status === 'Processing') estDays = 5;
-                        const estDate = new Date(order.createdAt);
-                        estDate.setDate(estDate.getDate() + estDays);
-                    %>
-                    <%= estDays === 0 ? 'Completed' : estDate.toLocaleDateString() %>
+      <% if (!refund) { %>
+        <!-- Individual Item Tracking Cards -->
+        <div class="item-tracking-section mt-4">
+            <h4 style="color: var(--gold); font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+                <i class="bi bi-boxes"></i> 
+                Order Journey 
+                <span style="font-size: 0.75rem; color: rgba(255,255,255,0.4); font-weight: 400; margin-left: 10px;">
+                    (Each item may have different status)
                 </span>
-                <% if (order.status === 'Shipped') { %>
-                    <span><i class="bi bi-geo-alt-fill"></i> In transit ✈️</span>
-                <% } else if (order.status === 'Processing') { %>
-                    <span><i class="bi bi-box-seam"></i> Getting ready</span>
-                <% } %>
-            </div>
+            </h4>
+
+            <% order.items.forEach((item, index) => { 
+                const itemStatus = item.status || 'Active';
+                const isDelivered = itemStatus === 'Delivered';
+                const isCancelled = itemStatus === 'Cancelled';
+                const isShipped = itemStatus === 'Shipped';
+                const isProcessing = itemStatus === 'Processing';
+                const isActive = itemStatus === 'Active';
+                
+                // Get product image
+                let productImage = '';
+                if (item.product && item.product.images && item.product.images.length > 0) {
+                    productImage = '/uploads/' + item.product.images[0];
+                } else if (item.product && item.product.image) {
+                    productImage = '/uploads/' + item.product.image;
+                } else {
+                    productImage = 'https://placehold.co/60x60/1e1e2e/d4af37?text=Z';
+                }
+
+                // Calculate progress percentage
+                let progressPercent = 0;
+                if (isDelivered) progressPercent = 100;
+                else if (isShipped) progressPercent = 75;
+                else if (isProcessing) progressPercent = 50;
+                else if (isActive) progressPercent = 25;
+                else if (isCancelled) progressPercent = 0;
+
+                // Status color
+                let statusColor = '#ffc107';
+                if (isDelivered) statusColor = '#28a745';
+                else if (isShipped) statusColor = '#007bff';
+                else if (isProcessing) statusColor = '#17a2b8';
+                else if (isCancelled) statusColor = '#dc3545';
+            %>
+                <div class="item-tracking-card" style="
+                    background: rgba(255,255,255,0.03);
+                    border: 1px solid rgba(255,255,255,0.06);
+                    border-radius: 16px;
+                    padding: 18px 20px;
+                    margin-bottom: 15px;
+                    transition: all 0.3s ease;
+                ">
+                    <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+                        <!-- Product Image -->
+                        <img src="<%= productImage %>" alt="<%= item.product ? item.product.name : 'Product' %>" 
+                            style="width: 50px; height: 50px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);"
+                            onerror="this.onerror=null;this.src='https://placehold.co/60x60/1e1e2e/d4af37?text=Z';">
+
+                        <!-- Product Info -->
+                        <div style="flex: 1; min-width: 150px;">
+                            <div style="font-weight: 600; font-size: 0.95rem; color: #fff;">
+                                <%= item.product ? item.product.name : 'Unknown Product' %>
+                                <span style="font-weight: 400; font-size: 0.8rem; color: rgba(255,255,255,0.4); margin-left: 8px;">
+                                    × <%= item.quantity %>
+                                </span>
+                            </div>
+                            <div style="font-size: 0.75rem; color: rgba(255,255,255,0.4);">
+                                SKU: <%= item.product && item.product.sku ? item.product.sku : 'N/A' %>
+                                <% if (item.variantName) { %>
+                                    | Variant: <%= item.variantName %>
+                                <% } %>
+                            </div>
+                        </div>
+
+                        <!-- Status Badge -->
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span class="status-badge status-<%= itemStatus.toLowerCase().replace(' ', '-') %>" 
+                                style="font-size: 0.75rem; padding: 4px 14px;">
+                                <%= itemStatus %>
+                            </span>
+                            <% if (isCancelled && item.cancellationReason) { %>
+                                <span style="font-size: 0.7rem; color: rgba(255,255,255,0.4);">
+                                    <i class="bi bi-info-circle"></i> <%= item.cancellationReason %>
+                                </span>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <!-- Individual Item Progress Bar -->
+                    <div style="margin-top: 12px; display: flex; align-items: center; gap: 12px;">
+                        <div style="flex: 1; height: 4px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden;">
+                            <div style="height: 100%; width: <%= progressPercent %>%; background: <%= statusColor %>; border-radius: 4px; transition: width 0.5s ease;"></div>
+                        </div>
+                        <span style="font-size: 0.7rem; font-weight: 600; color: <%= statusColor %>; white-space: nowrap;">
+                            <% if (isDelivered) { %>
+                                ✓ Delivered
+                            <% } else if (isShipped) { %>
+                                🚚 In Transit
+                            <% } else if (isProcessing) { %>
+                                ⚙️ Processing
+                            <% } else if (isActive) { %>
+                                📦 Pending
+                            <% } else if (isCancelled) { %>
+                                ✗ Cancelled
+                            <% } %>
+                        </span>
+                    </div>
+
+                    <!-- Mini Timeline for Individual Item -->
+                    <div style="margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.04);">
+                        <div style="display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: rgba(255,255,255,0.5);">
+                            <span style="color: #28a745;">●</span> Placed
+                            <span style="color: rgba(255,255,255,0.3); font-size: 0.6rem;">
+                                <%= new Date(order.createdAt).toLocaleDateString() %>
+                            </span>
+                        </div>
+                        
+                        <div style="display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: rgba(255,255,255,0.5);">
+                            <span style="color: <%= (isProcessing || isShipped || isDelivered) ? '#17a2b8' : 'rgba(255,255,255,0.2)' %>;">●</span>
+                            Processing
+                            <span style="color: rgba(255,255,255,0.3); font-size: 0.6rem;">
+                                <% if (isProcessing || isShipped || isDelivered) { %>
+                                    <%= new Date(order.updatedAt).toLocaleDateString() %>
+                                <% } else { %>
+                                    —
+                                <% } %>
+                            </span>
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: rgba(255,255,255,0.5);">
+                            <span style="color: <%= (isShipped || isDelivered) ? '#007bff' : 'rgba(255,255,255,0.2)' %>;">●</span>
+                            Shipped
+                            <span style="color: rgba(255,255,255,0.3); font-size: 0.6rem;">
+                                <% if (isShipped || isDelivered) { %>
+                                    <%= new Date(order.updatedAt).toLocaleDateString() %>
+                                <% } else { %>
+                                    —
+                                <% } %>
+                            </span>
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: rgba(255,255,255,0.5);">
+                            <span style="color: <%= isDelivered ? '#28a745' : 'rgba(255,255,255,0.2)' %>;">●</span>
+                            Delivered
+                            <span style="color: rgba(255,255,255,0.3); font-size: 0.6rem;">
+                                <% if (isDelivered) { %>
+                                    <%= new Date(order.deliveredAt || order.updatedAt).toLocaleDateString() %>
+                                <% } else { %>
+                                    —
+                                <% } %>
+                            </span>
+                        </div>
+
+                        <% if (isCancelled) { %>
+                            <div style="display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: #dc3545;">
+                                <span>●</span>
+                                Cancelled
+                                <span style="color: rgba(255,255,255,0.3); font-size: 0.6rem;">
+                                    <%= new Date(order.updatedAt).toLocaleDateString() %>
+                                </span>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            <% }) %>
         </div>
-        <% } %>
+    <% } %>
 
         <div class="action-buttons">
             <button class="btn-action" onclick="window.print()">
@@ -676,6 +814,7 @@
             <% } %>
         </div>
     </div>
+    
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
@@ -684,6 +823,45 @@
 // Download Invoice
 function downloadInvoice() {
     window.open(`/orders/<%= order._id %>/invoice`, '_blank');
+}
+
+//Cancel individual item
+function cancelOrderItem(orderId, productId) {
+    Swal.fire({
+        title: 'Cancel This Item',
+        text: 'Are you sure you want to cancel just this item? This action cannot be undone.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes, cancel item!'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(`/orders/${orderId}/items/${productId}/cancel`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        title: 'Item Cancelled!',
+                        text: data.message,
+                        icon: 'success',
+                        confirmButtonColor: '#D4AF37'
+                    }).then(() => {
+                        location.reload();
+                    });
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to cancel item', 'error');
+                }
+            })
+            .catch(error => {
+                Swal.fire('Error', 'Something went wrong', 'error');
+            });
+        }
+    });
 }
 
 // Cancel Order

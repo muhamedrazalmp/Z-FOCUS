@@ -127,7 +127,7 @@
 </head>
 <body>
 
-<%- include('../../partials/header') %>
+<%- include('../../partials/userheader') %>
 
 <main class="container py-5 mt-4">
     <div class="row justify-content-center">
@@ -137,7 +137,6 @@
                 <span class="h3 fw-black m-0 text-dark">Z</span>
             </div>
 
-           <%# ✅ Changed subtitle — this is not a registration page %>
             <h1 class="fw-bold display-6 text-white mb-2">Verify Email</h1>
             <p class="text-secondary mb-5">Confirm your new email for <span class="text-white fw-bold">Z-FOCUS</span></p>
 
@@ -150,7 +149,6 @@
                 <h5 class="fw-bold text-white mb-2">Check your inbox</h5>
                 <p class="text-secondary small mb-4">
                     We sent a 6-digit verification code to<br>
-                    <%# ✅ Show actual pending email passed from controller %>
                     <strong class="text-white"><%= pendingEmail || 'your new email' %></strong>
                 </p>
 
@@ -193,13 +191,11 @@
                 <hr class="border-secondary opacity-25 my-4">
 
                 <div class="text-center">
-                    <%# ✅ Timer paragraph — hidden once timer expires via JS %>
                     <p class="text-secondary small mb-2" id="timer-text">
                         Resend code in <span id="otp-timer" class="text-gold fw-bold">01:00</span>
                     </p>
 
                     <form action="/resend-profile-otp" method="POST" id="resendForm">
-                        <%# ✅ disabled attribute added — button starts locked %>
                         <button id="resendBtn" type="submit" class="btn btn-link-custom btn-sm" disabled>
                             Resend Verification Code
                         </button>
@@ -215,37 +211,38 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
-    // ✅ Back-button protection — if user navigates back to this page
-    // after session has expired, redirect them away
     window.addEventListener('pageshow', function(e) {
-        if (e.persisted) {
-            // Page was restored from bfcache (back button)
-            // Force a fresh load so the server can check session
-            window.location.reload();
-        }
+        if (e.persisted) window.location.reload();
     });
 
-    // Timer Logic
-    let timeLeft = 60;
+    // 🔑 Timer now driven by real server expiry, not a fresh 60s every load
+    const serverExpiresAt = <%- otpExpiresAt ? JSON.stringify(otpExpiresAt) : 'null' %>;
     const timerEl = document.getElementById('otp-timer');
     const timerText = document.getElementById('timer-text');
     const resendBtn = document.getElementById('resendBtn');
 
-    // ✅ Belt-and-suspenders — disable explicitly in JS too
     resendBtn.disabled = true;
 
-    const timer = setInterval(() => {
-        timeLeft--;
+    function tick() {
+        let timeLeft = 0;
+
+        if (serverExpiresAt) {
+            timeLeft = Math.floor((new Date(serverExpiresAt).getTime() - Date.now()) / 1000);
+        }
+
+        if (timeLeft <= 0) {
+            timerText.style.display = 'none';
+            resendBtn.disabled = false;
+            return; // stop, don't keep counting
+        }
+
         const minutes = Math.floor(timeLeft / 60);
         const seconds = timeLeft % 60;
         timerEl.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
 
-        if (timeLeft <= 0) {
-            clearInterval(timer);
-            timerText.style.display = 'none';   // ✅ hide the countdown paragraph
-            resendBtn.disabled = false;          // ✅ unlock the button
-        }
-    }, 1000);
+    tick();
+    const timer = setInterval(tick, 1000);
 
     // Input — numbers only
     const otpInput = document.getElementById('otp');
@@ -253,10 +250,8 @@
         this.value = this.value.replace(/[^0-9]/g, '');
     });
 
-    // ✅ Prevent double-submit on verify
     const otpForm = document.getElementById('otpForm');
     const verifyBtn = document.getElementById('verifyBtn');
-
     otpForm.addEventListener('submit', () => {
         if (otpInput.value.length === 6) {
             verifyBtn.disabled = true;
@@ -264,7 +259,6 @@
         }
     });
 
-    // ✅ Prevent double-submit on resend
     const resendForm = document.getElementById('resendForm');
     resendForm.addEventListener('submit', () => {
         resendBtn.disabled = true;

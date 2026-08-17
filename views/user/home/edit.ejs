@@ -7,44 +7,375 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
   <link rel="stylesheet" href="/css/style.css">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  
   <style>
+    /* ===== PREMIUM DARK THEME ===== */
+    :root {
+      --deep-black: #050505;
+      --gold: #D4AF37;
+      --gold-glow: rgba(212, 175, 55, 0.3);
+      --glass: rgba(255, 255, 255, 0.03);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-muted: #c0c0c0;
+    }
+
+    body {
+      background-color: var(--deep-black);
+      color: #ffffff;
+      font-family: 'Outfit', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== ANIMATED BACKGROUND ===== */
+    #bg-moving-layer {
+      position: fixed;
+      top: -10%;
+      left: -10%;
+      width: 120%;
+      height: 120%;
+      background: linear-gradient(rgba(5, 5, 5, 0.88), rgba(5, 5, 5, 0.88)),
+                  url('/images/wallpaperflare.com_wallpaper.jpg');
+      background-size: cover;
+      background-position: center;
+      z-index: -1;
+      transition: transform 0.1s ease-out;
+    }
+
+    /* ===== GLASS CARD ===== */
     .glass-card {
-      background: rgba(255, 255, 255, 0.05);
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 2.5rem;
+      transition: all 0.4s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(212, 175, 55, 0.3);
+      box-shadow: 0 0 40px rgba(212, 175, 55, 0.05);
+    }
+
+    /* ===== FORM CONTROLS ===== */
+    .form-control {
+      background: rgba(255, 255, 255, 0.04) !important;
       backdrop-filter: blur(10px);
-      border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border) !important;
+      border-radius: 12px !important;
+      color: #ffffff !important;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
     }
+
     .form-control:focus {
-      border-color: #dc3545;
-      box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+      border-color: var(--gold) !important;
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15), 0 0 20px rgba(212, 175, 55, 0.05) !important;
+      background: rgba(255, 255, 255, 0.06) !important;
     }
+
+    .form-control::placeholder {
+      color: rgba(255, 255, 255, 0.3);
+    }
+
+    .form-control.is-invalid {
+      border-color: #dc3545 !important;
+      box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.15) !important;
+    }
+
+    .form-label {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 0.85rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    .form-label .text-danger {
+      color: #dc3545 !important;
+    }
+
+    /* ===== FILE INPUT STYLING ===== */
+    input[type="file"] {
+      padding: 10px 12px !important;
+      cursor: pointer;
+    }
+
+    input[type="file"]::file-selector-button {
+      background: rgba(212, 175, 55, 0.15);
+      border: 1px solid var(--gold);
+      border-radius: 8px;
+      color: var(--gold);
+      padding: 6px 16px;
+      margin-right: 16px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    input[type="file"]::file-selector-button:hover {
+      background: var(--gold);
+      color: #000;
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn-gold-outline {
+      background: transparent;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      border-radius: 12px;
+      padding: 10px 28px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-gold-outline:hover {
+      background: var(--gold);
+      color: #000;
+      box-shadow: 0 0 30px rgba(212, 175, 55, 0.25);
+      transform: translateY(-2px);
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      border: none;
+      color: #000;
+      border-radius: 12px;
+      padding: 10px 32px;
+      font-weight: 700;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-gold:hover {
+      background: #c5a030;
+      color: #000;
+      box-shadow: 0 0 40px rgba(212, 175, 55, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 10px 28px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      transform: translateY(-2px);
+    }
+
+    /* ===== AVATAR ===== */
+    .profile-avatar {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .profile-avatar img,
+    .profile-avatar .avatar-placeholder {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 30px rgba(212, 175, 55, 0.15);
+      transition: all 0.3s ease;
+    }
+
+    .profile-avatar:hover img,
+    .profile-avatar:hover .avatar-placeholder {
+      border-color: #c5a030;
+      box-shadow: 0 0 50px rgba(212, 175, 55, 0.25);
+      transform: scale(1.02);
+    }
+
+    .avatar-placeholder {
+      background: rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      color: var(--text-muted);
+    }
+
+    /* ===== DIVIDER ===== */
+    .divider-gold {
+      border: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      opacity: 0.3;
+      margin: 1.5rem 0;
+    }
+
+    /* ===== ERROR FEEDBACK ===== */
     .error-feedback {
-      font-size: 0.875rem;
-      margin-top: 0.25rem;
-      color: #dc3545;
+      font-size: 0.8rem;
+      margin-top: 0.35rem;
+      color: #f87171;
+      font-weight: 400;
+      min-height: 1.2rem;
     }
-    .profile-avatar img {
-      border: 2px solid #dc3545;
+
+    /* ===== ALERTS ===== */
+    .alert {
+      border-radius: 12px;
+      border: none;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 14px 20px;
+    }
+
+    .alert-danger {
+      background: rgba(220, 53, 69, 0.15);
+      border: 1px solid rgba(220, 53, 69, 0.3);
+      color: #f8d7da;
+    }
+
+    .alert-success {
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      color: #86efac;
+    }
+
+    .alert .btn-close {
+      filter: invert(1) brightness(2);
+      opacity: 0.6;
+    }
+
+    .alert .btn-close:hover {
+      opacity: 1;
+    }
+
+    /* ===== BACK BUTTON ===== */
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 400;
+      transition: all 0.3s ease;
+      padding: 8px 16px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid transparent;
+    }
+
+    .back-btn:hover {
+      color: var(--gold);
+      border-color: var(--glass-border);
+      background: rgba(255, 255, 255, 0.05);
+      transform: translateX(-3px);
+    }
+
+    /* ===== PAGE HEADER ===== */
+    .page-title {
+      font-weight: 800;
+      font-size: 1.8rem;
+      background: linear-gradient(135deg, #ffffff 60%, var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .page-subtitle {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 0.25rem;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      .glass-card {
+        padding: 1.5rem;
+      }
+      
+      .profile-avatar img,
+      .profile-avatar .avatar-placeholder {
+        width: 70px;
+        height: 70px;
+      }
+      
+      .page-title {
+        font-size: 1.4rem;
+      }
+      
+      .d-flex.align-items-center.gap-4 {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
+
+    /* ===== TEXT MUTED OVERRIDE ===== */
+    .text-muted {
+      color: var(--text-muted) !important;
+    }
+    .text-secondary {
+      color: var(--text-muted) !important;
+    }
+
+    /* Google user warning */
+    .google-warning {
+      color: #fbbf24;
+      font-size: 0.8rem;
+      margin-top: 0.25rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
   </style>
 </head>
 <body>
 
+<!-- ===== ANIMATED BACKGROUND ===== -->
+<div id="bg-moving-layer"></div>
+
+<!-- ===== HEADER ===== -->
 <%- include('../../partials/userHeader') %>
 
+<!-- ===== MAIN CONTENT ===== -->
 <main class="container py-5">
+  
+  <!-- ===== PAGE HEADER ===== -->
   <div class="d-flex align-items-center gap-3 mb-4">
-    <a href="/profile" class="btn btn-sm btn-dark rounded-circle">
-      <i class="bi bi-arrow-left"></i>
+    <a href="/profile" class="back-btn">
+      <i class="bi bi-arrow-left"></i> Back
     </a>
-    <h3 class="mb-0 fw-bold">Edit Profile</h3>
+    <div>
+      <h1 class="page-title mb-0">Edit Profile</h1>
+      <p class="page-subtitle">Update your personal information and profile photo</p>
+    </div>
   </div>
 
+  <!-- ===== FORM CARD ===== -->
   <div class="row justify-content-center">
     <div class="col-lg-8">
-      <div class="glass-card p-4">
+      <div class="glass-card">
 
+        <!-- ===== ALERTS ===== -->
         <% if (error && error.length) { %>
           <div class="alert alert-danger alert-dismissible fade show" role="alert">
             <i class="bi bi-exclamation-triangle-fill me-2"></i>
@@ -61,110 +392,125 @@
           </div>
         <% } %>
 
+        <!-- ===== FORM ===== -->
         <form action="/edit" method="POST" enctype="multipart/form-data" id="profileForm" novalidate>
           
+          <!-- ===== AVATAR SECTION ===== -->
           <div class="d-flex align-items-center gap-4 mb-4">
             <div class="profile-avatar">
               <% if (user && user.avatar) { %>
                 <img 
                   src="/uploads/<%= user.avatar %>" 
-                  alt="avatar"
-                  style="width:80px;height:80px;border-radius:50%;object-fit:cover;"
+                  alt="Profile avatar"
                 >
               <% } else { %>
-                <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center" style="width:80px;height:80px;">
-                    <i class="bi bi-person fs-1"></i>
+                <div class="avatar-placeholder">
+                  <i class="bi bi-person"></i>
                 </div>
               <% } %>
             </div>
 
             <div class="flex-grow-1">
-              <h6 class="fw-bold mb-1">Profile Photo</h6>
-              <p class="small text-secondary mb-2">JPG, PNG or GIF. Max 2MB.</p>
+              <h6 class="fw-bold mb-1" style="color: #ffffff;">Profile Photo</h6>
+              <p class="small text-muted mb-2">JPG, PNG or GIF &bull; Max 2MB</p>
               <input
                 type="file"
                 name="avatar"
                 id="avatar"
-                class="form-control form-control-sm bg-transparent text-light border-secondary"
+                class="form-control form-control-sm"
                 accept="image/jpeg,image/jpg,image/png,image/gif"
               >
               <div class="error-feedback" id="avatarError"></div>
             </div>
           </div>
 
-          <hr class="border-secondary">
+          <hr class="divider-gold">
 
-          <div class="row g-3">
+          <!-- ===== FORM FIELDS ===== -->
+          <div class="row g-4">
+            
+            <!-- Full Name -->
             <div class="col-md-6">
-              <label class="form-label text-secondary">Full Name <span class="text-danger">*</span></label>
+              <label class="form-label">Full Name <span class="text-danger">*</span></label>
               <input
                 type="text"
                 name="fullname"
                 id="fullname"
-                class="form-control bg-transparent text-light border-secondary"
+                class="form-control"
                 value="<%= user ? user.username : '' %>"
                 required
                 minlength="2"
                 maxlength="50"
+                placeholder="Enter your full name"
               >
               <div class="error-feedback" id="fullnameError"></div>
             </div>
 
+            <!-- Email -->
             <div class="col-md-6">
-              <label class="form-label text-secondary">Email <span class="text-danger">*</span></label>
+              <label class="form-label">Email Address <span class="text-danger">*</span></label>
               <input
                 type="email"
                 name="email"
                 id="email"
-                class="form-control bg-transparent text-light border-secondary"
+                class="form-control"
                 value="<%= user ? user.email : '' %>"
                 required
+                placeholder="you@example.com"
               >
               <div class="error-feedback" id="emailError"></div>
               <% if (user && user.googleId) { %>
-                <small class="text-warning">
+                <div class="google-warning">
                   <i class="bi bi-google"></i> Google users cannot change email
-                </small>
+                </div>
               <% } %>
             </div>
 
+            <!-- Phone -->
             <div class="col-md-6">
-              <label class="form-label text-secondary">Phone</label>
+              <label class="form-label">Phone Number</label>
               <input
                 type="tel"
                 name="phone"
                 id="phone"
-                class="form-control bg-transparent text-light border-secondary"
+                class="form-control"
                 value="<%= user ? user.phone : '' %>"
                 placeholder="+91 9876543210"
               >
               <div class="error-feedback" id="phoneError"></div>
-              <small class="text-secondary">Indian phone number (10 digits, starts with 6-9)</small>
+              <small class="text-muted" style="font-size: 0.75rem;">Indian phone number (10 digits, starts with 6-9)</small>
             </div>
 
+            <!-- Bio -->
             <div class="col-12">
-              <label class="form-label text-secondary">Bio</label>
+              <label class="form-label">Bio</label>
               <textarea
                 name="bio"
                 id="bio"
                 rows="4"
                 maxlength="250"
-                class="form-control bg-transparent text-light border-secondary"
+                class="form-control"
                 placeholder="Tell us something about yourself..."
               ><%= user ? user.bio : '' %></textarea>
               <div class="d-flex justify-content-between mt-1">
                 <div class="error-feedback" id="bioError"></div>
-                <small class="text-secondary"><span id="bioCount">0</span>/250 characters</small>
+                <small class="text-muted"><span id="bioCount">0</span> / 250 characters</small>
               </div>
             </div>
           </div>
 
-          <div class="d-flex justify-content-end gap-3 mt-4">
-            <a href="/profile" class="btn btn-outline-secondary">Cancel</a>
-            <button type="submit" class="btn btn-danger px-4" id="submitBtn">
-              <i class="bi bi-save me-1"></i> Save Changes
+          <!-- ===== FORM ACTIONS ===== -->
+          <hr class="divider-gold">
+
+          <div class="d-flex justify-content-end gap-3">
+            <a href="/profile" class="btn-ghost">
+              <i class="bi bi-x-lg"></i> Cancel
+            </a>
+            <button type="submit" class="btn-gold" id="submitBtn">
+              <i class="bi bi-check-lg"></i> Save Changes
             </button>
           </div>
+
         </form>
 
       </div>
@@ -172,11 +518,26 @@
   </div>
 </main>
 
+<!-- ===== FOOTER ===== -->
 <%- include('../../partials/footer') %>
+
+<!-- ===== SCRIPTS ===== -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
-  // Client-side validation
+  // ============================================================
+  // 1. PARALLAX BACKGROUND
+  // ============================================================
+  document.addEventListener('mousemove', (e) => {
+    const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
+    const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
+    const bg = document.getElementById('bg-moving-layer');
+    if (bg) bg.style.transform = `translate(${moveX}px, ${moveY}px)`;
+  });
+
+  // ============================================================
+  // 2. FORM VALIDATION (ALL BACKEND LOGIC UNCHANGED)
+  // ============================================================
   const form = document.getElementById('profileForm');
   const fullname = document.getElementById('fullname');
   const email = document.getElementById('email');
@@ -190,9 +551,9 @@
   const bioError = document.getElementById('bioError');
   const avatarError = document.getElementById('avatarError');
   
-  // Bio character counter
   const bioCount = document.getElementById('bioCount');
-  
+
+  // ===== BIO COUNTER =====
   function updateBioCount() {
     const count = bio.value.length;
     bioCount.textContent = count;
@@ -202,11 +563,10 @@
       bioError.textContent = '';
     }
   }
-  
   bio.addEventListener('input', updateBioCount);
   updateBioCount();
-  
-  // Full name validation
+
+  // ===== FULL NAME =====
   function validateFullname() {
     const value = fullname.value.trim();
     if (value.length < 2) {
@@ -220,12 +580,11 @@
     fullnameError.textContent = '';
     return true;
   }
-  
-  // Email validation
+
+  // ===== EMAIL =====
   function validateEmail() {
     const value = email.value.trim();
     const emailRegex = /^[^\s@]+@([^\s@.,]+\.)+[^\s@.,]{2,}$/;
-    
     if (!value) {
       emailError.textContent = 'Email is required';
       return false;
@@ -241,58 +600,51 @@
     emailError.textContent = '';
     return true;
   }
-  
-  // Phone validation
+
+  // ===== PHONE =====
   function validatePhone() {
     const value = phone.value.trim();
-    
     if (value === '') {
       phoneError.textContent = '';
-      return true; // Phone is optional
+      return true;
     }
-    
     const phoneRegex = /^(?:\+91|0)?[6-9]\d{9}$/;
     if (!phoneRegex.test(value)) {
       phoneError.textContent = 'Enter a valid Indian phone number (10 digits, starts with 6-9)';
       return false;
     }
-    
     phoneError.textContent = '';
     return true;
   }
-  
-  // Avatar validation
+
+  // ===== AVATAR =====
   function validateAvatar() {
     if (avatar.files.length === 0) {
       avatarError.textContent = '';
       return true;
     }
-    
     const file = avatar.files[0];
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
-    const maxSize = 2 * 1024 * 1024; // 2MB
-    
+    const maxSize = 2 * 1024 * 1024;
     if (!allowedTypes.includes(file.type)) {
       avatarError.textContent = 'Only JPG, PNG, and GIF images are allowed';
       return false;
     }
-    
     if (file.size > maxSize) {
       avatarError.textContent = 'Image must be less than 2MB';
       return false;
     }
-    
     avatarError.textContent = '';
     return true;
   }
-  
-  // Real-time validation
+
+  // ===== REAL-TIME VALIDATION =====
   fullname.addEventListener('input', validateFullname);
   email.addEventListener('input', validateEmail);
   phone.addEventListener('input', validatePhone);
   avatar.addEventListener('change', validateAvatar);
-  
-  // Form submission
+
+  // ===== FORM SUBMIT =====
   form.addEventListener('submit', function(e) {
     const isFullnameValid = validateFullname();
     const isEmailValid = validateEmail();
@@ -301,19 +653,17 @@
     
     if (!isFullnameValid || !isEmailValid || !isPhoneValid || !isAvatarValid) {
       e.preventDefault();
-      
-      // Scroll to first error
       const firstError = document.querySelector('.error-feedback:not(:empty)');
       if (firstError) {
         firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
   });
-  
-  // Prevent form submission if Google user tries to change email
+
+  // ===== GOOGLE USER EMAIL PROTECTION =====
   const originalEmail = '<%= user ? user.email : "" %>';
   const isGoogleUser = <%= user && user.googleId ? true : false %>;
-  
+
   form.addEventListener('submit', function(e) {
     if (isGoogleUser && email.value.trim() !== originalEmail) {
       e.preventDefault();

@@ -1,11 +1,12 @@
 import handleError from '../../../utils/handleError.js';
 import User from '../../../models/userschema.js';
 import * as service from '../../../service/user/auth.service.js';
-import * as render from './auth.render.controller.js'; // your render file
+import * as render from '../../user/auth/auth.render.controller.js' 
 import UserOtp from '../../../models/UserOtp.js';
 import bcrypt from 'bcrypt';
 import { generateReferralCode } from '../userController.js';
 import { creditWallet } from '../userController.js';
+import { buildSessionUser } from '../../../utils/sessionUser.js';
 
 // ================= HOME =================
 export const getHomePage = async (req, res) => {
@@ -74,12 +75,7 @@ export const postLogin = async (req, res) => {
         req.flash('error', 'Something went wrong');
         return res.redirect('/login');
       }
-
-      req.session.user = {
-        id: user._id,
-        email: user.email,
-        role: user.role || 'user'
-      };
+    req.session.user = buildSessionUser(user);
 
       req.flash('success', 'Logged in successfully');
 
@@ -222,13 +218,8 @@ export const postSignupOtp = async (req, res) => {
 
     delete req.session.userId;
 
-    return res.render('user/Auth/login', {
-      email: null,
-      expiresAt: null,
-      title: 'Verify Email | Z-FOCUS',
-      messages: { success: ['Email verified successfully! Please login.'] }
-    });
-
+    req.flash('success', 'Email verified successfully! Please login.');
+    return res.redirect('/login');
   } catch (error) {
     handleError(res, error, '/signup-verify');
   }
@@ -314,11 +305,10 @@ export const verifyForgotOtp = async (req, res) => {
       });
     }
 
-    // Store email in session
     req.session.resetEmail = email;
     console.log('Session stored with email:', req.session.resetEmail);
     
-    // Redirect to reset password page
+    
     return res.redirect('/reset-password');
 
   } catch (error) {
@@ -398,9 +388,8 @@ export const resetPassword = async (req, res) => {
 
     delete req.session.resetEmail;
 
-    return res.render('user/Auth/login', {
-      messages: { success: ['Password reset successfully. Please login.'] }
-    });
+    req.flash('success', 'Password reset successfully. Please login.');
+    return res.redirect('/login');
 
   } catch (error) {
     console.error('Reset password error:', error);
@@ -421,16 +410,16 @@ export const googleAuth = async (req, res) => {
 
     user = await service.handleGoogleAuth(user);
 
-    req.session.user = {
-      id: req.user._id,
-      email: req.user.email,
-      isVerified: user.isEmailVerified,
-      isDeleted: user.isDeleted,
-      isBlocked: user.isBlocked,
-      referralCode: user.referralCode
-    };
+    req.session.regenerate((err) => {
+      if (err) {
+        console.log(err);
+        req.flash('error', 'Something went wrong');
+        return res.redirect('/login');
+      }
 
-    res.redirect('/');
+      req.session.user = buildSessionUser(user);
+      res.redirect('/');
+    });
   } catch (error) {
     handleError(res, error, '/login');
   }

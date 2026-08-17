@@ -3,241 +3,853 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Customers | Z-Focus</title>
+    <title>Customers | Z-FOCUS Admin</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
 
-    
     <style>
         :root {
-            --deep-black: #050505;
+            --bg-deep: #05070a;
             --gold: #D4AF37;
+            --gold-light: #e8c84a;
+            --gold-dark: #b8960f;
             --gold-glow: rgba(212, 175, 55, 0.3);
             --glass: rgba(255, 255, 255, 0.03);
             --glass-border: rgba(255, 255, 255, 0.08);
-            --text-muted: #a0a0a0;
+            --surface: #0d0d14;
+            --surface-light: #14141e;
+            --text-muted: #6a6a7a;
+            --accent-red: #c0392b;
+            --accent-green: #27ae60;
         }
 
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
         body { 
-            background-color: var(--deep-black); 
+            background: var(--bg-deep); 
             color: #fff; 
             font-family: 'Inter', sans-serif; 
             overflow-x: hidden;
+            min-height: 100vh;
         }
 
+        /* ===== BACKGROUND ===== */
         #bg-moving-layer {
             position: fixed;
-            top: -10%; left: -10%;
-            width: 120%; height: 120%;
-            background: linear-gradient(rgba(5, 5, 5, 0.85), rgba(5, 5, 5, 0.85)), 
-                        url('/images/wallpaperflare.com_wallpaper.jpg');
-            background-size: cover;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(ellipse at 80% 20%, rgba(212, 175, 55, 0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 20% 80%, rgba(255, 255, 255, 0.02) 0%, transparent 40%);
             z-index: -1;
+            transition: transform 0.15s ease-out;
+            pointer-events: none;
         }
 
-        .main-content { margin-left: 240px; min-height: 100vh; display: flex; flex-direction: column; position: relative; }
-        
-        /* Heading & Search Bar */
-        .page-header { padding: 40px; }
-        
-        .btn-add { 
-            background: var(--gold); 
-            color: #000; 
-            border: none; 
-            padding: 10px 22px; 
-            border-radius: 8px; 
-            font-weight: 700; 
-            font-size: 0.85rem; 
+        /* ===== AMBIENT GRID ===== */
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(212, 175, 55, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(212, 175, 55, 0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        .glow-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.15;
+            animation: orbFloat 30s ease-in-out infinite alternate;
+        }
+        .glow-orb.orb-1 {
+            width: 600px;
+            height: 600px;
+            background: rgba(212, 175, 55, 0.06);
+            top: -200px;
+            right: -100px;
+        }
+        .glow-orb.orb-2 {
+            width: 400px;
+            height: 400px;
+            background: rgba(212, 175, 55, 0.04);
+            bottom: -100px;
+            left: -50px;
+            animation-delay: -10s;
+        }
+
+        @keyframes orbFloat {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(50px, -30px) scale(1.2); }
+            100% { transform: translate(-30px, 40px) scale(0.8); }
+        }
+
+        .main-content { 
+            margin-left: 240px; 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            position: relative; 
+        }
+
+        /* ===== TOP BAR ===== */
+        .top-bar {
+            padding: 30px 40px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .top-bar .greeting h4 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin: 0;
+        }
+        .top-bar .greeting h4 span {
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .top-bar .greeting p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin: 2px 0 0;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .btn-gold-outline {
+            background: transparent;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            color: var(--gold);
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-gold-outline:hover {
+            background: rgba(212, 175, 55, 0.1);
+            border-color: var(--gold);
+            transform: translateY(-2px);
+        }
+
+        /* ===== STATS ROW ===== */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            padding: 24px 40px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 20px 24px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .stat-card:hover {
+            border-color: rgba(212, 175, 55, 0.15);
+            transform: translateY(-2px);
+        }
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+
+        .stat-card .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            margin-bottom: 12px;
+        }
+        .stat-card .stat-icon.gold {
+            background: rgba(212, 175, 55, 0.1);
+            color: var(--gold);
+        }
+        .stat-card .stat-icon.green {
+            background: rgba(39, 174, 96, 0.1);
+            color: var(--accent-green);
+        }
+        .stat-card .stat-icon.red {
+            background: rgba(192, 57, 43, 0.1);
+            color: var(--accent-red);
+        }
+        .stat-card .stat-icon.blue {
+            background: rgba(52, 152, 219, 0.1);
+            color: #3498db;
+        }
+
+        .stat-card .stat-number {
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: -1px;
+            display: block;
+            line-height: 1.2;
+        }
+        .stat-card .stat-number.gold-text {
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .stat-card .stat-number.white-text { color: #fff; }
+        .stat-card .stat-number.green-text { color: var(--accent-green); }
+        .stat-card .stat-number.red-text { color: var(--accent-red); }
+
+        .stat-card .stat-label {
+            color: var(--text-muted);
+            font-size: 0.75rem;
             text-transform: uppercase;
             letter-spacing: 1px;
-            transition: 0.3s; 
-            box-shadow: 0 4px 15px var(--gold-glow);
+            font-weight: 600;
+            margin-top: 2px;
+            display: block;
         }
-        .btn-add:hover { 
-            background: #fff; 
-            transform: translateY(-3px); 
-            box-shadow: 0 8px 25px var(--gold-glow);
+
+        /* ===== SEARCH & FILTER BAR ===== */
+        .search-filter-bar {
+            display: flex;
+            gap: 16px;
+            padding: 0 40px 20px;
+            flex-wrap: wrap;
+            align-items: center;
         }
-        
-        .search-container { 
-            background: var(--glass); 
-            backdrop-filter: blur(15px);
-            -webkit-backdrop-filter: blur(15px);
+
+        .search-wrapper {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+            background: var(--surface);
             border: 1px solid var(--glass-border);
-            padding: 15px 25px; 
-            border-radius: 16px; 
-            margin: 0 40px 20px; 
-            display: flex; 
-            align-items: center; 
-            gap: 15px; 
+            border-radius: 14px;
+            transition: all 0.3s ease;
         }
-        .search-input { 
-            background: rgba(0, 0, 0, 0.2); 
-            border: 1px solid var(--glass-border); 
-            color: #fff; 
-            border-radius: 8px; 
-            padding: 8px 15px; 
-            width: 400px; 
-            font-size: 0.9rem; 
+        .search-wrapper:focus-within {
+            border-color: rgba(212, 175, 55, 0.3);
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.05);
         }
-        .search-input:focus {
-            border-color: var(--gold);
+        .search-wrapper i {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+        .search-wrapper input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            padding: 14px 16px 14px 44px;
+            color: #fff;
+            font-size: 0.9rem;
+            font-family: 'Inter', sans-serif;
+        }
+        .search-wrapper input::placeholder {
+            color: rgba(255, 255, 255, 0.2);
+        }
+        .search-wrapper input:focus {
             outline: none;
-            box-shadow: 0 0 10px var(--gold-glow);
         }
-        
-        /* Table Styles */
-        .table-card { 
-            background: var(--glass); 
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
+        .search-wrapper input.is-invalid {
+            color: var(--accent-red);
+        }
+
+        .filter-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: var(--surface);
             border: 1px solid var(--glass-border);
-            border-radius: 20px; 
-            margin: 0 40px 40px; 
-            overflow: hidden; 
+            border-radius: 14px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
         }
-        .table { margin-bottom: 0; color: var(--text-muted); font-size: 0.85rem; }
-        .table thead th { 
-            background: rgba(255, 255, 255, 0.02);
-            border-bottom: 1px solid var(--glass-border); 
-            padding: 18px 20px; 
-            font-weight: 600; 
-            color: var(--gold); 
+        .filter-badge:hover {
+            border-color: rgba(212, 175, 55, 0.2);
+            color: #fff;
+        }
+        .filter-badge .badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--gold);
+            display: inline-block;
+        }
+
+        #searchError {
+            color: var(--accent-red);
+            font-size: 0.8rem;
+            padding: 0 40px 12px;
+            display: none;
+        }
+
+        /* ===== CUSTOMER GRID (Card Layout) ===== */
+        .customer-grid {
+            padding: 0 40px 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 20px;
+        }
+
+        .customer-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 24px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .customer-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 20px;
+            padding: 1px;
+            background: linear-gradient(135deg, transparent 40%, rgba(212, 175, 55, 0.05) 50%, transparent 60%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .customer-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(212, 175, 55, 0.15);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+        .customer-card:hover::after {
+            opacity: 1;
+        }
+
+        .customer-card .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .customer-card .avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.1), rgba(212, 175, 55, 0.02));
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--gold);
+            flex-shrink: 0;
+        }
+
+        .customer-card .card-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .customer-card .card-actions button {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            background: transparent;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .customer-card .card-actions button:hover {
+            border-color: rgba(212, 175, 55, 0.3);
+            color: var(--gold);
+            background: rgba(212, 175, 55, 0.05);
+        }
+        .customer-card .card-actions button.danger:hover {
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+            background: rgba(192, 57, 43, 0.05);
+        }
+
+        .customer-card .customer-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 2px;
+            display: block;
+        }
+        .customer-card .customer-email {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 14px;
+        }
+
+        .customer-card .card-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding: 14px 0;
+            border-top: 1px solid var(--glass-border);
+            border-bottom: 1px solid var(--glass-border);
+            margin-bottom: 14px;
+        }
+
+        .customer-card .detail-item .detail-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            display: block;
+        }
+        .customer-card .detail-item .detail-value {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #fff;
+            display: block;
+            margin-top: 2px;
+        }
+        .customer-card .detail-item .detail-value.gold {
+            color: var(--gold);
+        }
+        .customer-card .detail-item .detail-value.green {
+            color: var(--accent-green);
+        }
+        .customer-card .detail-item .detail-value.red {
+            color: var(--accent-red);
+        }
+
+        .customer-card .card-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .customer-card .status-badge {
+            padding: 4px 14px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
         }
-        .table tbody td { border-bottom: 1px solid var(--glass-border); padding: 18px 20px; vertical-align: middle; }
-        .table-dark { --bs-table-bg: transparent; }
-        
-        /* Status Pills */
-        .status-pill { padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; border: 1px solid transparent; display: flex; align-items: center; width: fit-content; gap: 6px; }
-        .status-active { background: rgba(0, 184, 148, 0.1); color: #00b894; border-color: #00b89433; }
-        .status-blocked { background: rgba(255, 82, 82, 0.1); color: #ff5252; border-color: #ff525233; }
-        .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-
-        .action-btn { color: var(--text-muted); background: none; border: none; font-size: 1.1rem; margin-left: 8px; transition: 0.2s; }
-        .action-btn:hover { color: var(--gold); transform: scale(1.1); }
-        .btn-delete:hover { color: #ff5252; }
-
-        /* Pagination */
-        .pagination-container { display: flex; justify-content: center; gap: 8px; margin-bottom: 40px; }
-        .page-btn { 
-            width: 35px; height: 35px; 
-            display: flex; align-items: center; justify-content: center; 
-            background: var(--glass); 
-            color: #fff; 
-            border: 1px solid var(--glass-border); 
-            border-radius: 8px; 
-            text-decoration: none; 
-            font-size: 0.8rem; 
-            transition: 0.3s;
+        .status-badge.active {
+            background: rgba(39, 174, 96, 0.1);
+            color: var(--accent-green);
+            border: 1px solid rgba(39, 174, 96, 0.2);
         }
-        .page-btn:hover { border-color: var(--gold); color: var(--gold); }
-        .page-btn.active { background: var(--gold); color: #000; border-color: var(--gold); font-weight: bold; }
+        .status-badge.blocked {
+            background: rgba(192, 57, 43, 0.1);
+            color: var(--accent-red);
+            border: 1px solid rgba(192, 57, 43, 0.2);
+        }
+        .status-badge .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+            display: inline-block;
+        }
 
-        .form-check-input:checked { background-color: var(--gold); border-color: var(--gold); }
+        .customer-card .toggle-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        /* Custom Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 30px;
+            border: 1px solid var(--glass-border);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+        .toggle-switch .knob {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .toggle-switch.active {
+            background: rgba(212, 175, 55, 0.2);
+            border-color: var(--gold);
+        }
+        .toggle-switch.active .knob {
+            left: 20px;
+            background: var(--gold);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+        }
+        .toggle-switch:hover {
+            border-color: rgba(212, 175, 55, 0.3);
+        }
+
+        /* ===== PAGINATION ===== */
+        .pagination-wrap {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 40px 40px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .pagination-info {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+        .pagination-info strong {
+            color: #fff;
+        }
+
+        .pagination-list {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .page-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .page-btn:hover {
+            border-color: rgba(212, 175, 55, 0.3);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+        .page-btn.active {
+            background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+            border-color: var(--gold);
+            color: #000;
+            font-weight: 800;
+            box-shadow: 0 4px 20px rgba(212, 175, 55, 0.2);
+        }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            grid-column: 1 / -1;
+        }
+        .empty-state .empty-icon {
+            font-size: 4rem;
+            color: rgba(255, 255, 255, 0.04);
+            display: block;
+            margin-bottom: 16px;
+        }
+        .empty-state h5 {
+            color: rgba(255, 255, 255, 0.3);
+            font-weight: 300;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1200px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 992px) {
+            .main-content { margin-left: 0; }
+            .top-bar { padding: 20px 20px 0; flex-direction: column; align-items: flex-start; }
+            .stats-row { padding: 16px 20px; grid-template-columns: repeat(2, 1fr); }
+            .search-filter-bar { padding: 0 20px 16px; flex-direction: column; }
+            .search-wrapper { min-width: 100%; }
+            .customer-grid { padding: 0 20px 20px; grid-template-columns: 1fr; }
+            .pagination-wrap { padding: 0 20px 30px; flex-direction: column; text-align: center; }
+            #searchError { padding: 0 20px 10px; }
+        }
+
+        @media (max-width: 576px) {
+            .stats-row { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .stat-card { padding: 14px 16px; }
+            .stat-card .stat-number { font-size: 1.5rem; }
+            .customer-card { padding: 18px; }
+            .customer-card .card-details { grid-template-columns: 1fr 1fr; gap: 8px; }
+            .top-bar .greeting h4 { font-size: 1.3rem; }
+            .filter-badge { font-size: 0.7rem; padding: 8px 14px; }
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 10px; }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .customer-card {
+            animation: fadeUp 0.4s ease backwards;
+        }
+        .customer-card:nth-child(1) { animation-delay: 0.05s; }
+        .customer-card:nth-child(2) { animation-delay: 0.1s; }
+        .customer-card:nth-child(3) { animation-delay: 0.15s; }
+        .customer-card:nth-child(4) { animation-delay: 0.2s; }
+        .customer-card:nth-child(5) { animation-delay: 0.25s; }
+        .customer-card:nth-child(6) { animation-delay: 0.3s; }
+        .customer-card:nth-child(7) { animation-delay: 0.35s; }
+        .customer-card:nth-child(8) { animation-delay: 0.4s; }
     </style>
 </head>
 <body>
 
+    <!-- Background -->
     <div id="bg-moving-layer"></div>
+    <div class="grid-overlay"></div>
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
 
     <%- include('../partials/adminSidebar') %>
 
     <div class="main-content">
         <%- include('../partials/adminHeader') %>
 
-        <div class="page-header d-flex justify-content-between align-items-end">
-            <div>
-                <h4 class="mb-1 fw-bold">Customers</h4>
-                <p class="text-muted small mb-0">View and manage your customer base.</p>
+        <!-- ===== TOP BAR ===== -->
+        <div class="top-bar">
+            <div class="greeting">
+                <h4>👥 Customer <span>Directory</span></h4>
+                <p>Manage and monitor your customer community</p>
+            </div>
+            <div class="top-actions">
+                <button class="btn-gold-outline" onclick="window.location.href='/admin/customers/export'">
+                    <i class="bi bi-download"></i> Export
+                </button>
+                <button class="btn-gold-outline" onclick="window.location.reload()">
+                    <i class="bi bi-arrow-clockwise"></i> Refresh
+                </button>
             </div>
         </div>
 
-        <div class="search-container">
-            <input type="text" id="customerSearch" class="search-input" placeholder="Search by name or email..." onkeyup="filterTable()">
-            <!-- <span class="text-secondary ms-auto small"><i class="bi bi-funnel me-1"></i> Filters</span> -->
-            <span class="text-secondary small" id="customerCount"><%= customers.length %> customers found</span>
+        <!-- ===== STATS ROW ===== -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-icon gold"><i class="bi bi-people"></i></div>
+                <span class="stat-number gold-text"><%= customers ? customers.length : 0 %></span>
+                <span class="stat-label">Total Customers</span>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green"><i class="bi bi-person-check"></i></div>
+                <span class="stat-number green-text">
+                    <%= customers ? customers.filter(c => !c.isBlocked).length : 0 %>
+                </span>
+                <span class="stat-label">Active Users</span>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon red"><i class="bi bi-person-x"></i></div>
+                <span class="stat-number red-text">
+                    <%= customers ? customers.filter(c => c.isBlocked).length : 0 %>
+                </span>
+                <span class="stat-label">Blocked Users</span>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon blue"><i class="bi bi-coin"></i></div>
+                <span class="stat-number white-text">
+                    ₹<%= customers ? customers.reduce((sum, c) => sum + (c.totalSpend || 0), 0).toLocaleString() : '0' %>
+                </span>
+                <span class="stat-label">Total Revenue</span>
+            </div>
         </div>
 
-        <div class="table-card">
-            <table class="table table-dark" id="customerTable">
-                <thead>
-                    <tr>
-                        <th>Customer</th>
-                        <th>Status</th>
-                        <th>Orders</th>
-                        <th>Total Spent</th>
-                        <th>Join Date</th>
-                        <th>Block/UnBlock</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <% if (customers && customers.length > 0) { %>
-                        <% customers.forEach(user => { %>
-                        <tr id="row-<%= user._id %>">
-                            <td>
-                                <div class="fw-semibold text-white name-cell"><%= user.name %></div>
-                                <div class="small text-muted email-cell"><%= user.email %></div>
-                            </td>
-                            <td>
-                                <div id="status-<%= user._id %>" class="status-pill <%= user.isBlocked ? 'status-blocked' : 'status-active' %>">
+        <!-- ===== SEARCH BAR ===== -->
+        <div class="search-filter-bar">
+            <div class="search-wrapper">
+                <i class="bi bi-search"></i>
+                <input type="text" id="customerSearch" placeholder="Search customers by name or email..." onkeyup="filterTable()">
+            </div>
+            <span class="filter-badge">
+                <span class="badge-dot"></span>
+                <span id="customerCount"><%= customers ? customers.length : 0 %></span> customers
+            </span>
+        </div>
+        <div id="searchError">
+            <i class="bi bi-exclamation-circle me-1"></i>
+            Only letters, numbers, spaces, and email symbols (@, ., -) are allowed.
+        </div>
+
+        <div class="customer-grid" id="customerGrid">
+            <% if (customers && customers.length > 0) { %>
+                <% customers.forEach(user => { %>
+                    <div class="customer-card" id="row-<%= user._id %>">
+                        <div class="card-top">
+                            <div class="avatar">
+                                <%= user.name.charAt(0).toUpperCase() %>
+                            </div>
+                            <div class="card-actions">
+                                <button onclick="deleteCustomer('<%= user._id %>')" class="danger" title="Delete Customer">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <span class="customer-name name-cell"><%= user.name %></span>
+                        <span class="customer-email email-cell"><%= user.email %></span>
+
+                        <div class="card-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Orders</span>
+                                <span class="detail-value"><%= user.orderCount || 0 %></span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Total Spend</span>
+                                <span class="detail-value gold">₹<%= user.totalSpend ? user.totalSpend.toLocaleString() : '0' %></span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Joined</span>
+                                <span class="detail-value" style="font-size:0.8rem;font-weight:400;color:var(--text-muted);">
+                                    <%= new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %>
+                                </span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Status</span>
+                                <span id="status-<%= user._id %>" class="status-badge <%= user.isBlocked ? 'blocked' : 'active' %>">
                                     <span class="dot"></span> <%= user.isBlocked ? 'Blocked' : 'Active' %>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="card-bottom">
+                            <div class="toggle-wrap">
+                                <span style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.5px;">
+                                    <%= user.isBlocked ? 'Blocked' : 'Active' %>
+                                </span>
+                                <div class="toggle-switch <%= !user.isBlocked ? 'active' : '' %>" 
+                                     onclick="toggleBlock('<%= user._id %>')"
+                                     id="toggle-<%= user._id %>">
+                                    <div class="knob"></div>
                                 </div>
-                            </td>
-                            <td><%= user.orderCount || 0 %></td>
-                            <td class="text-white">₹<%= user.totalSpent ? user.totalSpent.toLocaleString() : '0.00' %></td>
-                            <td><%= new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %></td>
-                            <td>
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" 
-                                           <%= !user.isBlocked ? 'checked' : '' %> 
-                                           onclick="toggleBlock('<%= user._id %>')">
-                                </div>
-                            </td>
-                            <td>
-                                <button class="action-btn btn-delete" onclick="deleteCustomer('<%= user._id %>')" title="Delete"><i class="bi bi-trash"></i></button>
-                            </td>
-                        </tr>
-                        <% }) %>
-                    <% } else { %>
-                        <tr>
-                            <td colspan="7" class="text-center py-5 text-muted">No customers found in database.</td>
-                        </tr>
-                    <% } %>
-                </tbody>
-            </table>
+                            </div>
+                            <span style="font-size:0.65rem;color:var(--text-muted);">
+                                <i class="bi bi-clock"></i> <%= new Date(user.createdAt).toLocaleDateString() %>
+                            </span>
+                        </div>
+                    </div>
+                <% }) %>
+            <% } else { %>
+                <div class="empty-state">
+                    <i class="bi bi-people empty-icon"></i>
+                    <h5>No customers found in your database</h5>
+                </div>
+            <% } %>
         </div>
 
-        <div class="pagination-container">
-            <% if (currentPage > 1) { %>
-                <a href="?page=<%= currentPage - 1 %>" class="page-btn">
-                    <i class="bi bi-chevron-left"></i>
-                </a>
-            <% } %>
+        
+        <div class="pagination-wrap">
+            <div class="pagination-info">
+                Showing <strong><%= (currentPage - 1) * 12 + 1 %></strong> – 
+                <strong><%= Math.min(currentPage * 12, customers ? customers.length : 0) %></strong> 
+                of <strong><%= customers ? customers.length : 0 %></strong> customers
+            </div>
+            <div class="pagination-list">
+                <% if (currentPage > 1) { %>
+                    <a href="?page=<%= currentPage - 1 %>" class="page-btn">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                <% } %>
 
-            <% for (let i = 1; i <= totalPages; i++) { %>
-                <a href="?page=<%= i %>" 
-                class="page-btn <%= currentPage === i ? 'active' : '' %>">
-                    <%= i %>
-                </a>
-            <% } %>
+                <% for (let i = 1; i <= totalPages; i++) { %>
+                    <a href="?page=<%= i %>" 
+                       class="page-btn <%= currentPage === i ? 'active' : '' %>">
+                        <%= i %>
+                    </a>
+                <% } %>
 
-            <% if (currentPage < totalPages) { %>
-                <a href="?page=<%= currentPage + 1 %>" class="page-btn">
-                    <i class="bi bi-chevron-right"></i>
-                </a>
-            <% } %>
+                <% if (currentPage < totalPages) { %>
+                    <a href="?page=<%= currentPage + 1 %>" class="page-btn">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                <% } %>
+            </div>
         </div>
 
         <%- include('../partials/adminFooter') %>
     </div>
 
     <script>
-        // Background movement effect logic from A
+        // ===== BACKGROUND MOVEMENT =====
         document.addEventListener('mousemove', (e) => {
             const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
             const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
@@ -245,36 +857,47 @@
             if(bg) bg.style.transform = `translate(${moveX}px, ${moveY}px)`;
         });
 
-        // 1. DYNAMIC SEARCH FILTER
+        // ===== SEARCH FILTER =====
         function filterTable() {
             const input = document.getElementById("customerSearch");
+            const errorMsg = document.getElementById("searchError");
             const filter = input.value.toLowerCase();
-            const table = document.getElementById("customerTable");
-            const tr = table.getElementsByTagName("tr");
+            const cards = document.querySelectorAll(".customer-card");
             let count = 0;
 
-            for (let i = 1; i < tr.length; i++) {
-                const name = tr[i].querySelector(".name-cell")?.textContent.toLowerCase() || "";
-                const email = tr[i].querySelector(".email-cell")?.textContent.toLowerCase() || "";
-                
+            const validPattern = /^[a-zA-Z0-9@._\-\s]*$/;
+            const isValid = validPattern.test(input.value);
+
+            if (errorMsg) {
+                errorMsg.style.display = isValid ? "none" : "block";
+            }
+            input.classList.toggle("is-invalid", !isValid);
+
+            if (!isValid) {
+                return;
+            }
+
+            cards.forEach(card => {
+                const name = card.querySelector(".name-cell")?.textContent.toLowerCase() || "";
+                const email = card.querySelector(".email-cell")?.textContent.toLowerCase() || "";
+
                 if (name.includes(filter) || email.includes(filter)) {
-                    tr[i].style.display = "";
+                    card.style.display = "";
                     count++;
                 } else {
-                    tr[i].style.display = "none";
+                    card.style.display = "none";
                 }
-            }
-            document.getElementById("customerCount").innerText = `${count} customers found`;
+            });
+
+            document.getElementById("customerCount").innerText = count;
         }
 
-        // 2. DYNAMIC BLOCK/UNBLOCK (AJAX) with SweetAlert Confirmation
+        // ===== TOGGLE BLOCK =====
         async function toggleBlock(userId) {
-            const checkbox = event.target;
-            const willBlock = !checkbox.checked; // If checkbox is unchecked, we are blocking
+            const toggle = document.getElementById(`toggle-${userId}`);
+            const isCurrentlyActive = toggle.classList.contains('active');
+            const willBlock = isCurrentlyActive;
             const actionText = willBlock ? "Block" : "Unblock";
-
-            // Prevent immediate toggle until confirmed
-            checkbox.checked = !checkbox.checked; 
 
             Swal.fire({
                 title: `${actionText} User?`,
@@ -284,7 +907,7 @@
                 confirmButtonColor: '#D4AF37',
                 cancelButtonColor: '#1e222d',
                 confirmButtonText: `Yes, ${actionText}!`,
-                background: '#0f1218',
+                background: '#0a0a0a',
                 color: '#fff'
             }).then(async (result) => {
                 if (result.isConfirmed) {
@@ -293,24 +916,33 @@
                         const data = await response.json();
 
                         if (data.success) {
-                            // Update UI status
-                            checkbox.checked = !data.isBlocked;
+                           
+                            const isBlocked = data.isBlocked;
+
+                            toggle.classList.toggle('active', !isBlocked);
+
                             const statusPill = document.getElementById(`status-${userId}`);
                             if (data.isBlocked) {
-                                statusPill.className = 'status-pill status-blocked';
+                                statusPill.className = 'status-badge blocked';
                                 statusPill.innerHTML = '<span class="dot"></span> Blocked';
                             } else {
-                                statusPill.className = 'status-pill status-active';
+                                statusPill.className = 'status-badge active';
                                 statusPill.innerHTML = '<span class="dot"></span> Active';
+                            }
+
+                            // Update toggle label
+                            const label = toggle.closest('.toggle-wrap').querySelector('span');
+                            if (label) {
+                                label.textContent = isBlocked ? 'Blocked' : 'Active';
                             }
 
                             Swal.fire({
                                 title: 'Updated!',
-                                text: `Customer has been ${actionText.toLowerCase()}ed.`,
+                                text: `Customer has been ${actionText.toLowerCase()}ed successfully.`,
                                 icon: 'success',
                                 timer: 1500,
                                 showConfirmButton: false,
-                                background: '#0f1218',
+                                background: '#0a0a0a',
                                 color: '#fff'
                             });
                         }
@@ -319,46 +951,67 @@
                         Swal.fire({
                             icon: 'error',
                             title: 'Error',
-                            text: 'Failed to update status',
-                            background: '#0f1218',
-                            color: '#fff'
+                            text: 'Failed to update customer status',
+                            background: '#0a0a0a',
+                            color: '#fff',
+                            confirmButtonColor: '#D4AF37'
                         });
                     }
                 }
             });
         }
 
-        // 3. DYNAMIC DELETE (AJAX) - Styled to match Code A's SweetAlert
+        // ===== DELETE CUSTOMER =====
         function deleteCustomer(userId) {
             Swal.fire({
-                title: 'Are you sure?',
-                text: "This customer will be permanently removed!",
+                title: 'Delete Customer?',
+                text: "This customer and all their data will be permanently removed!",
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#D4AF37',
                 cancelButtonColor: '#1e222d',
-                confirmButtonText: 'Yes, delete it!',
-                background: '#0f1218',
+                confirmButtonText: 'Yes, delete!',
+                background: '#0a0a0a',
                 color: '#fff'
             }).then(async (result) => {
                 if (result.isConfirmed) {
                     try {
                         const response = await fetch(`/admin/customers/delete/${userId}`, { method: 'DELETE' });
                         if (response.ok) {
-                            document.getElementById(`row-${userId}`).remove();
+                            const card = document.getElementById(`row-${userId}`);
+                            card.style.display = 'none';
+                            
+                            // Update count
+                            const visibleCards = document.querySelectorAll('.customer-card:not([style*="display: none"])').length;
+                            document.getElementById("customerCount").innerText = visibleCards;
+
                             Swal.fire({
                                 title: 'Deleted!',
                                 icon: 'success',
-                                background: '#0f1218',
+                                timer: 1500,
+                                showConfirmButton: false,
+                                background: '#0a0a0a',
                                 color: '#fff'
                             });
+
+                            if (visibleCards === 0) {
+                                location.reload();
+                            }
                         }
                     } catch (err) {
-                        alert("Error deleting customer");
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'Failed to delete customer',
+                            background: '#0a0a0a',
+                            color: '#fff',
+                            confirmButtonColor: '#D4AF37'
+                        });
                     }
                 }
-            })
+            });
         }
+
     </script>
 </body>
 </html>

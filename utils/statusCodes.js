@@ -33,6 +33,7 @@ export const STATUS_CODES = {
   ORDER_CANCELLED: 'Cancelled',
   ORDER_RETURN_REQUESTED: 'Return Requested',
   ORDER_RETURNED: 'Returned',
+  ORDER_PARTIALLY_CANCELLED: 'Partially Cancelled',
   
   // Payment Status
   PAYMENT_PENDING: 'Pending',

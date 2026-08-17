@@ -3,13 +3,13 @@ import { transporter } from './mailer.js'
 export const sendOtpEmail = async (email, otp) => {
   try {
     await transporter.sendMail({
-      from: `"My App" <${process.env.MAIL_USER}>`,
+      from: `"Z-Focus" <${process.env.MAIL_USER}>`,
       to: email,
       subject: 'Your verification code',
       html: `
         <h2>Your OTP</h2>
         <p><b>${otp}</b></p>
-        <p>Valid for 3 minutes</p>
+        <p>Valid for 1 minutes</p>
       `,
     })
 

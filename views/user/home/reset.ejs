@@ -7,27 +7,381 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
   <link rel="stylesheet" href="/css/style.css">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
   <style>
-    /* Makes the eye icon look clickable */
+    /* ===== THEME ===== */
+    :root {
+      --deep-black: #050505;
+      --gold: #D4AF37;
+      --glass: rgba(255, 255, 255, 0.03);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-muted: #b0b0b0;
+    }
+
+    * { color-scheme: dark; }
+
+    body {
+      background: var(--deep-black);
+      color: #ffffff;
+      font-family: 'Outfit', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ===== BACKGROUND ===== */
+    #bg-moving-layer {
+      position: fixed;
+      top: -10%;
+      left: -10%;
+      width: 120%;
+      height: 120%;
+      background: linear-gradient(rgba(5, 5, 5, 0.9), rgba(5, 5, 5, 0.9)),
+                  url('/images/wallpaperflare.com_wallpaper.jpg');
+      background-size: cover;
+      background-position: center;
+      z-index: -1;
+      transition: transform 0.1s ease-out;
+    }
+
+    /* ===== GLASS CARD ===== */
+    .glass-card {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 2rem;
+      transition: all 0.3s ease;
+      height: 100%;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(212, 175, 55, 0.15);
+    }
+
+    /* ===== PAGE HEADER ===== */
+    .page-title {
+      font-weight: 800;
+      font-size: 1.8rem;
+      background: linear-gradient(135deg, #ffffff 60%, var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .page-subtitle {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 0.25rem;
+    }
+
+    /* ===== BACK BUTTON ===== */
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 400;
+      transition: all 0.3s ease;
+      padding: 8px 16px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid transparent;
+    }
+
+    .back-btn:hover {
+      color: var(--gold);
+      border-color: var(--glass-border);
+      background: rgba(255, 255, 255, 0.05);
+      transform: translateX(-3px);
+    }
+
+    /* ===== FORM CONTROLS ===== */
+    .form-control {
+      background: rgba(255, 255, 255, 0.04) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border) !important;
+      border-radius: 12px !important;
+      color: #ffffff !important;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+    }
+
+    .form-control:focus {
+      border-color: var(--gold) !important;
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15) !important;
+      background: rgba(255, 255, 255, 0.06) !important;
+    }
+
+    .form-control.is-invalid {
+      border-color: #dc3545 !important;
+      box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.15) !important;
+    }
+
+    .form-label {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 0.85rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    .form-label .text-danger {
+      color: #dc3545 !important;
+    }
+
+    /* ===== INPUT GROUP ===== */
+    .input-group {
+      position: relative;
+    }
+
+    .input-group .form-control {
+      border-radius: 12px 0 0 12px !important;
+    }
+
     .input-group-text {
+      background: rgba(255, 255, 255, 0.04) !important;
+      border: 1px solid var(--glass-border) !important;
+      border-left: none !important;
+      border-radius: 0 12px 12px 0 !important;
+      color: var(--text-muted) !important;
       cursor: pointer;
+      padding: 12px 16px;
+      transition: all 0.3s ease;
+    }
+
+    .input-group-text:hover {
+      color: var(--gold) !important;
+      background: rgba(255, 255, 255, 0.06) !important;
+    }
+
+    .input-group-text i {
+      font-size: 1.1rem;
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn-gold {
+      background: var(--gold);
+      border: none;
+      color: #000;
+      font-weight: 700;
+      padding: 10px 32px;
+      border-radius: 12px;
+      transition: all 0.3s ease;
+      font-size: 0.9rem;
+    }
+
+    .btn-gold:hover {
+      background: #c5a030;
+      color: #000;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(212, 175, 55, 0.25);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      color: #ffffff;
+      padding: 10px 28px;
+      border-radius: 12px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      transform: translateY(-2px);
+    }
+
+    /* ===== ALERTS ===== */
+    .alert {
+      border-radius: 12px;
+      border: none;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 14px 20px;
+      margin-bottom: 1.5rem;
+    }
+
+    .alert-danger {
+      background: rgba(220, 53, 69, 0.12);
+      border: 1px solid rgba(220, 53, 69, 0.2);
+      color: #f8d7da;
+    }
+
+    .alert-success {
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.2);
+      color: #86efac;
+    }
+
+    .alert .btn-close {
+      filter: invert(1) brightness(2);
+      opacity: 0.5;
+    }
+
+    .alert .btn-close:hover {
+      opacity: 1;
+    }
+
+    /* ===== INVALID FEEDBACK ===== */
+    .invalid-feedback {
+      font-size: 0.8rem;
+      margin-top: 0.35rem;
+      color: #f87171;
+      font-weight: 400;
+    }
+
+    /* ===== PASSWORD STRENGTH ===== */
+    .password-strength {
+      margin-top: 0.5rem;
+    }
+
+    .password-strength .progress {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 50px;
+      height: 4px;
+      overflow: hidden;
+    }
+
+    .password-strength .progress-bar {
+      transition: width 0.3s ease;
+      border-radius: 50px;
+    }
+
+    .password-strength small {
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    /* ===== SECURITY TIPS ===== */
+    .tip-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .tip-item:last-child {
+      border-bottom: none;
+    }
+
+    .tip-item .icon {
+      font-size: 1rem;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .tip-item .icon.success {
+      color: #22c55e;
+    }
+
+    .tip-item .icon.warning {
+      color: #fbbf24;
+    }
+
+    .tip-item .text {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 400;
+    }
+
+    /* ===== DIVIDER ===== */
+    .divider-gold {
+      border: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.15), transparent);
+      margin: 1.25rem 0;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      .glass-card {
+        padding: 1.25rem;
+      }
+
+      .page-title {
+        font-size: 1.4rem;
+      }
+
+      .form-control {
+        padding: 10px 14px;
+        font-size: 0.9rem;
+      }
+
+      .input-group-text {
+        padding: 10px 14px;
+      }
+
+      .btn-gold,
+      .btn-ghost {
+        padding: 8px 20px;
+        font-size: 0.85rem;
+      }
+    }
+
+    @media (max-width: 576px) {
+      .glass-card {
+        padding: 1rem;
+      }
+
+      .page-title {
+        font-size: 1.2rem;
+      }
+
+      .d-flex.justify-content-end {
+        flex-direction: column-reverse;
+        gap: 8px;
+      }
+
+      .d-flex.justify-content-end .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    .text-gold {
+      color: var(--gold) !important;
+    }
+    .text-muted {
+      color: var(--text-muted) !important;
     }
   </style>
 </head>
 <body>
 
+<!-- ===== BACKGROUND ===== -->
+<div id="bg-moving-layer"></div>
+
+<!-- ===== HEADER ===== -->
 <%- include('../../partials/userHeader') %>
 
-<main class="container py-5">
+<!-- ===== MAIN CONTENT ===== -->
+<main class="container py-4">
+
+  <!-- ===== PAGE HEADER ===== -->
   <div class="d-flex align-items-center gap-3 mb-4">
-    <a href="/profile" class="btn btn-sm btn-dark rounded-circle">
-      <i class="bi bi-arrow-left"></i>
+    <a href="/profile" class="back-btn">
+      <i class="bi bi-arrow-left"></i> Back
     </a>
-    <h3 class="mb-0 fw-bold">Security Settings</h3>
+    <div>
+      <h1 class="page-title mb-0">Security Settings</h1>
+      <p class="page-subtitle">Update your password and secure your account</p>
+    </div>
   </div>
 
-  <!-- ✅ FLASH MESSAGE (ONLY ADDITION) -->
+  <!-- ===== FLASH MESSAGES ===== -->
   <% if (error && error.length) { %>
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
       <i class="bi bi-exclamation-triangle-fill me-2"></i>
@@ -43,91 +397,142 @@
       <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
   <% } %>
-  <!-- ✅ END FLASH MESSAGE -->
 
+  <!-- ===== MAIN GRID ===== -->
   <div class="row g-4">
+
+    <!-- ===== CHANGE PASSWORD FORM ===== -->
     <div class="col-lg-8">
-      <div class="glass-card p-4">
-        <h5 class="fw-bold mb-4">
-          <i class="bi bi-lock me-2 text-success"></i>
-          Change Password
+      <div class="glass-card">
+        <h5 class="fw-bold mb-4 text-gold" style="font-size: 1.1rem;">
+          <i class="bi bi-lock me-2"></i> Change Password
         </h5>
 
-        <form action="/change" method="POST" id="passwordForm">
+        <form action="/change" method="POST" id="passwordForm" novalidate>
+
+          <!-- Current Password -->
           <div class="mb-3">
-            <label class="form-label text-secondary">Current Password</label>
+            <label class="form-label">Current Password <span class="text-danger">*</span></label>
             <div class="input-group">
-              <input type="password" name="currentPassword"
-                class="form-control bg-transparent text-light border-secondary">
-              <span class="input-group-text bg-transparent border-secondary text-secondary toggle-password">
+              <input type="password" name="currentPassword" id="currentPassword"
+                class="form-control" placeholder="Enter your current password" required>
+              <span class="input-group-text toggle-password">
                 <i class="bi bi-eye"></i>
               </span>
             </div>
+            <div class="invalid-feedback" id="currentError"></div>
           </div>
 
+          <!-- New Password -->
           <div class="mb-3">
-            <label class="form-label text-secondary">New Password</label>
+            <label class="form-label">New Password <span class="text-danger">*</span></label>
             <div class="input-group">
               <input type="password" name="newPassword" id="newPassword"
-                class="form-control bg-transparent text-light border-secondary">
-              <span class="input-group-text bg-transparent border-secondary text-secondary toggle-password">
+                class="form-control" placeholder="Enter new password" required>
+              <span class="input-group-text toggle-password">
                 <i class="bi bi-eye"></i>
               </span>
             </div>
+            <div id="passwordStrength"></div>
+            <div class="invalid-feedback" id="newError"></div>
           </div>
 
+          <!-- Confirm Password -->
           <div class="mb-4">
-            <label class="form-label text-secondary">Confirm New Password</label>
+            <label class="form-label">Confirm New Password <span class="text-danger">*</span></label>
             <div class="input-group">
               <input type="password" name="confirmPassword" id="confirmPassword"
-                class="form-control bg-transparent text-light border-secondary">
-              <span class="input-group-text bg-transparent border-secondary text-secondary toggle-password">
+                class="form-control" placeholder="Confirm your new password" required>
+              <span class="input-group-text toggle-password">
                 <i class="bi bi-eye"></i>
               </span>
             </div>
+            <div class="invalid-feedback" id="confirmError"></div>
           </div>
 
+          <!-- Buttons -->
           <div class="d-flex justify-content-end gap-3">
-            <a href="/profile" class="btn btn-outline-secondary">Cancel</a>
-            <button type="submit" class="btn btn-danger px-4">Update Password</button>
+            <a href="/profile" class="btn-ghost">
+              <i class="bi bi-x-lg"></i> Cancel
+            </a>
+            <button type="submit" class="btn-gold">
+              <i class="bi bi-check-lg"></i> Update Password
+            </button>
           </div>
+
         </form>
       </div>
     </div>
 
+    <!-- ===== SECURITY TIPS SIDEBAR ===== -->
     <div class="col-lg-4">
-      <div class="glass-card p-4">
-        <h6 class="fw-bold mb-3">
-          <i class="bi bi-shield-check me-2 text-info"></i>
-          Security Tips
+      <div class="glass-card">
+        <h6 class="fw-bold mb-3 text-gold" style="font-size: 0.95rem;">
+          <i class="bi bi-shield-check me-2"></i> Security Tips
         </h6>
-        <ul class="list-unstyled small text-secondary mb-0">
-          <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Use at least 12 characters</li>
-          <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Include uppercase and lowercase</li>
-          <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Add numbers and symbols</li>
-          <li><i class="bi bi-exclamation-circle-fill text-warning me-2"></i>Avoid personal info</li>
-        </ul>
+
+        <div class="tip-item">
+          <span class="icon success"><i class="bi bi-check-circle-fill"></i></span>
+          <span class="text">Use at least 12 characters</span>
+        </div>
+
+        <div class="tip-item">
+          <span class="icon success"><i class="bi bi-check-circle-fill"></i></span>
+          <span class="text">Include uppercase and lowercase letters</span>
+        </div>
+
+        <div class="tip-item">
+          <span class="icon success"><i class="bi bi-check-circle-fill"></i></span>
+          <span class="text">Add numbers and special symbols</span>
+        </div>
+
+        <div class="tip-item">
+          <span class="icon warning"><i class="bi bi-exclamation-circle-fill"></i></span>
+          <span class="text">Avoid using personal information</span>
+        </div>
+
+        <hr class="divider-gold">
+
+        <div class="d-flex align-items-start gap-3">
+          <i class="bi bi-info-circle text-gold" style="font-size: 1.2rem; margin-top: 2px;"></i>
+          <div>
+            <small class="text-muted" style="font-size: 0.8rem;">
+              A strong password helps protect your account from unauthorized access.
+            </small>
+          </div>
+        </div>
       </div>
     </div>
+
   </div>
+
 </main>
 
+<!-- ===== FOOTER ===== -->
 <%- include('../../partials/footer') %>
+
+<!-- ===== SCRIPTS ===== -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
-  setTimeout(function() {
-    document.querySelectorAll('.alert').forEach(alert => {
-      const bsAlert = new bootstrap.Alert(alert);
-      bsAlert.close();
-    });
-  }, 5000);
-  // Toggle password visibility
+  // ============================================================
+  // 1. PARALLAX BACKGROUND
+  // ============================================================
+  document.addEventListener('mousemove', (e) => {
+    const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
+    const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
+    const bg = document.getElementById('bg-moving-layer');
+    if (bg) bg.style.transform = `translate(${moveX}px, ${moveY}px)`;
+  });
+
+  // ============================================================
+  // 2. TOGGLE PASSWORD VISIBILITY
+  // ============================================================
   document.querySelectorAll('.toggle-password').forEach(button => {
     button.addEventListener('click', function () {
       const input = this.parentElement.querySelector('input');
       const icon = this.querySelector('i');
-      
+
       if (input.type === 'password') {
         input.type = 'text';
         icon.classList.replace('bi-eye', 'bi-eye-slash');
@@ -138,100 +543,162 @@
     });
   });
 
-  // Get form elements
-  const form = document.getElementById('passwordForm');
-  const currentPassword = document.querySelector('input[name="currentPassword"]');
+  // ============================================================
+  // 3. PASSWORD STRENGTH INDICATOR
+  // ============================================================
   const newPassword = document.getElementById('newPassword');
-  const confirmPassword = document.getElementById('confirmPassword');
+  const strengthContainer = document.getElementById('passwordStrength');
 
-  // Password strength indicator
   newPassword.addEventListener('input', function() {
     const password = this.value;
     let strength = 0;
-    
+    let message = '';
+    let color = '';
+
+    if (password.length === 0) {
+      strengthContainer.innerHTML = '';
+      return;
+    }
+
+    // Calculate strength
     if (password.length >= 12) strength += 25;
     if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength += 25;
     if (/\d/.test(password)) strength += 25;
     if (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) strength += 25;
 
-    // Remove existing indicator
-    let indicator = this.parentElement.parentElement.querySelector('.password-strength');
-    if (indicator) indicator.remove();
+    if (strength < 50) {
+      color = 'danger';
+      message = 'Weak';
+    } else if (strength < 75) {
+      color = 'warning';
+      message = 'Medium';
+    } else {
+      color = 'success';
+      message = 'Strong';
+    }
 
-    if (password.length > 0) {
-      const color = strength < 50 ? 'danger' : strength < 75 ? 'warning' : 'success';
-      const text = strength < 50 ? 'Weak' : strength < 75 ? 'Medium' : 'Strong';
-      
-      indicator = document.createElement('div');
-      indicator.className = 'password-strength mt-2';
-      indicator.innerHTML = `
-        <div class="progress" style="height: 5px;">
-          <div class="progress-bar bg-${color}" style="width: ${strength}%"></div>
+    strengthContainer.innerHTML = `
+      <div class="password-strength">
+        <div class="progress">
+          <div class="progress-bar bg-${color}" style="width: ${strength}%;"></div>
         </div>
-        <small class="text-${color}">${text} password</small>
-      `;
-      this.parentElement.parentElement.appendChild(indicator);
+        <small class="text-${color}">${message} password</small>
+      </div>
+    `;
+  });
+
+  // ============================================================
+  // 4. FORM VALIDATION
+  // ============================================================
+  const form = document.getElementById('passwordForm');
+  const currentPassword = document.getElementById('currentPassword');
+  const confirmPassword = document.getElementById('confirmPassword');
+
+  const currentError = document.getElementById('currentError');
+  const newError = document.getElementById('newError');
+  const confirmError = document.getElementById('confirmError');
+
+  // Real-time validation
+  currentPassword.addEventListener('input', function() {
+    if (this.value.trim() === '') {
+      this.classList.add('is-invalid');
+      currentError.textContent = 'Current password is required';
+    } else {
+      this.classList.remove('is-invalid');
+      currentError.textContent = '';
     }
   });
 
-  // Form validation
-  form.addEventListener('submit', function(e) {
-    e.preventDefault();
-    
-    // Clear errors
-    document.querySelectorAll('.invalid-feedback').forEach(el => el.remove());
-    document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+  newPassword.addEventListener('input', function() {
+    const password = this.value;
+    if (password.trim() === '') {
+      this.classList.add('is-invalid');
+      newError.textContent = 'New password is required';
+    } else if (password.length < 8) {
+      this.classList.add('is-invalid');
+      newError.textContent = 'Password must be at least 8 characters';
+    } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?])/.test(password)) {
+      this.classList.add('is-invalid');
+      newError.textContent = 'Include uppercase, lowercase, number & special character';
+    } else {
+      this.classList.remove('is-invalid');
+      newError.textContent = '';
+    }
+  });
 
+  confirmPassword.addEventListener('input', function() {
+    if (this.value.trim() === '') {
+      this.classList.add('is-invalid');
+      confirmError.textContent = 'Please confirm your new password';
+    } else if (this.value !== newPassword.value) {
+      this.classList.add('is-invalid');
+      confirmError.textContent = 'Passwords do not match';
+    } else {
+      this.classList.remove('is-invalid');
+      confirmError.textContent = '';
+    }
+  });
+
+  // Form submit
+  form.addEventListener('submit', function(e) {
     let isValid = true;
 
-    // ✅ Validate current password
+    // Validate current password
     if (!currentPassword.value || currentPassword.value.trim() === '') {
-      showError(currentPassword, 'Current password is required');
+      currentPassword.classList.add('is-invalid');
+      currentError.textContent = 'Current password is required';
       isValid = false;
     }
 
     // Validate new password
     const password = newPassword.value;
     if (!password || password.trim() === '') {
-      showError(newPassword, 'New password is required');
+      newPassword.classList.add('is-invalid');
+      newError.textContent = 'New password is required';
       isValid = false;
     } else if (password.length < 8) {
-      showError(newPassword, 'Password must be at least 8 characters');
+      newPassword.classList.add('is-invalid');
+      newError.textContent = 'Password must be at least 8 characters';
       isValid = false;
     } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?])/.test(password)) {
-      showError(newPassword, 'Include uppercase, lowercase, number & special character');
+      newPassword.classList.add('is-invalid');
+      newError.textContent = 'Include uppercase, lowercase, number & special character';
       isValid = false;
     }
 
     // Validate confirm password
     if (!confirmPassword.value || confirmPassword.value.trim() === '') {
-      showError(confirmPassword, 'Please confirm your new password');
+      confirmPassword.classList.add('is-invalid');
+      confirmError.textContent = 'Please confirm your new password';
       isValid = false;
     } else if (confirmPassword.value !== newPassword.value) {
-      showError(confirmPassword, 'Passwords do not match');
+      confirmPassword.classList.add('is-invalid');
+      confirmError.textContent = 'Passwords do not match';
       isValid = false;
     }
 
-    if (isValid) this.submit();
+    if (!isValid) {
+      e.preventDefault();
+      // Scroll to first error
+      const firstError = document.querySelector('.is-invalid');
+      if (firstError) {
+        firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
   });
 
-  // Show error helper
-  function showError(input, message) {
-    input.classList.add('is-invalid');
-    const errorDiv = document.createElement('div');
-    errorDiv.className = 'invalid-feedback d-block';
-    errorDiv.textContent = message;
-    input.parentElement.parentElement.appendChild(errorDiv);
-  }
-
-  // ✅ AUTO-DISMISS FLASH MESSAGES AFTER 5 SECONDS
+  // ============================================================
+  // 5. AUTO-DISMISS FLASH MESSAGES
+  // ============================================================
   setTimeout(function() {
-    const alerts = document.querySelectorAll('.alert');
-    alerts.forEach(alert => {
+    document.querySelectorAll('.alert').forEach(alert => {
       const bsAlert = new bootstrap.Alert(alert);
       bsAlert.close();
     });
   }, 5000);
+
+  console.log('🔐 Security Settings page loaded.');
 </script>
+
 </body>
 </html>

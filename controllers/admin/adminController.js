@@ -8,12 +8,13 @@ import bcrypt from 'bcrypt';
 import path from 'path';
 import fs from 'fs';
 import sharp from 'sharp';
-import { creditWallet } from '../user/userController.js';
 
 export const showLoginPage = (req,res) => {
   try{
     console.log('welcome admin')
-    res.render('admin/login');
+    res.render('admin/login',{
+      message: null
+    });
   }catch(error){
     res.render('user/error/pageNotFound');
   }
@@ -22,6 +23,8 @@ export const showLoginPage = (req,res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
+
+   
 
     // Admin login
     if (
@@ -32,10 +35,32 @@ export const login = async (req, res) => {
       return res.redirect('/admin/dashboard');
     }
 
-    req.flash('error', 'Incorrect Email or Password');
-    return res.redirect('/admin');
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      return res.render('admin/login', {
+        message: 'Invalid email or password'
+      });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password);
+
+    if (!isMatch) {
+      req.session.user = null;
+      req.session.isUser = false;
+
+      return res.render('admin/login', {
+        message: 'Invalid email or password'
+      });
+    }
+
+    // Success login
+    req.session.user = user._id;
+    req.session.isUser = true;
+
+    return res.redirect('/');
   } catch (error) {
-    console.error('Admin login error:', error);
+    console.error(error);
     res.status(500).render('user/error/pageNotFound');
   }
 };
@@ -132,7 +157,7 @@ export const toggleBlockCustomer = async (req, res) => {
 
     res.json({
       success: true,
-      isBlocked: user.isBlocked
+      //isBlocked: user.isBlocked
     });
   } catch (error) {
     console.error('Toggle block error:', error);
@@ -154,12 +179,46 @@ export const deleteCustomer = async (req, res) => {
   }
 };
 
+export const showEditCustomer = async (req,res) => {
+  try{
+    const {id} = req.params;
+
+    const customer  = await User.findById(id).lean();
+
+    if(!customer){
+      return res.redirect('/admin/customers');
+    }
+
+    res.render('admin/edit-customers',{
+      customer
+    });
+  }catch(error){
+    console.error('Edit customer page error: ',error);
+    res.redirect('/admin/customers');
+  }
+};
+
+export const updateCustomer = async (req,res) => {
+  try{
+    const {id} = req.params;
+    const {fullname , email} = req.body;
+
+    await User.findByIdAndUpdate(id,{
+      fullname,
+      email
+    });
+
+    res.redirect('/admin/customers');
+  }catch(error){
+    console.error(error);
+    res.redirect('/admin/customers');
+  }
+}
+
 
 export const loadCategory = async (req, res) => {
   try {
-    const categories = await Category.find({ isDeleted: false })
-    .sort({ createdAt: -1 })
-    .lean();
+    const categories = await Category.find({ isDeleted: false }).lean();
 
     for (let cat of categories) {
       const count = await Product.countDocuments({
@@ -179,51 +238,6 @@ export const loadCategory = async (req, res) => {
   }
 };
 
-function escapeRegex(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function sanitizeString(value) {
-  return typeof value === "string" ? value.trim() : "";
-}
-
-function parseNonNegativeNumber(value) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : NaN;
-}
-
-function validateCategoryInput({ name, description, shippingCharge, categoryOffer }) {
-  if (!name) {
-    return "Category name is required.";
-  }
-
-  if (name.length < 3 || name.length > 50) {
-    return "Category name must be between 3 and 50 characters.";
-  }
-
-  if (!/^[A-Za-z0-9\s&\-]+$/.test(name)) {
-    return "Category name contains invalid characters.";
-  }
-
-  if (/^\d+$/.test(name)) {
-    return "Category name cannot contain only numbers.";
-  }
-
-  if (description.length > 250) {
-    return "Description must be 250 characters or less.";
-  }
-
-  if (Number.isNaN(shippingCharge) || shippingCharge < 0) {
-    return "Shipping charge must be a valid non-negative number.";
-  }
-
-  if (Number.isNaN(categoryOffer) || categoryOffer < 0 || categoryOffer > 99) {
-    return "Category offer must be a number between 0 and 99.";
-  }
-
-  return null;
-}
-
 export const getCategory = async (req, res) => {
   try {
     const category = await Category.findById(req.params.id);
@@ -241,35 +255,17 @@ export const getCategory = async (req, res) => {
 
 export const createCategory = async (req, res) => {
   try {
-    const name = sanitizeString(req.body.name);
-    const description = sanitizeString(req.body.description);
-    const shippingCharge = parseNonNegativeNumber(req.body.shippingCharge);
-    const categoryOffer = parseNonNegativeNumber(req.body.categoryOffer);
+    const { name, description, shippingCharge } = req.body; // FIXED: Added shippingCharge to destructuring
 
-    const validationError = validateCategoryInput({
-      name,
-      description,
-      shippingCharge,
-      categoryOffer
-    });
-
-    if (validationError) {
-      return res.status(400).json({ success: false, message: validationError });
-    }
-
-    const existing = await Category.findOne({
-      name: { $regex: `^${escapeRegex(name)}$`, $options: "i" }
-    });
-
+    const existing = await Category.findOne({ name });
     if (existing) {
-      return res.status(409).json({ success: false, message: "Category already exists." });
+      return res.json({ success: false, message: "Category already exists" });
     }
 
     const newCategory = new Category({
       name,
       description,
-      shippingCharge,
-      categoryOffer,
+      shippingCharge: shippingCharge || 0, // FIXED: Now using the destructured variable
       image: req.file ? req.file.filename : null
     });
 
@@ -278,42 +274,18 @@ export const createCategory = async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.log(error);
-    res.status(500).json({ success: false, message: "Error creating category." });
+    res.json({ success: false, message: "Error creating category" });
   }
 };
 
 export const updateCategory = async (req, res) => {
   try {
-    const name = sanitizeString(req.body.name);
-    const description = sanitizeString(req.body.description);
-    const shippingCharge = parseNonNegativeNumber(req.body.shippingCharge);
-    const categoryOffer = parseNonNegativeNumber(req.body.categoryOffer);
-
-    const validationError = validateCategoryInput({
-      name,
-      description,
-      shippingCharge,
-      categoryOffer
-    });
-
-    if (validationError) {
-      return res.status(400).json({ success: false, message: validationError });
-    }
-
-    const existing = await Category.findOne({
-      _id: { $ne: req.params.id },
-      name: { $regex: `^${escapeRegex(name)}$`, $options: "i" }
-    });
-
-    if (existing) {
-      return res.status(409).json({ success: false, message: "Category name is already in use." });
-    }
+    const { name, description, shippingCharge } = req.body; // FIXED: Added shippingCharge to destructuring
 
     const updateData = {
       name,
       description,
-      shippingCharge,
-      categoryOffer
+      shippingCharge: shippingCharge || 0 // FIXED: Now using the destructured variable
     };
 
     if (req.file) {
@@ -325,7 +297,7 @@ export const updateCategory = async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.log(error);
-    res.status(500).json({ success: false, message: "Error updating category." });
+    res.json({ success: false, message: "Error updating category" });
   }
 };
 
@@ -368,16 +340,22 @@ export const showProducts = async (req, res) => {
     const limit = 6;
     const skip = (page - 1) * limit;
 
-    const totalProducts = await Product.countDocuments({ isDeleted: false });
+    const filter = {
+      isDeleted: false,
+      
+    };
 
-    const products = await Product.find({ isDeleted: false })
+    const totalProducts = await Product.countDocuments(filter);
+
+    const products = await Product.find(filter)
       .populate("category")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
       .lean();
 
-    const categories = await Category.find({ isDeleted: false }).lean();
+    const categories = await Category.find({ isDeleted: false  }).lean();
+
 
     res.render("admin/products", {
       products,
@@ -392,19 +370,6 @@ export const showProducts = async (req, res) => {
     res.status(500).send("Server Error");
   }
 };
-
-export const getAddProduct = async (req, res) => {
-  try {
-    const categories = await Category.find({ isDeleted: false });
-    res.render('admin/add-product', { 
-      categories,
-      currentRoute: '/admin/add-product'  
-    });
-  } catch (error) {
-    console.error('Error loading add product page:', error);
-    res.status(500).send('Server Error');
-  }
-};
  
 export const addProduct = async (req, res) => {
   try {
@@ -417,153 +382,79 @@ export const addProduct = async (req, res) => {
       variantStock,
       isFeatured
     } = req.body;
- 
-    // ===== BASIC VALIDATION =====
-    if (!name?.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Product name is required"
-      });
+
+    if (!name || !description || !category) {
+      return res.status(400).json({ success: false, message: "Missing required fields" });
     }
 
-    if (name.trim().length < 3 || name.trim().length > 100) {
-      return res.status(400).json({
-        success: false,
-        message: "Product name must be between 3 and 100 characters"
-      });
-    }
-
-    if (!description?.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Description is required"
-      });
-    }
-
-    if (description.trim().length < 10) {
-      return res.status(400).json({
-        success: false,
-        message: "Description must be at least 10 characters"
-      });
-    }
-
-    if (!category) {
-      return res.status(400).json({
-        success: false,
-        message: "Category is required"
-      });
-    }
-
-    const categoryExists = await Category.findById(category);
-
-    if (!categoryExists) {
-      return res.status(400).json({
-        success: false,
-        message: "Selected category does not exist"
-      });
-    }
-
-    const existingProduct = await Product.findOne({
-      name: { $regex: `^${name.trim()}$`, $options: "i" },
-      isDeleted: false
-    });
-
-    if (existingProduct) {
-      return res.status(400).json({
-        success: false,
-        message: "Product already exists"
-      });
-    }
- 
     // ===== HANDLE VARIANTS =====
-      const variants = [];
+    const variants = [];
+    if (variantName && variantPrice && variantStock) {
+      const names  = Array.isArray(variantName)  ? variantName  : [variantName];
+      const prices = Array.isArray(variantPrice) ? variantPrice : [variantPrice];
+      const stocks = Array.isArray(variantStock) ? variantStock : [variantStock];
+      for (let i = 0; i < names.length; i++) {
+        variants.push({
+          name:  names[i],
+          price: Number(prices[i]),
+          stock: Number(stocks[i])
+        });
+      }
+    }
 
-        if (!variantName || !variantPrice || !variantStock) {
-          return res.status(400).json({
-            success: false,
-            message: "At least one variant is required"
+    // ===== HANDLE IMAGES WITH VALIDATION =====
+    const imagePaths = [];
+    const allowedImageTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
+    const maxImageSize = 2 * 1024 * 1024; // 2MB
+
+    if (req.files && req.files.length > 0) {
+      const imageFiles = req.files.filter(f => f.fieldname === 'productImages');
+
+      // Validate each file
+      for (const file of imageFiles) {
+        // Check file type
+        if (!allowedImageTypes.includes(file.mimetype)) {
+          return res.status(400).json({ 
+            success: false, 
+            message: `Invalid file type: ${file.originalname}. Only images (JPG, PNG, GIF, WEBP) are allowed.` 
           });
         }
 
-        const names = Array.isArray(variantName) ? variantName : [variantName];
-        const prices = Array.isArray(variantPrice) ? variantPrice : [variantPrice];
-        const stocks = Array.isArray(variantStock) ? variantStock : [variantStock];
-
-        const variantSet = new Set();
-
-        for (let i = 0; i < names.length; i++) {
-
-      const variant = names[i]?.trim();
-
-      if (!variant) {
-        return res.status(400).json({
-          success: false,
-          message: "Variant name is required"
-        });
+        // Check file size
+        if (file.size > maxImageSize) {
+          return res.status(400).json({ 
+            success: false, 
+            message: `File too large: ${file.originalname}. Maximum size is 2MB.` 
+          });
+        }
       }
 
-      const lowerVariant = variant.toLowerCase();
-
-      if (variantSet.has(lowerVariant)) {
-        return res.status(400).json({
-          success: false,
-          message: "Duplicate variant names are not allowed"
-        });
-      }
-
-      variantSet.add(lowerVariant);
-
-      if (isNaN(prices[i]) || Number(prices[i]) <= 0) {
-        return res.status(400).json({
-          success: false,
-          message: `Invalid price for variant ${variant}`
-        });
-      }
-
-      if (
-        isNaN(stocks[i]) ||
-        Number(stocks[i]) < 0 ||
-        !Number.isInteger(Number(stocks[i]))
-      ) {
-        return res.status(400).json({
-          success: false,
-          message: `Invalid stock for variant ${variant}`
-        });
-      }
-
-      variants.push({
-        name: variant,
-        price: Number(prices[i]),
-        stock: Number(stocks[i])
-      });
-    }
- 
-    // ===== HANDLE IMAGES =====
-    // multer.any() puts files in req.files; field name from front-end is "productImages"
-    const imagePaths = [];
- 
-    if (req.files && req.files.length > 0) {
-      // Filter only productImages field (safety check)
-      const imageFiles = req.files.filter(f => f.fieldname === 'productImages');
- 
+      // Process valid files
       for (const file of imageFiles) {
         const filename = `product-${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
         const outputPath = path.join("public/uploads", filename);
- 
+
         await sharp(file.buffer || file.path)
           .resize(500, 500, { fit: "cover" })
           .jpeg({ quality: 90 })
           .toFile(outputPath);
- 
-        // Remove temp file if multer saved to disk (not memory storage)
+
         if (file.path) {
           try { fs.unlinkSync(file.path); } catch(e) {}
         }
- 
+
         imagePaths.push(filename);
       }
     }
- 
+
+    // Check if at least 3 images are uploaded
+    if (imagePaths.length < 3) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "Please upload at least 3 product images." 
+      });
+    }
+
     const product = new Product({
       name,
       description,
@@ -572,11 +463,11 @@ export const addProduct = async (req, res) => {
       images: imagePaths,
       isFeatured: isFeatured ? (isFeatured === "true" || isFeatured === true) : false
     });
- 
+
     await product.save();
- 
+
     res.json({ success: true });
- 
+
   } catch (error) {
     console.error('addProduct error:', error);
     res.status(500).json({ success: false, message: error.message });
@@ -616,148 +507,33 @@ export const editProduct = async (req, res) => {
       keepImages,
       isFeatured
     } = req.body;
-
-    // ===== PRODUCT NAME VALIDATION =====
-    if (!name?.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Product name is required"
-      });
-    }
-
-    if (name.trim().length < 3 || name.trim().length > 100) {
-      return res.status(400).json({
-        success: false,
-        message: "Product name must be between 3 and 100 characters"
-      });
-    }
  
-    // ===== DESCRIPTION VALIDATION =====
-    if (!description?.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Description is required"
-      });
-    }
-
-    if (description.trim().length < 10) {
-      return res.status(400).json({
-        success: false,
-        message: "Description must be at least 10 characters"
-      });
-    }
-
-    // ===== CATEGORY VALIDATION =====
-    if (!category) {
-      return res.status(400).json({
-        success: false,
-        message: "Category is required"
-      });
-    }
-
-    const categoryExists = await Category.findById(category);
-    if (!categoryExists) {
-      return res.status(400).json({
-        success: false,
-        message: "Selected category does not exist"
-      });
-    }
-
-    // ===== DUPLICATE PRODUCT CHECK =====
-    const existingProduct = await Product.findOne({
-      _id: { $ne: product._id },
-      name: { $regex: `^${name.trim()}$`, $options: "i" },
-      isDeleted: false
-    });
-
-    if (existingProduct) {
-      return res.status(400).json({
-        success: false,
-        message: "Product with this name already exists"
-      });
-    }
-
-    // ===== VARIANTS - PRESERVE EXISTING IDs =====
-    let variants = [];
-
+    // ===== VARIANTS =====
+    const variants = [];
     if (variantName && Array.isArray(variantName) && variantName.length > 0) {
       const names = Array.isArray(variantName) ? variantName : [variantName];
       const prices = Array.isArray(variantPrice) ? variantPrice : [variantPrice];
       const stocks = Array.isArray(variantStock) ? variantStock : [variantStock];
-      
-      const variantSet = new Set();
-      
-      // Create a map of existing variants by name for quick lookup
-      const existingVariantsMap = new Map();
-      if (product.variants && product.variants.length > 0) {
-        for (const existingVariant of product.variants) {
-          existingVariantsMap.set(existingVariant.name.toLowerCase(), existingVariant);
-        }
-      }
 
       for (let i = 0; i < names.length; i++) {
-        const variantNameValue = names[i]?.trim();
-        
-        if (!variantNameValue) {
-          return res.status(400).json({
-            success: false,
-            message: "Variant name is required"
-          });
-        }
-        
-        const lowerVariant = variantNameValue.toLowerCase();
-        
-        if (variantSet.has(lowerVariant)) {
-          return res.status(400).json({
-            success: false,
-            message: "Duplicate variant names are not allowed"
-          });
-        }
-        
-        variantSet.add(lowerVariant);
-        
-        if (isNaN(prices[i]) || Number(prices[i]) <= 0) {
-          return res.status(400).json({
-            success: false,
-            message: `Invalid price for variant ${variantNameValue}`
-          });
-        }
-        
-        if (isNaN(stocks[i]) || Number(stocks[i]) < 0 || !Number.isInteger(Number(stocks[i]))) {
-          return res.status(400).json({
-            success: false,
-            message: `Invalid stock for variant ${variantNameValue}`
-          });
-        }
-        
-        // CHECK IF THIS VARIANT ALREADY EXISTS (by name)
-        const existingVariant = existingVariantsMap.get(lowerVariant);
-        
-        if (existingVariant) {
-          // PRESERVE the original _id when updating existing variant
-          variants.push({
-            _id: existingVariant._id,  // ← KEEP THE ORIGINAL ID!
-            name: variantNameValue,
-            price: Number(prices[i]),
-            stock: Number(stocks[i])
-          });
-        } else {
-          // This is a NEW variant, create without _id
-          variants.push({
-            name: variantNameValue,
-            price: Number(prices[i]),
-            stock: Number(stocks[i])
-          });
-        }
+        const existingVariant = product.variants?.[i]; // same index = same variant being edited
+
+        variants.push({
+          _id: existingVariant ? existingVariant._id : new mongoose.Types.ObjectId(),
+          name: names[i],
+          price: Number(prices[i]),
+          stock: Number(stocks[i])
+        });
       }
     } else if (product.variants && product.variants.length > 0) {
-      // Keep existing variants exactly as they are (with original IDs)
-      variants = product.variants;
+      for (let i = 0; i < product.variants.length; i++) {
+        variants.push(product.variants[i]);
+      }
     }
- 
     // ===== IMAGES =====
     let images = [];
     
+    // Parse keepImages if provided
     if (keepImages && keepImages !== 'undefined' && keepImages !== 'null') {
       try {
         const parsedImages = JSON.parse(keepImages);
@@ -773,6 +549,7 @@ export const editProduct = async (req, res) => {
       images = product.images || [];
     }
  
+    // Append any newly uploaded images
     if (req.files && req.files.length > 0) {
       const imageFiles = req.files.filter(f => f.fieldname === 'productImages');
  
@@ -792,26 +569,27 @@ export const editProduct = async (req, res) => {
         images.push(filename);
       }
     }
-    
-    if (images.length < 3) {
-      return res.status(400).json({
-        success: false,
-        message: "At least 3 images are required"
-      });
-    }
  
-    // Update product fields
+    // Update product fields - PRESERVE isBlocked and isActive
     product.name = name || product.name;
     product.description = description || product.description;
     product.category = category || product.category;
     product.variants = variants.length > 0 ? variants : product.variants;
     product.images = images.length > 0 ? images : product.images;
     
+    // IMPORTANT: Preserve existing status fields
+    // DO NOT change isBlocked or isActive unless explicitly provided
     if (typeof isFeatured !== "undefined") {
       product.isFeatured = isFeatured === "true" || isFeatured === true;
     }
     
+    // Ensure status fields remain unchanged
+    // Keep existing isBlocked and isActive values
+    product.isBlocked = product.isBlocked; // Preserve original
+    product.isActive = product.isActive; // Preserve original
+ 
     await product.save();
+ 
     res.json({ success: true });
  
   } catch (error) {
@@ -929,6 +707,180 @@ export const updateOrderStatus = async (req, res) => {
     console.error(error);
     res.status(500).json({ success: false, message: 'Server error' });
   }
+};
+
+export const updateItemStatus = async (req, res) => {
+    try {
+        const { orderId, itemId } = req.params;
+        const { status } = req.body;
+        
+        // Validate status
+        const validStatuses = ['Active', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned'];
+        if (!validStatuses.includes(status)) {
+            return res.status(400).json({ success: false, message: 'Invalid status' });
+        }
+        
+        // Find the order
+        const order = await Order.findById(orderId);
+        if (!order) {
+            return res.status(404).json({ success: false, message: 'Order not found' });
+        }
+        
+        // Find the specific item in the order
+        const itemIndex = order.items.findIndex(item => item._id.toString() === itemId);
+        if (itemIndex === -1) {
+            return res.status(404).json({ success: false, message: 'Item not found in order' });
+        }
+        
+        const item = order.items[itemIndex];
+        const oldStatus = item.status;
+        
+        // Update item status
+        item.status = status;
+        
+        // If status is 'Delivered', update stock levels if needed
+        if (status === 'Delivered' && oldStatus !== 'Delivered') {
+            await Product.updateOne(
+              {
+                  _id: item.product,
+                  "variants._id": item.variant
+              },
+              {
+                  $inc: {
+                    "variants.$.stock": item.quantity
+                  }
+              }
+            );
+        }
+        
+        // If status is 'Cancelled', restore stock
+        if (status === 'Cancelled' && oldStatus !== 'Cancelled') {
+            await Product.updateOne(
+              {
+                  _id: item.product,
+                  "variants._id": item.variant
+              },
+              {
+                  $inc: {
+                    "variants.$.stock": item.quantity
+                  }
+              }
+            );
+        }
+        
+        // Check if all items have the same status to update order status
+        const allItemsStatus = order.items.map(item => item.status);
+        const allSameStatus = allItemsStatus.every(s => s === status);
+        const allDelivered = allItemsStatus.every(s => s === 'Delivered');
+        const allCancelled = allItemsStatus.every(s => s === 'Cancelled');
+        
+        // Update order status based on item statuses
+        if (allDelivered) {
+            order.status = 'Delivered';
+            order.deliveredAt = new Date();
+        } else if (allCancelled) {
+            order.status = 'Cancelled';
+        } else if (allSameStatus && status !== 'Active') {
+            order.status = status;
+        } else if (allItemsStatus.some(s => s === 'Cancelled') && allItemsStatus.some(s => s !== 'Cancelled')) {
+            order.status = 'Partially Cancelled';
+        }
+        
+        await order.save();
+        
+        // Populate product details before sending response
+        const populatedOrder = await Order.findById(orderId)
+            .populate('user', 'username email phone')
+            .populate('address');
+        
+        // Send success response with updated order data
+        res.status(200).json({
+            success: true,
+            message: `Item status updated to ${status}`,
+            order: populatedOrder
+        });
+        
+    } catch (error) {
+        console.error('Error updating item status:', error);
+        res.status(500).json({ 
+            success: false, 
+            message: 'Failed to update item status',
+            error: error.message 
+        });
+    }
+};
+
+// Cancel individual item
+export const cancelItem = async (req, res) => {
+    try {
+        const { orderId, itemId } = req.params;
+        const { reason } = req.body;
+        
+        // Find the order
+        const order = await Order.findById(orderId);
+        if (!order) {
+            return res.status(404).json({ success: false, message: 'Order not found' });
+        }
+        
+        // Find the specific item in the order
+        const itemIndex = order.items.findIndex(item => item._id.toString() === itemId);
+        if (itemIndex === -1) {
+            return res.status(404).json({ success: false, message: 'Item not found in order' });
+        }
+        
+        const item = order.items[itemIndex];
+        
+        // Check if item is already cancelled or delivered
+        if (item.status === 'Cancelled') {
+            return res.status(400).json({ success: false, message: 'Item is already cancelled' });
+        }
+        
+        if (item.status === 'Delivered') {
+            return res.status(400).json({ success: false, message: 'Cannot cancel delivered item' });
+        }
+        
+        // Update item status to cancelled
+        item.status = 'Cancelled';
+        item.cancellationReason = reason || 'Cancelled by admin';
+        
+        // Restore product stock for this item
+        // await restoreProductStock(item.product, item.variantId, item.quantity);
+        
+        // Check if all items are cancelled or partially cancelled
+        const allItemsCancelled = order.items.every(item => item.status === 'Cancelled');
+        const someItemsCancelled = order.items.some(item => item.status === 'Cancelled');
+        
+        if (allItemsCancelled) {
+            order.status = 'Cancelled';
+            order.cancellationReason = 'All items cancelled';
+        } else if (someItemsCancelled) {
+            order.status = 'Partially Cancelled';
+        }
+        
+        // Update order total if needed (for refund calculations)
+        // You might want to calculate refund amount here
+        
+        await order.save();
+        
+        // Populate product details before sending response
+        const populatedOrder = await Order.findById(orderId)
+            .populate('user', 'username email phone')
+            .populate('address');
+        
+        res.status(200).json({
+            success: true,
+            message: 'Item cancelled successfully',
+            order: populatedOrder
+        });
+        
+    } catch (error) {
+        console.error('Error cancelling item:', error);
+        res.status(500).json({ 
+            success: false, 
+            message: 'Failed to cancel item',
+            error: error.message 
+        });
+    }
 };
 
 export const cancelOrder = async (req, res) => {
@@ -1099,33 +1051,23 @@ export const updateRefundStatus = async (req, res) => {
     const { status, notes } = req.body;
 
     const refund = await Refund.findById(id);
-
     if (!refund) {
-      return res.json({ success: false, message: 'Refund not found' });
+      return res.json({ success: false, message: "Refund not found" });
     }
 
-    if (status === 'Approved' && refund.adminStatus !== 'Approved') {
-      await creditWallet(
-        refund.user,
-        refund.amount,
-        `Refund credited for order #${refund.orderId} — ${refund.productName}`,
-        refund.order
-      );
-    }
-
-    refund.status = status;
     refund.adminStatus = status;
     refund.adminNotes = notes;
 
     await refund.save();
 
-    return res.json({ success: true, message: `Refund status updated to ${status}` });
+    return res.json({ success: true });
 
   } catch (error) {
-    console.error('updateRefundStatus error:', error);
-    return res.json({ success: false, message: 'Server error' });
+    console.error(error);
+    res.json({ success: false, message: "Server error" });
   }
 };
+
 
 
 export const getCouponsPage = async (req, res) => {
@@ -1157,65 +1099,11 @@ export const addCoupon = async (req, res) => {
       expiryDate
     } = req.body;
 
-    // Validation
-    if (!code || !discountType || !discountValue || !minPurchase || !expiryDate) {
-      return res.json({
-        success: false,
-        message: 'All fields are required'
-      });
-    }
-
-    if (!['percentage', 'fixed'].includes(discountType)) {
-      return res.json({
-        success: false,
-        message: 'Invalid discount type'
-      });
-    }
-
-    if (Number(discountValue) <= 0) {
-      return res.json({
-        success: false,
-        message: 'Discount value must be greater th an 0'
-      });
-    }
-
-    if (discountType === 'percentage' && Number(discountValue) > 100) {
-      return res.json({
-        success: false,
-        message: 'Percentage discount cannot exceed 100%'
-      });
-    }
-
-    if (Number(minPurchase) < 0) {
-      return res.json({
-        success: false,
-        message: 'Minimum purchase cannot be negative'
-      });
-    }
-
-    if (
-      discountType === 'fixed' &&
-      Number(discountValue) >= Number(minPurchase)
-    ) {
-      return res.json({
-        success: false,
-        message: 'Minimum purchase must be greater than discount amount',
-      });
-    }
-
-    if (new Date(expiryDate) <= new Date()) {
-      return res.json({
-        success: false,
-        message: 'Expiry date must be in the future'
-      });
-    }
-
     // check duplicate
     const existing = await Coupon.findOne({ code: code.toUpperCase() });
     if (existing) {
       return res.json({ success: false, message: 'Coupon already exists' });
     }
-    
 
     const newCoupon = new Coupon({
       code,
@@ -1248,94 +1136,20 @@ export const editCoupon = async (req, res) => {
       expiryDate
     } = req.body;
 
-    console.log('Received update request:', { id, code, discountType, discountValue, minPurchase, expiryDate });
+    await Coupon.findByIdAndUpdate(id, {
+      code,
+      discountType,
+      discountValue,
+      minPurchase,
+      expiryDate,
+      description: `${discountValue}${discountType === 'percentage' ? '%' : '₹'} OFF`
+    });
 
-    // Validation
-    if (!code || !discountType || discountValue === undefined || discountValue === null || minPurchase === undefined || minPurchase === null || !expiryDate) {
-      return res.json({
-        success: false,
-        message: 'All fields are required'
-      });
-    }
-
-    if (!['percentage', 'fixed'].includes(discountType)) {
-      return res.json({
-        success: false,
-        message: 'Invalid discount type'
-      });
-    }
-
-    if (Number(discountValue) <= 0) {
-      return res.json({
-        success: false,
-        message: 'Discount value must be greater than 0'
-      });
-    }
-
-    if (discountType === 'percentage' && Number(discountValue) > 100) {
-      return res.json({
-        success: false,
-        message: 'Percentage discount cannot exceed 100%'
-      });
-    }
-
-    if (Number(minPurchase) < 0) {
-      return res.json({
-        success: false,
-        message: 'Minimum purchase cannot be negative'
-      });
-    }
-
-    if (discountType === 'fixed' && Number(discountValue) >= Number(minPurchase)) {
-      return res.json({
-        success: false,
-        message: 'Minimum purchase must be greater than discount amount'
-      });
-    }
-
-    // Fixed date comparison - compare dates only, not times
-    const selectedDate = new Date(expiryDate);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    if (selectedDate <= today) {
-      return res.json({
-        success: false,
-        message: 'Expiry date must be in the future'
-      });
-    }
-
-    // Update the coupon
-    const updatedCoupon = await Coupon.findByIdAndUpdate(
-      id, 
-      {
-        code: code.toUpperCase(),
-        discountType,
-        discountValue: Number(discountValue),
-        minPurchase: Number(minPurchase),
-        expiryDate: new Date(expiryDate),
-        description: `${discountValue}${discountType === 'percentage' ? '%' : '₹'} OFF`,
-        updatedAt: new Date()
-      },
-      { new: true, runValidators: true }
-    );
-
-    if (!updatedCoupon) {
-      return res.json({
-        success: false,
-        message: 'Coupon not found'
-      });
-    }
-
-    console.log('Coupon updated successfully:', updatedCoupon);
-    res.json({ success: true, coupon: updatedCoupon });
+    res.json({ success: true });
 
   } catch (error) {
-    console.error('Edit coupon error:', error);
-    res.json({ 
-      success: false, 
-      message: error.message || 'Failed to update coupon'
-    });
+    console.error(error);
+    res.json({ success: false });
   }
 };
 
@@ -1360,79 +1174,61 @@ export const getSalesReport = async (req, res) => {
   try {
     const { range, startDate, endDate } = req.query;
 
-    let filter = { status: { $nin: ['cancelled', 'returned'] } }; // ✅ exclude cancelled/returned
+   const page = parseInt(req.query.page)||1;
+   const limit = 7;
+   const skip = (page -1) * limit;
+
+    let filter = {};
 
     const now = new Date();
     let start, end;
 
-    if (range === 'daily') {
-      start = new Date(now);
-      start.setHours(0, 0, 0, 0);
-      end = new Date(now);
-      end.setHours(23, 59, 59, 999);
+    // ---------------------------
+    // RANGE FILTER
+    // ---------------------------
+    if (range === "daily") {
+      start = new Date(now.setHours(0, 0, 0, 0));
+      end = new Date();
     }
 
-    if (range === 'weekly') {
+    if (range === "weekly") {
       const day = now.getDay();
       start = new Date(now);
       start.setDate(now.getDate() - day);
       start.setHours(0, 0, 0, 0);
-      end = new Date(now);
-      end.setHours(23, 59, 59, 999);
+      end = new Date();
     }
 
-    if (range === 'yearly') {
-      start = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
-      end = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
+    if (range === "yearly") {
+      start = new Date(now.getFullYear(), 0, 1);
+      end = new Date();
     }
 
-    // ✅ Custom date overrides range
+    // ---------------------------
+    // CUSTOM DATE FILTER
+    // ---------------------------
     if (startDate && endDate) {
-      const s = new Date(startDate);
-      const e = new Date(endDate);
-
-      // ✅ Validation
-      if (isNaN(s) || isNaN(e)) {
-        return res.render('admin/salesReport', {
-          orders: [], stats: { totalOrders: 0, totalAmount: 0, totalDiscount: 0 },
-          range: '', startDate, endDate,
-          error: 'Invalid date format',
-          currentRoute: req.path
-        });
-      }
-
-      if (s > e) {
-        return res.render('admin/salesReport', {
-          orders: [], stats: { totalOrders: 0, totalAmount: 0, totalDiscount: 0 },
-          range: '', startDate, endDate,
-          error: 'Start date cannot be after end date',
-          currentRoute: req.path
-        });
-      }
-
-      if (e > now) {
-        return res.render('admin/salesReport', {
-          orders: [], stats: { totalOrders: 0, totalAmount: 0, totalDiscount: 0 },
-          range: '', startDate, endDate,
-          error: 'End date cannot be in the future',
-          currentRoute: req.path
-        });
-      }
-
-      start = s;
+      start = new Date(startDate);
       end = new Date(endDate);
-      end.setHours(23, 59, 59, 999); // ✅ include full end day
     }
 
     if (start && end) {
       filter.createdAt = { $gte: start, $lte: end };
     }
 
+    // ---------------------------
+    // FETCH ORDERS
+    // ---------------------------
     const orders = await Order.find(filter)
-      .populate('user', 'name email username')
-      .sort({ createdAt: -1 });
+      .populate("user", "username email")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
 
-    let totalOrders = orders.length;
+    // ---------------------------
+    // CALCULATE STATS
+    // ---------------------------
+    let totalOrders = await Order.countDocuments(filter);
     let totalAmount = 0;
     let totalDiscount = 0;
 
@@ -1441,472 +1237,113 @@ export const getSalesReport = async (req, res) => {
       totalDiscount += order.couponDiscount || 0;
     });
 
-    return res.render('admin/salesReport', {
-      orders,
-      stats: { totalOrders, totalAmount, totalDiscount },
-      range: range || '',
-      startDate: startDate || '',
-      endDate: endDate || '',
-      error: null,
-      currentRoute: req.path
-    });
-
-  } catch (err) {
-    console.error('Sales Report Error:', err);
-    return res.status(500).send('Internal Server Error');
-  }
-};
-
-export const downloadSalesExcel = async (req, res) => {
-  try {
-    const { range, startDate, endDate } = req.query;
-
-    let filter = { status: { $nin: ['cancelled', 'returned'] } };
-    const now = new Date();
-    let start, end;
-
-    if (range === 'daily') {
-      start = new Date(now); start.setHours(0,0,0,0);
-      end = new Date(now); end.setHours(23,59,59,999);
-    }
-    if (range === 'weekly') {
-      start = new Date(now); start.setDate(now.getDate() - now.getDay()); start.setHours(0,0,0,0);
-      end = new Date(now); end.setHours(23,59,59,999);
-    }
-    if (range === 'yearly') {
-      start = new Date(now.getFullYear(), 0, 1);
-      end = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
-    }
-    if (startDate && endDate) {
-      start = new Date(startDate);
-      end = new Date(endDate); end.setHours(23,59,59,999);
-    }
-    if (start && end) filter.createdAt = { $gte: start, $lte: end };
-
-    const orders = await Order.find(filter)
-      .populate('user', 'name email username')
-      .sort({ createdAt: -1 });
-
-    // ✅ Build CSV manually — no extra library needed
-    const rows = [
-      ['Date', 'Order ID', 'Customer', 'Email', 'Amount', 'Coupon Discount', 'Final Price']
-    ];
-
-    orders.forEach(order => {
-      const name = order.user?.name || order.user?.username || 'N/A';
-      const email = order.user?.email || 'N/A';
-      const amount = (order.totalAmount || 0).toFixed(2);
-      const discount = (order.couponDiscount || 0).toFixed(2);
-      const final = ((order.totalAmount || 0) - (order.couponDiscount || 0)).toFixed(2);
-      rows.push([
-        new Date(order.createdAt).toLocaleDateString(),
-        order.orderId,
-        name,
-        email,
-        amount,
-        discount,
-        final
-      ]);
-    });
-
-    const csv = rows.map(r => r.join(',')).join('\n');
-
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', 'attachment; filename="sales-report.csv"');
-    return res.send(csv);
-
-  } catch (err) {
-    console.error('Excel download error:', err);
-    res.status(500).send('Failed to download');
-  }
-};
-
-export const downloadSalesPDF = async (req, res) => {
-  try {
-    const { range, startDate, endDate } = req.query;
- 
-    let filter = { status: { $nin: ['cancelled', 'returned'] } };
-    const now = new Date();
-    let start, end;
- 
-    if (range === 'daily') {
-      start = new Date(now); start.setHours(0,0,0,0);
-      end = new Date(now); end.setHours(23,59,59,999);
-    }
-    if (range === 'weekly') {
-      start = new Date(now); start.setDate(now.getDate() - now.getDay()); start.setHours(0,0,0,0);
-      end = new Date(now); end.setHours(23,59,59,999);
-    }
-    if (range === 'yearly') {
-      start = new Date(now.getFullYear(), 0, 1);
-      end = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
-    }
-    if (startDate && endDate) {
-      start = new Date(startDate);
-      end = new Date(endDate); end.setHours(23,59,59,999);
-    }
-    if (start && end) filter.createdAt = { $gte: start, $lte: end };
- 
-    const orders = await Order.find(filter)
-      .populate('user', 'name email username')
-      .sort({ createdAt: -1 });
- 
-    let totalAmount = 0;
-    let totalDiscount = 0;
-    orders.forEach(o => {
-      totalAmount += o.totalAmount || 0;
-      totalDiscount += o.couponDiscount || 0;
-    });
- 
-    const PDFDocument = (await import('pdfkit')).default;
-    const doc = new PDFDocument({ margin: 50, size: 'A4' });
- 
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'attachment; filename="ZFocus-SalesReport.pdf"');
-    doc.pipe(res);
- 
-    // ===== HEADER =====
-    doc.rect(0, 0, 595, 90).fill('#0a0a0a');
- 
-    doc.fillColor('#D4AF37')
-      .fontSize(22)
-      .font('Helvetica-Bold')
-      .text('Z-FOCUS', 50, 30);
- 
-    doc.fillColor('#ffffff')
-      .fontSize(10)
-      .font('Helvetica')
-      .text('Sales Report', 50, 55);
- 
-    // ===== REPORT META =====
-    doc.fillColor('#000')
-      .fontSize(16)
-      .font('Helvetica-Bold')
-      .text('SALES REPORT', 50, 110);
- 
-    const dateLabel = startDate && endDate
-      ? `${new Date(startDate).toLocaleDateString('en-IN')} – ${new Date(endDate).toLocaleDateString('en-IN')}`
-      : range
-        ? range.charAt(0).toUpperCase() + range.slice(1)
-        : 'All Time';
- 
-    doc.fontSize(10)
-      .font('Helvetica')
-      .fillColor('#444')
-      .text(`Period   : ${dateLabel}`, 50, 138)
-      .text(`Generated: ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}`, 50, 153)
-      .text(`Total Orders: ${orders.length}`, 50, 168);
- 
-    // ===== STATS BOX =====
-    doc.rect(300, 115, 245, 80).stroke('#D4AF37');
- 
-    doc.fontSize(9).font('Helvetica-Bold').fillColor('#b8960c')
-      .text('SUMMARY', 315, 122);
- 
-    doc.fontSize(10).font('Helvetica').fillColor('#333')
-      .text(`Gross Amount     : Rs.${totalAmount.toLocaleString('en-IN')}`, 315, 138)
-      .text(`Coupon Deductions: Rs.${totalDiscount.toLocaleString('en-IN')}`, 315, 153)
-      .text(`Net Revenue      : Rs.${(totalAmount - totalDiscount).toLocaleString('en-IN')}`, 315, 168);
- 
-    // ===== TABLE HEADER HELPER =====
-    const drawTableHeader = (yPos) => {
-      doc.moveTo(50, yPos - 5).lineTo(545, yPos - 5).stroke('#aaa');
- 
-      doc.fontSize(10)
-        .font('Helvetica-Bold')
-        .fillColor('#b8960c')
-        .text('Date',     50,  yPos)
-        .text('Order ID', 130, yPos)
-        .text('Customer', 230, yPos)
-        .text('Amount',   340, yPos, { width: 80, align: 'right' })
-        .text('Discount', 420, yPos, { width: 65, align: 'right' })
-        .text('Final',    485, yPos, { width: 60, align: 'right' });
- 
-      doc.moveTo(50, yPos + 18).lineTo(545, yPos + 18).stroke('#aaa');
+    const stats = {
+      totalOrders,
+      totalAmount,
+      totalDiscount,
     };
- 
-    const tableTop = 220;
-    drawTableHeader(tableTop);
- 
-    // ===== TABLE ROWS =====
-    let y = tableTop + 28;
-    const pageHeight = 750;
- 
-    for (const order of orders) {
- 
-      const name     = order.user?.name || order.user?.username || 'N/A';
-      const amount   = order.totalAmount || 0;
-      const discount = order.couponDiscount || 0;
-      const final    = amount - discount;
-      const date     = new Date(order.createdAt).toLocaleDateString('en-IN');
- 
-      if (y > pageHeight) {
-        doc.addPage();
-        y = 50;
-        drawTableHeader(y);
-        y += 28;
-      }
- 
-      doc.fontSize(9)
-        .font('Helvetica')
-        .fillColor('#222')
-        .text(date,                50,  y)
-        .text(`#${order.orderId}`, 130, y, { width: 95 })
-        .text(name,                230, y, { width: 105 })
-        .text(`Rs.${amount.toLocaleString('en-IN')}`,   340, y, { width: 80, align: 'right' })
-        .text(`Rs.${discount.toLocaleString('en-IN')}`, 420, y, { width: 65, align: 'right' })
-        .text(`Rs.${final.toLocaleString('en-IN')}`,    485, y, { width: 60, align: 'right' });
- 
-      y += 22;
-    }
- 
-    doc.moveTo(50, y + 5).lineTo(545, y + 5).stroke('#aaa');
- 
-    // ===== TOTALS ROW =====
-    y += 18;
-    doc.fontSize(10)
-      .font('Helvetica-Bold')
-      .fillColor('#000')
-      .text('TOTAL',                                                        50,  y)
-      .text(`Rs.${totalAmount.toLocaleString('en-IN')}`,                   340, y, { width: 80, align: 'right' })
-      .text(`Rs.${totalDiscount.toLocaleString('en-IN')}`,                 420, y, { width: 65, align: 'right' })
-      .text(`Rs.${(totalAmount - totalDiscount).toLocaleString('en-IN')}`, 485, y, { width: 60, align: 'right' });
- 
-    // ===== FOOTER =====
-    doc.fontSize(9)
-      .font('Helvetica')
-      .fillColor('#888')
-      .text('Z-FOCUS — Premium Camera Equipment', 50, 780, { align: 'center' })
-      .text('support@zfocus.com  |  www.zfocus.com', 50, 793, { align: 'center' });
- 
-    doc.end();
- 
+
+    // ---------------------------
+    // RENDER EJS PAGE
+    // ---------------------------
+
+    const totalPages = Math.ceil(totalOrders / limit);
+
+    return res.render("admin/salesReport", {
+      orders,
+      stats,
+      range: range || "",
+      startDate: startDate || "",
+      endDate: endDate || "",
+      totalPages,
+      currentPage: page,
+      currentRoute: req.path 
+    });
   } catch (err) {
-    console.error('Sales PDF error:', err);
-    res.status(500).send('Failed to generate PDF');
+    console.error("Sales Report Error:", err);
+    return res.status(500).send("Internal Server Error");
   }
 };
 
 export const getAdminDashboard = async (req, res) => {
   try {
     const filter = req.query.filter || 'monthly';
-    let chartLabels = [];
-    let chartData = [];
-    
-    // Get current date
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    
-    // =========================
-    // REVENUE DATA WITH PROPER DATE RANGES
-    // =========================
+    let grouping = {};
+    let sortOrder = {};
+
+    // Dynamic grouping based on filter
     if (filter === 'yearly') {
-      // Show last 5 years
-      const years = [];
-      for (let i = 4; i >= 0; i--) {
-        years.push(currentYear - i);
-      }
-      
-      const sales = await Order.aggregate([
-        {
-          $match: {
-            createdAt: {
-              $gte: new Date(currentYear - 4, 0, 1),
-              $lte: new Date(currentYear, 11, 31)
-            }
-          }
-        },
-        {
-          $group: {
-            _id: { year: { $year: "$createdAt" } },
-            revenue: { $sum: "$totalAmount" }
-          }
-        }
-      ]);
-      
-      // Create a map of year -> revenue
-      const revenueMap = {};
-      sales.forEach(s => {
-        revenueMap[s._id.year] = s.revenue;
-      });
-      
-      // Fill data for all years
-      chartLabels = years;
-      chartData = years.map(year => revenueMap[year] || 0);
-      
+      grouping = { year: { $year: "$createdAt" } };
+      sortOrder = { "_id.year": 1 };
     } else if (filter === 'daily') {
-      // Show last 30 days
-      const days = [];
-      for (let i = 29; i >= 0; i--) {
-        const date = new Date();
-        date.setDate(date.getDate() - i);
-        days.push(date);
-      }
-      
-      const sales = await Order.aggregate([
-        {
-          $match: {
-            createdAt: {
-              $gte: new Date(now.setDate(now.getDate() - 30)),
-              $lte: new Date()
-            }
-          }
-        },
-        {
-          $group: {
-            _id: {
-              year: { $year: "$createdAt" },
-              month: { $month: "$createdAt" },
-              day: { $dayOfMonth: "$createdAt" }
-            },
-            revenue: { $sum: "$totalAmount" }
-          }
-        }
-      ]);
-      
-      // Create a map of date string -> revenue
-      const revenueMap = {};
-      sales.forEach(s => {
-        const dateKey = `${s._id.year}-${s._id.month}-${s._id.day}`;
-        revenueMap[dateKey] = s.revenue;
-      });
-      
-      // Fill data for all days
-      chartLabels = days.map(d => `${d.getDate()}/${d.getMonth() + 1}`);
-      chartData = days.map(d => {
-        const dateKey = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-        return revenueMap[dateKey] || 0;
-      });
-      
+      grouping = { 
+        year: { $year: "$createdAt" }, 
+        month: { $month: "$createdAt" }, 
+        day: { $dayOfMonth: "$createdAt" } 
+      };
+      sortOrder = { "_id.year": 1, "_id.month": 1, "_id.day": 1 };
     } else {
-      // DEFAULT: Monthly - Show all months of current year
-      const months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-      ];
-      
-      const sales = await Order.aggregate([
-        {
-          $match: {
-            createdAt: {
-              $gte: new Date(currentYear, 0, 1),
-              $lte: new Date(currentYear, 11, 31)
-            }
-          }
-        },
-        {
-          $group: {
-            _id: { month: { $month: "$createdAt" } },
-            revenue: { $sum: "$totalAmount" }
-          }
-        }
-      ]);
-      
-      // Create a map of month -> revenue
-      const revenueMap = {};
-      sales.forEach(s => {
-        revenueMap[s._id.month] = s.revenue;
-      });
-      
-      // Fill data for all 12 months
-      chartLabels = months;
-      chartData = months.map((_, index) => revenueMap[index + 1] || 0);
+      // Default: Monthly
+      grouping = { 
+        year: { $year: "$createdAt" }, 
+        month: { $month: "$createdAt" } 
+      };
+      sortOrder = { "_id.year": 1, "_id.month": 1 };
     }
+
+    const sales = await Order.aggregate([
+      { $group: { _id: grouping, revenue: { $sum: "$totalAmount" } } },
+      { $sort: sortOrder }
+    ]);
+
+    // Format labels for the graph
+    const chartLabels = sales.map(s => {
+      if (filter === 'yearly') return `${s._id.year}`;
+      if (filter === 'daily') return `${s._id.day}/${s._id.month}/${s._id.year}`;
+      return `${s._id.month}/${s._id.year}`;
+    });
     
+    const chartData = sales.map(s => s.revenue);
+
+    // --- Keep your existing Top Products, Categories, and Brands logic here ---
     // =========================
-    // TOP PRODUCTS (Fixed with proper population)
+    // TOP PRODUCTS
     // =========================
     const topProducts = await Order.aggregate([
       { $unwind: "$items" },
-      { 
-        $group: { 
-          _id: "$items.product", 
-          totalSold: { $sum: "$items.quantity" } 
-        } 
-      },
+      { $group: { _id: "$items.product", totalSold: { $sum: "$items.quantity" } } },
       { $sort: { totalSold: -1 } },
       { $limit: 10 },
-      { 
-        $lookup: { 
-          from: "products", 
-          localField: "_id", 
-          foreignField: "_id", 
-          as: "product" 
-        } 
-      },
-      { $unwind: { path: "$product", preserveNullAndEmptyArrays: true } },
-      { 
-        $project: { 
-          name: { $ifNull: ["$product.name", "Deleted Product"] }, 
-          totalSold: 1 
-        } 
-      }
+      { $lookup: { from: "products", localField: "_id", foreignField: "_id", as: "product" } },
+      { $unwind: "$product" },
+      { $project: { name: "$product.name", totalSold: 1 } }
     ]);
 
     // =========================
-    // TOP CATEGORIES (Fixed aggregation)
+    // TOP CATEGORIES
     // =========================
     const topCategories = await Order.aggregate([
       { $unwind: "$items" },
-      { 
-        $lookup: { 
-          from: "products", 
-          localField: "items.product", 
-          foreignField: "_id", 
-          as: "product" 
-        } 
-      },
-      { $unwind: { path: "$product", preserveNullAndEmptyArrays: true } },
-      { 
-        $lookup: { 
-          from: "categories", 
-          localField: "product.category", 
-          foreignField: "_id", 
-          as: "category" 
-        } 
-      },
-      { $unwind: { path: "$category", preserveNullAndEmptyArrays: true } },
-      { 
-        $group: { 
-          _id: { $ifNull: ["$category._id", null] }, 
-          name: { $first: { $ifNull: ["$category.name", "Uncategorized"] } }, 
-          count: { $sum: 1 } 
-        } 
-      },
-      { $match: { _id: { $ne: null } } },
+      { $lookup: { from: "products", localField: "items.product", foreignField: "_id", as: "product" } },
+      { $unwind: "$product" },
+      { $lookup: { from: "categories", localField: "product.category", foreignField: "_id", as: "category" } },
+      { $unwind: "$category" },
+      { $group: { _id: "$category._id", name: { $first: "$category.name" }, count: { $sum: 1 } } },
       { $sort: { count: -1 } },
       { $limit: 10 }
     ]);
 
     // =========================
-    // TOP BRANDS (Fixed aggregation)
+    // TOP BRANDS
     // =========================
     const topBrands = await Order.aggregate([
       { $unwind: "$items" },
-      { 
-        $lookup: { 
-          from: "products", 
-          localField: "items.product", 
-          foreignField: "_id", 
-          as: "product" 
-        } 
-      },
-      { $unwind: { path: "$product", preserveNullAndEmptyArrays: true } },
-      { 
-        $group: { 
-          _id: { $ifNull: ["$product.brand", "Unknown"] }, 
-          revenue: { $sum: { $multiply: ["$items.quantity", "$items.price"] } } 
-        } 
-      },
+      { $lookup: { from: "products", localField: "items.product", foreignField: "_id", as: "product" } },
+      { $unwind: "$product" },
+      { $group: { _id: "$product.brand", revenue: { $sum: { $multiply: ["$items.quantity", "$items.price"] } } } },
       { $sort: { revenue: -1 } },
       { $limit: 10 },
-      { 
-        $project: { 
-          name: "$_id", 
-          revenue: 1, 
-          _id: 0 
-        } 
-      }
+      { $project: { name: "$_id", revenue: 1, _id: 0 } }
     ]);
 
     const cleanedBrands = topBrands.map(b => ({
@@ -1920,7 +1357,7 @@ export const getAdminDashboard = async (req, res) => {
       topProducts,
       topCategories,
       topBrands: cleanedBrands,
-      currentFilter: filter,
+      currentFilter: filter, // Added to keep track of active UI button
       currentRoute: req.path
     });
 
@@ -1932,12 +1369,14 @@ export const getAdminDashboard = async (req, res) => {
 
 
 export const logout = (req, res) => {
+  req.session.isAdmin = null;
+
   req.session.destroy((err) => {
     if (err) {
-      console.error('Logout error:', err);
-      return res.redirect('/admin/dashboard');
+      console.log(err);
+      return res.redirect('/admin/customers');
     }
-    
+
     res.clearCookie('admin.sid');
     return res.redirect('/admin');
   });

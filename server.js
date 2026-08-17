@@ -9,19 +9,17 @@ import { ensureAuth, setLoginState } from './middlewares/auth.js';
 import { fileURLToPath } from 'url';
 
 import connectDB from './config/db.js';
-import authRouter from './routes/authRouter.js';
-import userRouter from './routes/userRouter.js';
+import authRouter from './routes/user/authRouter.js';
+import userRouter from './routes/user/userRouter.js';
 import adminRouter from './routes/admin/adminRouter.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-
 connectDB();
 
 const app = express();
 
-//  Trust proxy (important if behind proxy or using secure cookies)
 app.set('trust proxy', 1);
 
 app.use(express.json());
@@ -32,68 +30,67 @@ app.use((req, res, next) => {
     "Cache-Control",
     "no-store, no-cache, must-revalidate, private"
   );
-
   res.setHeader("Pragma", "no-cache");
   res.setHeader("Expires", "0");
-
   next();
 });
-
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-
-//  Session config
-app.use((req, res, next) => {
-  if (req.path.startsWith('/admin')) {
-    return next(); 
-  }
-  session({
-    name: 'zfocus.sid',
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    store: MongoStore.create({
-      mongoUrl: process.env.MONGO_URI,
-      collectionName: 'sessions',
-    }),
-    cookie: {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 1000 * 60 * 60 * 24,
-    },
-  })(req, res, next);
+// ── Session middlewares built ONCE at startup, not per-request ──
+const mainSessionMiddleware = session({
+  name: 'zfocus.sid',
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  store: MongoStore.create({
+    mongoUrl: process.env.MONGO_URI,
+    collectionName: 'sessions',
+  }),
+  cookie: {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 1000 * 60 * 60 * 24,
+  },
 });
 
-app.use(
-  '/admin',
-  session({
-    name: 'admin.sid',
-    secret: process.env.SESSION_SECRET + '_admin',
-    resave: false,
-    saveUninitialized: false,
-    store: MongoStore.create({
-      mongoUrl: process.env.MONGO_URI, 
-      collectionName: 'adminSessions', 
-    }),
-    cookie: {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 1000 * 60 * 60 * 24,
-    },
-  })
-);
+const adminSessionMiddleware = session({
+  name: 'admin.sid',
+  secret: process.env.SESSION_SECRET + '_admin',
+  resave: false,
+  saveUninitialized: false,
+  store: MongoStore.create({
+    mongoUrl: process.env.MONGO_URI,
+    collectionName: 'adminSessions',
+  }),
+  cookie: {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 1000 * 60 * 60 * 24,
+  },
+});
 
-//  Passport middleware (ORDER MATTERS)
+// Route main session to everything except /admin
+app.use((req, res, next) => {
+  if (req.path.startsWith('/admin')) {
+    return next();
+  }
+  mainSessionMiddleware(req, res, next);
+});
+
+// Admin session only for /admin
+app.use('/admin', adminSessionMiddleware);
+
+// Passport middleware (ORDER MATTERS — after session)
 app.use(passport.initialize());
 app.use(passport.session());
 
 app.use(flash());
 
-// Flash globals
+// Flash + locals globals
 app.use((req, res, next) => {
   res.locals.success = req.flash('success');
   res.locals.error = req.flash('error');
@@ -104,13 +101,11 @@ app.use((req, res, next) => {
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-
-
-app.use(setLoginState)
+app.use(setLoginState);
 app.use('/', authRouter);
 app.use('/', userRouter);
-app.use('/admin',adminRouter);
+app.use('/admin', adminRouter);
 
 app.listen(3000, () => {
-  console.log(' Server running on http://localhost:3000');
+  console.log('Server running on http://localhost:3000');
 });

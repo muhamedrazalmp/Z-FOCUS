@@ -202,7 +202,9 @@
         if (e.persisted) window.location.reload();
     });
 
-    let timeLeft = 60;
+    // 🔑 Use the real expiry passed from the controller
+    const serverExpiresAt = <%- typeof expiresAt !== 'undefined' && expiresAt ? expiresAt : 'null' %>;
+
     const timerEl = document.getElementById('otp-timer');
     const timerText = document.getElementById('timer-text');
     const resendBtn = document.getElementById('resendBtn');
@@ -211,21 +213,28 @@
 
     resendBtn.disabled = true;
 
-    const timer = setInterval(() => {
-        const minutes = Math.floor(timeLeft / 60);
-        const seconds = timeLeft % 60;
-        timerEl.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    function tick() {
+        let timeLeft = 0;
+
+        if (serverExpiresAt) {
+            timeLeft = Math.floor((serverExpiresAt - Date.now()) / 1000);
+        }
 
         if (timeLeft <= 0) {
-            clearInterval(timer);
             timerText.style.display = 'none';
             resendBtn.disabled = false;
             resendBtn.style.opacity = '1';
             resendBtn.style.cursor = 'pointer';
+            return;
         }
 
-        timeLeft--;
-    }, 1000);
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        timerEl.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    tick();
+    const timer = setInterval(tick, 1000);
 
     otpInput.addEventListener('input', function() {
         this.value = this.value.replace(/[^0-9]/g, '');

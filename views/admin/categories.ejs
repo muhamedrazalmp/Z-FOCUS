@@ -150,8 +150,9 @@
             color: var(--gold); 
             text-transform: uppercase;
             letter-spacing: 0.5px;
+            text-align: left;
         }
-        .table tbody td { border-bottom: 1px solid var(--glass-border); padding: 18px 20px; vertical-align: middle; }
+        .table tbody td { border-bottom: 1px solid var(--glass-border); padding: 18px 20px; vertical-align: middle; text-align: left; }
         .table-dark { --bs-table-bg: transparent; }
         
         /* Category Image in Table */
@@ -180,7 +181,7 @@
             border-radius: 20px; 
             font-size: 0.75rem; 
             border: 1px solid transparent; 
-            display: flex; 
+            display: inline-flex; 
             align-items: center; 
             width: fit-content; 
             gap: 6px; 
@@ -223,6 +224,285 @@
             font-size: 0.75rem;
             display: inline-block;
         }
+
+        .pagination-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 24px;
+            margin-bottom: 40px;
+        }
+        .page-btn {
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--glass);
+            color: #fff;
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.8rem;
+            transition: 0.3s;
+        }
+        .page-btn:hover { border-color: var(--gold); color: var(--gold); }
+        .page-btn.active {
+            background: var(--gold);
+            color: #000;
+            border-color: var(--gold);
+            font-weight: bold;
+        }
+
+        /* Column width fixes for alignment */
+        .col-image { width: 80px; }
+        .col-name { width: 20%; }
+        .col-desc { width: 30%; }
+        .col-products { width: 10%; }
+        .col-offer { width: 10%; }
+        .col-status { width: 12%; }
+        .col-actions { width: 15%; }
+
+        /* ===== SWEETALERT2 CUSTOM STYLES ===== */
+        /* This targets the modal background and container */
+        .swal2-popup {
+            background: rgba(10, 12, 18, 0.95) !important;
+            backdrop-filter: blur(20px) !important;
+            -webkit-backdrop-filter: blur(20px) !important;
+            border: 1px solid var(--glass-border) !important;
+            border-radius: 24px !important;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(212, 175, 55, 0.05) !important;
+            padding: 2rem !important;
+        }
+
+        /* Title */
+        .swal2-title {
+            color: #fff !important;
+            font-family: 'Inter', sans-serif !important;
+            font-weight: 700 !important;
+            font-size: 1.8rem !important;
+            margin-bottom: 1.5rem !important;
+        }
+
+        /* HTML Container (form fields) */
+        .swal2-html-container {
+            color: #e0e0e0 !important;
+            font-family: 'Inter', sans-serif !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        /* Form Labels */
+        .swal2-html-container .form-label {
+            color: var(--gold) !important;
+            font-weight: 600 !important;
+            font-size: 0.85rem !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.5px !important;
+            margin-bottom: 6px !important;
+            display: block !important;
+        }
+
+        /* Form Inputs */
+        .swal2-html-container .form-control {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border: 1px solid var(--glass-border) !important;
+            color: #fff !important;
+            border-radius: 12px !important;
+            padding: 12px 16px !important;
+            font-size: 0.95rem !important;
+            transition: all 0.3s ease !important;
+            font-family: 'Inter', sans-serif !important;
+            width: 100% !important;
+        }
+
+        .swal2-html-container .form-control:focus {
+            border-color: var(--gold) !important;
+            outline: none !important;
+            box-shadow: 0 0 20px var(--gold-glow) !important;
+            background: rgba(255, 255, 255, 0.08) !important;
+        }
+
+        .swal2-html-container .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.3) !important;
+        }
+
+        /* Textarea */
+        .swal2-html-container textarea.form-control {
+            resize: vertical !important;
+            min-height: 80px !important;
+        }
+
+        /* File Input */
+        .swal2-html-container input[type="file"].form-control {
+            padding: 10px 12px !important;
+            background: rgba(255, 255, 255, 0.03) !important;
+            cursor: pointer !important;
+        }
+
+        .swal2-html-container input[type="file"].form-control::-webkit-file-upload-button {
+            background: var(--gold) !important;
+            color: #000 !important;
+            border: none !important;
+            padding: 6px 16px !important;
+            border-radius: 8px !important;
+            font-weight: 600 !important;
+            font-size: 0.8rem !important;
+            cursor: pointer !important;
+            transition: 0.3s !important;
+            margin-right: 12px !important;
+        }
+
+        .swal2-html-container input[type="file"].form-control::-webkit-file-upload-button:hover {
+            background: #fff !important;
+            transform: scale(1.02) !important;
+        }
+
+        /* Form Groups */
+        .swal2-html-container .mb-3 {
+            margin-bottom: 1.25rem !important;
+        }
+
+        /* Buttons */
+        .swal2-confirm {
+            background: var(--gold) !important;
+            color: #000 !important;
+            font-weight: 700 !important;
+            padding: 12px 32px !important;
+            border-radius: 12px !important;
+            font-size: 0.9rem !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.5px !important;
+            transition: all 0.3s ease !important;
+            box-shadow: 0 4px 20px var(--gold-glow) !important;
+            border: none !important;
+            font-family: 'Inter', sans-serif !important;
+        }
+
+        .swal2-confirm:hover {
+            background: #fff !important;
+            transform: translateY(-2px) !important;
+            box-shadow: 0 8px 30px var(--gold-glow) !important;
+        }
+
+        .swal2-cancel {
+            background: rgba(255, 255, 255, 0.05) !important;
+            color: #a0a0a0 !important;
+            font-weight: 600 !important;
+            padding: 12px 32px !important;
+            border-radius: 12px !important;
+            font-size: 0.9rem !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.5px !important;
+            transition: all 0.3s ease !important;
+            border: 1px solid var(--glass-border) !important;
+            font-family: 'Inter', sans-serif !important;
+        }
+
+        .swal2-cancel:hover {
+            background: rgba(255, 255, 255, 0.1) !important;
+            color: #fff !important;
+            border-color: rgba(255, 255, 255, 0.2) !important;
+        }
+
+        /* Validation Message */
+        .swal2-validation-message {
+            background: rgba(255, 82, 82, 0.1) !important;
+            color: #ff5252 !important;
+            border: 1px solid rgba(255, 82, 82, 0.2) !important;
+            border-radius: 12px !important;
+            padding: 12px 16px !important;
+            font-size: 0.85rem !important;
+            font-family: 'Inter', sans-serif !important;
+            margin-top: 10px !important;
+        }
+
+        /* Icon colors */
+        .swal2-icon.swal2-success {
+            border-color: var(--gold) !important;
+            color: var(--gold) !important;
+        }
+        .swal2-icon.swal2-success .swal2-success-ring {
+            border-color: var(--gold-glow) !important;
+        }
+        .swal2-icon.swal2-success .swal2-success-line-tip,
+        .swal2-icon.swal2-success .swal2-success-line-long {
+            background: var(--gold) !important;
+        }
+
+        .swal2-icon.swal2-error {
+            border-color: #ff5252 !important;
+            color: #ff5252 !important;
+        }
+
+        .swal2-icon.swal2-warning {
+            border-color: #f39c12 !important;
+            color: #f39c12 !important;
+        }
+
+        .swal2-icon.swal2-question {
+            border-color: var(--gold) !important;
+            color: var(--gold) !important;
+        }
+
+        /* Timer Progress Bar */
+        .swal2-timer-progress-bar {
+            background: var(--gold) !important;
+        }
+
+        /* Close Button */
+        .swal2-close {
+            color: #a0a0a0 !important;
+            transition: 0.3s !important;
+        }
+        .swal2-close:hover {
+            color: #fff !important;
+        }
+
+        /* Actions container (buttons) */
+        .swal2-actions {
+            gap: 12px !important;
+            margin-top: 8px !important;
+        }
+
+        /* Footer */
+        .swal2-footer {
+            border-top: 1px solid var(--glass-border) !important;
+            color: var(--text-muted) !important;
+            font-size: 0.8rem !important;
+        }
+
+        /* Scrollbar for modal content */
+        .swal2-html-container::-webkit-scrollbar {
+            width: 6px !important;
+        }
+        .swal2-html-container::-webkit-scrollbar-track {
+            background: transparent !important;
+        }
+        .swal2-html-container::-webkit-scrollbar-thumb {
+            background: var(--glass-border) !important;
+            border-radius: 10px !important;
+        }
+        .swal2-html-container::-webkit-scrollbar-thumb:hover {
+            background: var(--gold) !important;
+        }
+
+        /* Number input arrows styling */
+        .swal2-html-container input[type="number"]::-webkit-inner-spin-button,
+        .swal2-html-container input[type="number"]::-webkit-outer-spin-button {
+            opacity: 0.5 !important;
+        }
+
+        .swal2-html-container input[type="number"] {
+            -moz-appearance: textfield !important;
+        }
+
+        /* Required field indicator */
+        .swal2-html-container .form-label.required::after {
+            content: " *";
+            color: #ff5252 !important;
+            font-weight: 700 !important;
+        }
     </style>
 </head>
 <body>
@@ -250,27 +530,27 @@
 
     <div class="search-container">
         <input type="text" id="categorySearch" class="search-input" placeholder="Search by category name or description..." onkeyup="filterTable()">
-        <span class="text-secondary small" id="categoryCount"><%= categories ? categories.length : 0 %> categories found</span>
+        <span class="text-secondary small" id="categoryCount"><%= typeof totalCategories !== 'undefined' ? totalCategories : (categories ? categories.length : 0) %> categories found</span>
     </div>
 
     <div class="table-card">
         <table class="table table-dark" id="categoryTable">
             <thead>
                 <tr>
-                    <th>Image</th>
-                    <th>Category Name</th>
-                    <th>Description</th>
-                    <th>Products</th>
-                    <th>Offer (%)</th>
-                    <th>Status</th>
-                    <th>Actions</th>
+                    <th class="col-image">Image</th>
+                    <th class="col-name">Category Name</th>
+                    <th class="col-desc">Description</th>
+                    <th class="col-products text-center">Products</th>
+                    <th class="col-offer text-center">Offer (%)</th>
+                    <th class="col-status text-center">Status</th>
+                    <th class="col-actions text-center">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 <% if (categories && categories.length > 0) { %>
                     <% categories.forEach(category => { %>
                     <tr id="row-<%= category._id %>">
-                        <td>
+                        <td class="col-image">
                             <% if (category.image) { %>
                                 <img src="/uploads/<%= category.image %>" class="category-image-cell" alt="<%= category.name %>">
                             <% } else { %>
@@ -279,26 +559,26 @@
                                 </div>
                             <% } %>
                         </td>
-                        <td>
+                        <td class="col-name">
                             <div class="fw-semibold text-white name-cell"><%= category.name %></div>
                         </td>
-                        <td class="desc-cell"><%= category.description || 'No description available' %></td>
-                        <td>
+                        <td class="col-desc desc-cell"><%= category.description || 'No description available' %></td>
+                        <td class="col-products text-center">
                             <span class="product-count"><%= category.productCount || 0 %></span>
                         </td>
-                        <td>
+                        <td class="col-offer text-center">
                             <% if (category.categoryOffer && category.categoryOffer > 0) { %>
                                 <span class="offer-badge"><%= category.categoryOffer %>%</span>
                             <% } else { %>
                                 <span style="color: #a0a0a0; font-size: 0.75rem;">No offer</span>
                             <% } %>
                         </td>
-                        <td>
-                            <div id="status-<%= category._id %>" class="status-pill <%= category.isActive ? 'status-active' : 'status-inactive' %>">
+                        <td class="col-status text-center">
+                            <div id="status-<%= category._id %>" class="status-pill <%= category.isActive ? 'status-active' : 'status-inactive' %>" style="margin: 0 auto;">
                                 <span class="dot"></span> <%= category.isActive ? 'Active' : 'Inactive' %>
                             </div>
                         </td>
-                        <td>
+                        <td class="col-actions text-center">
                             <button class="action-btn" onclick="editCategory('<%= category._id %>')" title="Edit">
                                 <i class="bi bi-pencil"></i>
                             </button>
@@ -313,7 +593,7 @@
                     <% }) %>
                 <% } else { %>
                     <tr>
-                        <td colspan="6" class="text-center py-5 text-muted">
+                        <td colspan="7" class="text-center py-5 text-muted">
                             <i class="bi bi-tags display-4 d-block mb-3"></i>
                             No categories found. Click "Add Category" to create your first category.
                         </td>
@@ -322,6 +602,28 @@
             </tbody>
         </table>
     </div>
+
+    <% if (totalPages > 1) { %>
+        <div class="pagination-container">
+            <% if (currentPage > 1) { %>
+                <a href="?page=<%= currentPage - 1 %>" class="page-btn">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+            <% } %>
+
+            <% for (let i = 1; i <= totalPages; i++) { %>
+                <a href="?page=<%= i %>" class="page-btn <%= currentPage === i ? 'active' : '' %>">
+                    <%= i %>
+                </a>
+            <% } %>
+
+            <% if (currentPage < totalPages) { %>
+                <a href="?page=<%= currentPage + 1 %>" class="page-btn">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            <% } %>
+        </div>
+    <% } %>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
@@ -363,32 +665,31 @@
             html: `
                 <div class="text-start">
                     <div class="mb-3">
-                        <label class="form-label">Category Name</label>
-                        <input type="text" id="categoryName" class="form-control" required>
+                        <label class="form-label required">Category Name</label>
+                        <input type="text" id="categoryName" class="form-control" placeholder="Enter category name..." required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Description</label>
-                        <textarea id="categoryDesc" class="form-control" rows="3"></textarea>
+                        <label class="form-label required">Description</label>
+                        <textarea id="categoryDesc" class="form-control" rows="3" placeholder="Enter category description..."></textarea>
                     </div>
-
                     <div class="mb-3">
                         <label class="form-label">Shipping Charge</label>
-                        <input type="number" id="categoryShipping" class="form-control" min="0" step="0.01" value="0">
+                        <input type="number" id="categoryShipping" class="form-control" min="0" step="0.01" value="0" placeholder="0.00">
                     </div>
-
                     <div class="mb-3">
                         <label class="form-label">Category Offer (%)</label>
-                        <input type="number" id="categoryOffer" class="form-control" min="0" max="99" value="0">
+                        <input type="number" id="categoryOffer" class="form-control" min="0" max="99" value="0" placeholder="0">
                     </div>
-
                     <div class="mb-3">
                         <label class="form-label">Category Image</label>
                         <input type="file" id="categoryImage" class="form-control" accept="image/*">
+                        <small class="text-muted" style="font-size: 0.75rem; margin-top: 4px; display: block;">Supported: JPG, PNG, GIF, WebP (Max: 5MB)</small>
                     </div>
                 </div>
             `,
             showCancelButton: true,
             confirmButtonText: 'Create Category',
+            cancelButtonText: 'Cancel',
             showLoaderOnConfirm: true,
             preConfirm: () => {
                 const name = document.getElementById('categoryName').value.trim();
@@ -406,8 +707,12 @@
                     Swal.showValidationMessage('Category name must be between 3 and 50 characters.');
                     return false;
                 }
-                if (desc.length > 250) {
-                    Swal.showValidationMessage('Description can be at most 250 characters.');
+                if (!desc) {
+                    Swal.showValidationMessage('Description is required.');
+                    return false;
+                }
+                if (desc.length < 10 || desc.length > 250) {
+                    Swal.showValidationMessage('Description must be between 10 and 250 characters.');
                     return false;
                 }
                 if (Number.isNaN(shipping) || shipping < 0) {
@@ -450,17 +755,26 @@
                     if (!data.success) {
                         throw new Error(data.message || 'Failed to create category.');
                     }
-                    Swal.fire('Created', 'Category added successfully.', 'success')
-                        .then(() => location.reload());
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Created!',
+                        text: 'Category added successfully.',
+                        timer: 2000,
+                        showConfirmButton: true
+                    }).then(() => location.reload());
                 })
                 .catch((error) => {
-                    Swal.fire('Error', error.message, 'error');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: error.message
+                    });
                 });
             }
         });
     }
 
-    // ✅ EDIT CATEGORY (WITH SHIPPING)
+   
     function editCategory(categoryId) {
         fetch(`/admin/categories/${categoryId}`)
         .then(res => res.json())
@@ -470,38 +784,75 @@
                 html: `
                     <div class="text-start">
                         <div class="mb-3">
-                            <label>Name</label>
-                            <input type="text" id="categoryName" class="form-control" value="${category.name}">
+                            <label class="form-label required">Category Name</label>
+                            <input type="text" id="categoryName" class="form-control" value="${category.name}" placeholder="Enter category name...">
                         </div>
                         <div class="mb-3">
-                            <label>Description</label>
-                            <textarea id="categoryDesc" class="form-control">${category.description || ''}</textarea>
+                            <label class="form-label required">Description</label>
+                            <textarea id="categoryDesc" class="form-control" rows="3" placeholder="Enter category description...">${category.description || ''}</textarea>
                         </div>
-
-                        <!-- ✅ NEW FIELD -->
                         <div class="mb-3">
-                            <label>Shipping Charge</label>
-                            <input type="number" id="categoryShipping" class="form-control" value="${category.shippingCharge || 0}">
+                            <label class="form-label">Shipping Charge</label>
+                            <input type="number" id="categoryShipping" class="form-control" min="0" step="0.01" value="${category.shippingCharge || 0}" placeholder="0.00">
                         </div>
-
                         <div class="mb-3">
-                            <label>Category Offer (%)</label>
-                            <input type="number" id="categoryOffer" class="form-control" min="0" max="99" value="${category.categoryOffer || 0}">
+                            <label class="form-label">Category Offer (%)</label>
+                            <input type="number" id="categoryOffer" class="form-control" min="0" max="99" value="${category.categoryOffer || 0}" placeholder="0">
                         </div>
-
                         <div class="mb-3">
-                            <input type="file" id="categoryImage" class="form-control">
+                            <label class="form-label">Category Image</label>
+                            ${category.image ? `<div class="mb-2"><img src="/uploads/${category.image}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 12px; border: 1px solid var(--glass-border);"></div>` : ''}
+                            <input type="file" id="categoryImage" class="form-control" accept="image/*">
+                            <small class="text-muted" style="font-size: 0.75rem; margin-top: 4px; display: block;">Leave empty to keep current image. Supported: JPG, PNG, GIF, WebP (Max: 5MB)</small>
                         </div>
                     </div>
                 `,
                 showCancelButton: true,
-                confirmButtonText: 'Update',
+                confirmButtonText: 'Update Category',
+                cancelButtonText: 'Cancel',
+                showLoaderOnConfirm: true,
                 preConfirm: () => {
+                    const name = document.getElementById('categoryName').value.trim();
+                    const desc = document.getElementById('categoryDesc').value.trim();
+                    const shipping = Number(document.getElementById('categoryShipping').value);
+                    const offer = Number(document.getElementById('categoryOffer').value);
+                    const imageInput = document.getElementById('categoryImage');
+                    const imageFile = imageInput.files[0];
+
+                    if (!name) {
+                        Swal.showValidationMessage('Category name is required.');
+                        return false;
+                    }
+                    if (name.length < 3 || name.length > 50) {
+                        Swal.showValidationMessage('Category name must be between 3 and 50 characters.');
+                        return false;
+                    }
+                    if (!desc) {
+                        Swal.showValidationMessage('Description is required.');
+                        return false;
+                    }
+                    if (desc.length < 10 || desc.length > 250) {
+                        Swal.showValidationMessage('Description must be between 10 and 250 characters.');
+                        return false;
+                    }
+                    if (Number.isNaN(shipping) || shipping < 0) {
+                        Swal.showValidationMessage('Shipping charge must be a valid non-negative number.');
+                        return false;
+                    }
+                    if (Number.isNaN(offer) || offer < 0 || offer > 99) {
+                        Swal.showValidationMessage('Category offer must be between 0 and 99.');
+                        return false;
+                    }
+                    if (imageFile && imageFile.size > 5 * 1024 * 1024) {
+                        Swal.showValidationMessage('Image size cannot exceed 5 MB.');
+                        return false;
+                    }
+
                     return {
-                        name: document.getElementById('categoryName').value,
-                        desc: document.getElementById('categoryDesc').value,
-                        shipping: document.getElementById('categoryShipping').value,
-                        offer: document.getElementById('categoryOffer').value
+                        name,
+                        desc,
+                        shipping: shipping.toFixed(2),
+                        offer: offer.toFixed(2)
                     };
                 }
             }).then(result => {
@@ -518,8 +869,32 @@
                     fetch(`/admin/categories/${categoryId}`, {
                         method: 'PUT',
                         body: formData
-                    }).then(res => res.json())
-                    .then(data => location.reload());
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Updated!',
+                                text: 'Category updated successfully.',
+                                timer: 2000,
+                                showConfirmButton: true
+                            }).then(() => location.reload());
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: data.message || 'Failed to update category.'
+                            });
+                        }
+                    })
+                    .catch(() => {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'Something went wrong.'
+                        });
+                    });
                 }
             });
         });
@@ -534,6 +909,7 @@
             confirmButtonColor: '#D4AF37',
             cancelButtonColor: '#1e222d',
             confirmButtonText: 'Yes, toggle it!',
+            cancelButtonText: 'Cancel',
             background: '#0f1218',
             color: '#fff'
         }).then((result) => {
@@ -555,20 +931,28 @@
                         }
                         
                         Swal.fire({
+                            icon: 'success',
                             title: 'Success!',
                             text: 'Category status updated successfully',
-                            icon: 'success',
                             timer: 1500,
                             showConfirmButton: false,
                             background: '#0f1218',
                             color: '#fff'
                         });
                     } else {
-                        Swal.fire('Error', data.message || 'Failed to update category status', 'error');
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: data.message || 'Failed to update category status'
+                        });
                     }
                 })
                 .catch(error => {
-                    Swal.fire('Error', 'Something went wrong', 'error');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Something went wrong'
+                    });
                 });
             }
         });
@@ -584,6 +968,7 @@
             confirmButtonColor: '#D4AF37',
             cancelButtonColor: '#1e222d',
             confirmButtonText: 'Yes, delete it!',
+            cancelButtonText: 'Cancel',
             background: '#0f1218',
             color: '#fff'
         }).then((result) => {
@@ -596,9 +981,9 @@
                     if (data.success) {
                         document.getElementById(`row-${categoryId}`).remove();
                         Swal.fire({
+                            icon: 'success',
                             title: 'Deleted!',
                             text: 'Category has been deleted successfully',
-                            icon: 'success',
                             timer: 1500,
                             showConfirmButton: false,
                             background: '#0f1218',
@@ -608,11 +993,19 @@
                         const remainingRows = document.querySelectorAll('#categoryTable tbody tr:not([style*="display: none"])').length;
                         document.getElementById("categoryCount").innerText = `${remainingRows} categories found`;
                     } else {
-                        Swal.fire('Error', data.message || 'Failed to delete category', 'error');
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: data.message || 'Failed to delete category'
+                        });
                     }
                 })
                 .catch(error => {
-                    Swal.fire('Error', 'Something went wrong', 'error');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Something went wrong'
+                    });
                 });
             }
         });

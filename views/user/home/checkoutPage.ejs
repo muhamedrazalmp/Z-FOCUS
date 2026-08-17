@@ -900,152 +900,90 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async functi
 
     // RAZORPAY FLOW
     try {
-
-        const amountText = document.getElementById('payableAmount').innerText
-            .replace('₹', '')
-            .replace(/,/g, '');
-
-        let amount = Number(amountText);
-
-        // TEST MODE MOCK PAYMENT
-        const isDevelopment = window.location.hostname === "localhost";
-
-        if (isDevelopment && amount > 35000) {
-
-            Swal.fire({
-                icon: "info",
-                title: "Test Mode",
-                text: "Large payments are mocked to ₹500 in Razorpay test mode.",
-                background: "#0f1218",
-                color: "#fff"
-            });
-
-            amount = 500;
-        }
-
-        const response = await fetch('/create-razorpay-order', {
+        const response = await fetch('/checkout/razorpay/initiate', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ amount })
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                selectedAddress: address.value,
+                appliedCoupon: activeCouponCode || ''
+            })
         });
 
         const data = await response.json();
 
         if (!data.success) {
-            throw new Error("Failed to create order");
+            Swal.fire({ icon:'error', title:'Error', text: data.message || 'Could not start payment', background:'#0f1218', color:'#fff' });
+            return;
         }
 
+        const dbOrderId = data.dbOrderId;
+
         const options = {
-                key: "<%= razorpayKey %>",
-
-                amount: data.order.amount,
-
-                currency: data.order.currency,
-
-                name: "Z-FOCUS",
-
-                description: "Camera Store Payment",
-
-                image: "/images/logo.png",
-
-                order_id: data.order.id,
-
-                prefill: {
-                    name: "Customer",
-                    email: "customer@example.com",
-                    contact: "9999999999"
-                },
-
-                notes: {
-                    address: "Z-FOCUS Store"
-                },
+            key: data.key,
+            amount: data.order.amount,
+            currency: data.order.currency,
+            name: "Z-FOCUS",
+            description: "Camera Store Payment",
+            image: "/images/logo.png",
+            order_id: data.order.id,
+            prefill: { name: "Customer", email: "customer@example.com", contact: "9999999999" },
+            notes: { address: "Z-FOCUS Store" },
             handler: async function (response) {
-
                 const verifyResponse = await fetch('/verify-razorpay-payment', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(response)
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ...response, dbOrderId })
                 });
 
                 const verifyData = await verifyResponse.json();
 
                 if (verifyData.success) {
-
-                    const hiddenPayment = document.createElement('input');
-                    hiddenPayment.type = 'hidden';
-                    hiddenPayment.name = 'razorpayPaymentId';
-                    hiddenPayment.value = response.razorpay_payment_id;
-
-                    document.getElementById('checkoutForm').appendChild(hiddenPayment);
-
-                    document.getElementById('checkoutForm').submit();
-
+                    window.location.href = verifyData.redirect;
                 } else {
-
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Payment Failed',
-                        text: 'Payment verification failed',
-                        background: '#0f1218',
-                        color: '#fff'
-                    });
+                    Swal.fire({ icon:'error', title:'Payment Failed', text:'Payment verification failed', background:'#0f1218', color:'#fff' });
                 }
             },
-
-            theme: {
-                color: "#D4AF37"
-            }
+            theme: { color: "#D4AF37" }
         };
 
         const razor = new Razorpay(options);
 
-        
         razor.on('payment.failed', function (response) {
             razor.close();
-            const params = new URLSearchParams({
-                code: response.error.code || 'PAYMENT_FAILED',
-                message: response.error.description || 'Your payment could not be completed.',
-                transactionId: response.error.metadata?.payment_id || 'N/A'
+            fetch('/razorpay/payment-failed', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    dbOrderId,
+                    code: response.error.code,
+                    reason: response.error.description,
+                    transactionId: response.error.metadata?.payment_id
+                })
+            }).finally(() => {
+                window.location.href = `/orders`; // failed order now visible there with Retry
             });
-            window.location.href = `/order-failed?${params.toString()}`;
         });
 
-          razor.on('modal.closed', function () {
+        razor.on('modal.closed', function () {
             Swal.fire({
-                icon: 'warning',
-                title: 'Payment Incomplete',
-                text: 'You closed the payment window. Your order was not placed.',
-                background: '#0f1218',
-                color: '#fff',
-                showCancelButton: true,
-                confirmButtonText: 'Try Again',
-                cancelButtonText: 'Cancel',
-                confirmButtonColor: '#D4AF37',
-                cancelButtonColor: '#333',
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    razor.open();
-                }
+                icon: 'warning', title: 'Payment Incomplete',
+                text: 'You closed the payment window. You can retry from your order history.',
+                background: '#0f1218', color: '#fff',
+                confirmButtonColor: '#D4AF37'
+            }).then(() => {
+                fetch('/razorpay/payment-failed', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ dbOrderId, code: 'MODAL_CLOSED', reason: 'Payment window closed by user' })
+                }).finally(() => window.location.href = '/orders');
             });
         });
 
         razor.open();
 
     } catch (error) {
-
         console.error(error);
-
-        Swal.fire({
-            icon: 'error',
-            title: 'Payment Error',
-            text: 'Unable to start Razorpay payment',
-            background: '#0f1218',
-            color: '#fff'
-        });
+        Swal.fire({ icon:'error', title:'Payment Error', text:'Unable to start Razorpay payment', background:'#0f1218', color:'#fff' });
     }
 });
     // Initial summary setup based on server-side data (ensures consistency)

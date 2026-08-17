@@ -18,6 +18,11 @@ const productSchema = new mongoose.Schema({
     ref: "category",
     required: true
   },
+  brand: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "brand",
+    required: true
+  },
   variants: [{
     name: {
       type: String,
@@ -33,7 +38,11 @@ const productSchema = new mongoose.Schema({
       required: true,
       min: 0,
       default: 0
-    }
+    },
+    reorderLevel: {
+      type: Number,
+      default: 0
+    },
   }],
   rating: {
     type: Number,
@@ -64,6 +73,31 @@ const productSchema = new mongoose.Schema({
   discount: {
     type: Number, 
     default: 0
+  },
+  offer: {
+    discountType: {
+      type: String,
+      enum: ['percentage', 'fixed'],
+      default: 'percentage'
+    },
+    discountValue: {
+      type: Number,
+      default: 0
+    },
+    startDate: {
+      type: Date
+    },
+    endDate: {
+      type: Date
+    },
+    isActive: {
+      type: Boolean,
+      default: false
+    },
+    minAmount: {
+      type: Number,
+      default: 0
+    }
   },
   coupon: {
     code: String,

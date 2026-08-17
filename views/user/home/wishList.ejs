@@ -333,7 +333,7 @@
     <div class="wishlist-content">
        <% if (products && products.length > 0) { %>
             <div class="wishlist-grid">
-                <% products.forEach(product => { %>
+                <% products.forEach(function(product) { %>
                     <div class="product-card">
                         <% if (product.images && product.images.length > 0) { %>
                             <img src="/uploads/<%= product.images[0] %>" class="product-image" alt="<%= product.name %>">
@@ -350,7 +350,7 @@
                             </p>
                             
                             <!-- EXACT SAME PRICE DISPLAY AS YOUR SHOP PAGE -->
-                           <div class="price-row">
+                            <div class="price-row">
                                 <span class="fs-5 fw-bold" style="color: var(--gold); font-size: 1.3rem; font-weight: 700;">
                                     ₹<%= Math.round(product.displayPrice).toLocaleString() %>
                                 </span>
@@ -373,18 +373,17 @@
                         </div>
                         
                         <div class="product-actions">
-                            <button class="btn-small" onclick="addToCart('<%= product._id %>')">
+                            <button class="btn-small" onclick="addToCart('<%= product._id %>', '<%= product.selectedVariantId %>')">
                                 <i class="bi bi-cart-plus"></i> Add to Cart
                             </button>
-                            <button class="btn-small btn-danger" onclick="removeFromWishlist('<%= product._id %>')">
+                            <button class="btn-small btn-danger" onclick="removeFromWishlist('<%= product._id %>', '<%= product.selectedVariantId %>')">
                                 <i class="bi bi-heart"></i> Remove
                             </button>
                         </div>
                     </div>
-                <% }) %>
+                <% }); %>
             </div>
-        <% }  else { %>
-
+        <% } else { %>
             <div class="empty-wishlist">
                 <div class="empty-icon">
                     <i class="bi bi-heart"></i>
@@ -396,7 +395,6 @@
                     Start Shopping
                 </a>
             </div>
-
         <% } %>
     </div>
 </div>
@@ -406,7 +404,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
-function addToCart(productId) {
+function addToCart(productId , variantId) {
     Swal.fire({
         title: 'Add to Cart',
         text: 'Do you want to add this product to your cart?',
@@ -418,7 +416,9 @@ function addToCart(productId) {
     }).then((result) => {
         if (result.isConfirmed) {
             fetch(`/add-to-cart/${productId}`, {
-                method: 'POST'
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ variantId, quantity: 1 })
             })
             .then(res => res.json())
             .then(data => {
@@ -447,9 +447,9 @@ function addToCart(productId) {
     });
 }
 
-function removeFromWishlist(productId, silent = false) {
+function removeFromWishlist(productId, variantId, silent = false) {
     if (silent) {
-        fetch(`/wishlist/toggle/${productId}`, { method: 'POST' })
+        fetch(`/wishlist/toggle/${productId}/${variantId}`, { method: 'POST' })
         .then(res => res.json())
         .then(() => {
             if (typeof updateNavbarCounts === "function") {
@@ -469,7 +469,7 @@ function removeFromWishlist(productId, silent = false) {
         confirmButtonText: 'Remove'
     }).then((result) => {
         if (result.isConfirmed) {
-            fetch(`/wishlist/toggle/${productId}`, {
+            fetch(`/wishlist/toggle/${productId}/${variantId}`, {
                 method: 'POST'
             })
             .then(res => res.json())

@@ -20,6 +20,8 @@ import razorpay from '../../config/razorpay.js';
 import crypto from 'crypto';
 import { generateRefCode } from '../../utils/referralCode.js';
 import Review from '../../models/reviewModel.js';
+import Contact from '../../models/Contact.js';
+// import items from 'razorpay/dist/types/items.js'
 
 
 const getHomePage = async (req, res) => {
@@ -34,7 +36,7 @@ const getHomePage = async (req, res) => {
     
     if (!user || user.isBlocked) {
       delete req.session.user;      
-      res.clearCookie('connect.sid');
+      res.clearCookie('zfocus.sid');
       return res.redirect('/login');
     }
 
@@ -160,6 +162,12 @@ const editProfile = async (req, res) => {
       req.flash('success', `OTP sent to ${email}. Please verify to update your profile.`);
       return res.redirect('/verify-profile-otp')
     }
+
+    if(fullname=="test"){
+      req.flash('error',`You can't use 'test' as your name`);
+        return res.redirect('/edit')
+    }
+
 
     if (phone) {
     const phoneRegex = /^(?:\+91|0)?[6-9]\d{9}$/;
@@ -520,12 +528,7 @@ const addAddress = async (req, res) => {
       return res.redirect('/login');
     }
 
-    if (isDefault) {
-      await addressModel.updateMany(
-        {user: userId},
-        {$set: {isDefault: false}}
-      );
-    }
+
     if (phone) {
     const phoneRegex = /^(?:\+91|0)?[6-9]\d{9}$/;
 
@@ -533,6 +536,29 @@ const addAddress = async (req, res) => {
         req.flash('error', 'Please enter a valid phone number');
         return res.redirect('/add-address');
       }
+    }
+
+    const existAddress = await addressModel.findOne({
+      user: userId,
+      fullName: fullName,
+      phone: phone,
+      street: street,
+      city: correctedCity,
+      state: correctedState,
+      pincode: pincode,
+      country: country
+    })
+
+    if(existAddress){
+      req.flash('error',`This address already exists in your address book`);
+      return res.redirect('/add-address');
+    }
+
+    if (isDefault) {
+      await addressModel.updateMany(
+        {user: userId},
+        {$set: {isDefault: false}}
+      );
     }
 
     await addressModel.create({
@@ -559,6 +585,40 @@ const addAddress = async (req, res) => {
     console.error('Add address error:', error);
     req.flash('error', 'Failed to add address');
     res.redirect("/add-address");
+  }
+};
+
+const checkDuplicateAddress = async (req, res) => {
+  try {
+    const { fullName, phone, street, city, state, pincode, country } = req.body;
+    const userId = req.session.user?.id || req.user?._id;
+
+    if (!userId) {
+      return res.json({ exists: false });
+    }
+
+    const existAddress = await addressModel.findOne({
+      user: userId,
+      fullName: fullName,
+      phone: phone,
+      street: street,
+      city: city,
+      state: state,
+      pincode: pincode,
+      country: country
+    });
+
+    if (existAddress) {
+      return res.json({ 
+        exists: true, 
+        message: 'This address already exists in your address book.' 
+      });
+    }
+
+    res.json({ exists: false });
+  } catch (error) {
+    console.error('Check duplicate address error:', error);
+    res.json({ exists: false });
   }
 };
 
@@ -650,7 +710,7 @@ const editAddress = async (req, res) => {
 const deleteAddress = async (req, res) => {
   try {
     const { id } = req.params;
-    const { from } = req.query;          // ?from=checkout  ← keeps redirect
+    const { from } = req.query;        
  
     const userId = req.session.user?.id || req.user?._id;
     if (!userId) return res.redirect('/login');
@@ -661,10 +721,14 @@ const deleteAddress = async (req, res) => {
       req.flash('error', 'Address not found');
       return res.redirect(from === 'checkout' ? '/checkout' : '/address');
     }
- 
+
+    if(address.isDefault){
+      req.flash('error',`You can't delete your default address`)
+      return res.redirect(from === 'checkout' ? '/checkout' : '/address');
+    }
+
     const wasDefault = address.isDefault;
-    await Address.deleteOne({ _id: id });
- 
+     
     if (wasDefault) {
       const another = await Address.findOne({ user: userId });
       if (another) {
@@ -672,6 +736,8 @@ const deleteAddress = async (req, res) => {
         await another.save();
       }
     }
+
+    await Address.deleteOne({ _id: id });
  
     req.flash('success', 'Address deleted');
     return res.redirect(from === 'checkout' ? '/checkout' : '/address');
@@ -710,7 +776,20 @@ const loadShopPage = async (req, res) => {
 
     const productPrice = firstVariant ? firstVariant.price : 0;
 
-    const productOffer = product.discount || 0;
+    let productOffer = 0;
+    if (product.offer?.isActive) {
+      const now = new Date();
+      const offerValid = 
+        product.offer.startDate <= now && 
+        product.offer.endDate >= now &&
+        product.offer.discountValue > 0;
+        
+      if (offerValid && product.offer.discountType === 'percentage') {
+        productOffer = product.offer.discountValue;
+      }
+    } else {
+      productOffer = product.discount || 0;
+    }
     const categoryOffer = product.category?.categoryOffer || 0;
 
     // Take the highest offer
@@ -833,7 +912,20 @@ const filterShopProducts = async (req, res) => {
       const firstVariant = product.variants?.[0] || null;
       const productPrice = firstVariant ? firstVariant.price : 0;
 
-      const productOffer = product.discount || 0;
+      let productOffer = 0;
+      if (product.offer?.isActive) {
+        const now = new Date();
+        const offerValid =
+          new Date(product.offer.startDate) <= now &&
+          new Date(product.offer.endDate) >= now &&
+          product.offer.discountValue > 0;
+
+        if (offerValid && product.offer.discountType === 'percentage') {
+          productOffer = product.offer.discountValue;
+        }
+      } else {
+        productOffer = product.discount || 0;
+      }
       const categoryOffer = product.category?.categoryOffer || 0;
       const bestOffer = Math.max(productOffer, categoryOffer);
 
@@ -1121,6 +1213,8 @@ const getCartPage = async (req, res) => {
       // INACTIVE PRODUCT MESSAGES + AUTO-CLAMP QUANTITY
       // =========================
       const inactiveMessages = [];
+      let stockUpdated = false;
+      let cartModified = false;
 
       for (const item of userCart.items) {
         const product = item.product;
@@ -1145,27 +1239,36 @@ const getCartPage = async (req, res) => {
           continue;
         }
 
-       const variant = product.variants?.find(
+        const variant = product.variants?.find(
           v => v._id.toString() === item.variant.toString()
         );
 
         if (!variant) {
-          inactiveMessages.push(`${product.name} is out of stock.`);
+          inactiveMessages.push(`"${product.name}" was removed from your cart because its variant is no longer available.`);
           continue;
         }
 
-        // FORCEFULLY CLAMP QUANTITY IF STOCK IS LESS THAN CURRENT QUANTITY
-        if (item.quantity > variant.stock) {
-          if (variant.stock <= 0) {
-            inactiveMessages.push(`${product.name} is out of stock.`);
-          } else {
-            inactiveMessages.push(`${product.name} quantity was reduced from ${item.quantity} to ${variant.stock} (available stock).`);
-            item.quantity = variant.stock;
-            // Mark that we've updated this item so it survives the filter
-            item._wasClamped = true;
-          }
+        // Auto update quantity to available stock
+       if (item.quantity > variant.stock) {
+        if (variant.stock > 0) {
+          inactiveMessages.push(
+            `"${product.name}" quantity was reduced from ${item.quantity} to ${variant.stock} due to limited stock.`
+          );
+          item.quantity = variant.stock;
+          cartModified = true;
+        } else {
+          inactiveMessages.push(
+            `"${product.name}" was removed from your cart as it is now out of stock.`
+          );
         }
       }
+      }
+
+      if (cartModified) {
+        userCart.markModified("items");
+        await userCart.save();
+      }
+
       let subtotal = 0;
       let totalMrp = 0;
       let shipping = 0;
@@ -1176,22 +1279,18 @@ const getCartPage = async (req, res) => {
       userCart.items = userCart.items.filter(item => {
         const product = item.product;
 
-        // If we just clamped this item, keep it even if stock is low
-        if (item._wasClamped) {
-          return true;
+        if (!product || product.isDeleted || product.isBlocked || !product.isActive) {
+          return false;
         }
 
-        return (
-          product &&
-          product.isActive &&
-          !product.isDeleted &&
-          !product.isBlocked &&
-          product.variants?.some(
-            v =>
-              v._id.toString() === item.variant.toString() &&
-              v.stock > 0
-          )
+        const variant = product.variants?.find(
+          v => v._id.toString() === item.variant.toString()
         );
+
+        // ✅ Keep item if variant exists and stock > 0 OR quantity was already clamped to stock
+        if (!variant) return false;
+
+        return variant.stock > 0;
       });
       
     // =========================
@@ -1221,7 +1320,20 @@ const getCartPage = async (req, res) => {
      const originalPrice = variant.price || 0;
       const mrp = variant.mrp || originalPrice;
 
-      const productOffer = product.discount || 0;
+      let productOffer = 0;
+      if (product.offer?.isActive) {
+        const now = new Date();
+        const offerValid =
+          new Date(product.offer.startDate) <= now &&
+          new Date(product.offer.endDate) >= now &&
+          product.offer.discountValue > 0;
+
+        if (offerValid && product.offer.discountType === 'percentage') {
+          productOffer = product.offer.discountValue;
+        }
+      } else {
+        productOffer = product.discount || 0;
+      }
       const categoryOffer = product.category?.categoryOffer || 0;
       const bestOffer = Math.max(productOffer, categoryOffer);
 
@@ -1798,13 +1910,11 @@ const createRazorpayOrder = async (req, res) => {
     }
     req.session.lastRazorpayAmount = amount;
 
-    // TEST MODE LIMIT FIX
-    // limit very large payments in test mode
+
     if (process.env.NODE_ENV !== "production" && amount > 35000) {
 
       console.log("Large amount detected in test mode");
 
-      // create smaller mock amount for testing
       amount = 500;
     }
 
@@ -2006,7 +2116,20 @@ const loadcheckout = async (req, res) => {
 
     const originalPrice = variant.price || 0;
 
-    const productOffer = product.discount || 0;
+    let productOffer = 0;
+    if (product.offer?.isActive) {
+      const now = new Date();
+      const offerValid = 
+        product.offer.startDate <= now && 
+        product.offer.endDate >= now &&
+        product.offer.discountValue > 0;
+        
+      if (offerValid && product.offer.discountType === 'percentage') {
+        productOffer = product.offer.discountValue;
+      }
+    } else {
+      productOffer = product.discount || 0;
+    }
     const categoryOffer = product.category?.categoryOffer || 0;
 
     const bestOffer = Math.max(productOffer, categoryOffer);
@@ -2331,7 +2454,20 @@ const placeOrder = async (req, res) => {
       const originalPrice = variant.price || 0;
 
      
-      const productOffer = product.discount || 0;
+      let productOffer = 0;
+      if (product.offer?.isActive) {
+        const now = new Date();
+        const offerValid =
+          new Date(product.offer.startDate) <= now &&
+          new Date(product.offer.endDate) >= now &&
+          product.offer.discountValue > 0;
+
+        if (offerValid && product.offer.discountType === 'percentage') {
+          productOffer = product.offer.discountValue;
+        }
+      } else {
+        productOffer = product.discount || 0;
+      }
       const categoryOffer = product.category?.categoryOffer || 0;
       const bestOffer = Math.max(productOffer, categoryOffer);
       const price = Math.round(originalPrice - (originalPrice * bestOffer / 100));
@@ -2438,6 +2574,8 @@ const placeOrder = async (req, res) => {
       orderId,
       items: orderItems.map(item => ({
         product: item.product,
+        variantId: item.variantId,       
+        variantName: item.variantName, 
         quantity: item.quantity,
         price: item.price,
         originalPrice: item.originalPrice,       
@@ -2527,7 +2665,7 @@ const orderSuccess = async (req, res) => {
   }
 };
  
- 
+
 const orderFailed = async (req, res) => {
   try {
     const error = {
@@ -2611,6 +2749,90 @@ const getOrderDetail = async (req, res) => {
     res.render("user/error/pageNotfound");
   }
 };
+
+export const cancelOrderItem = async (req, res) => {
+  try {
+    const userId = req.session.user?.id || req.user?._id;
+    const { id, itemId } = req.params; // id = order id, itemId = product id of the item
+    const reason = req.body?.reason || "";
+
+    const order = await Order.findOne({ _id: id, user: userId });
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    if (!["Pending", "Processing", "Paid"].includes(order.status)) {
+      return res.status(400).json({ success: false, message: 'Order cannot be modified at this stage' });
+    }
+
+    const item = order.items.find(
+      i => i.product.toString() === itemId && i.status !== "Cancelled"
+    );
+
+    if (!item) {
+      return res.status(404).json({ success: false, message: 'Item not found or already cancelled' });
+    }
+
+    const activeItems = order.items.filter(i => i.status !== "Cancelled");
+    if (activeItems.length === 1) {
+      return res.status(400).json({
+        success: false,
+        message: 'This is the last active item. Please cancel the entire order instead.'
+      });
+    }
+
+    await Product.findOneAndUpdate(
+      { _id: item.product, 'variants._id': item.variantId },
+      { $inc: { 'variants.$.stock': item.quantity } }
+    );
+
+    item.status = "Cancelled";
+    item.cancellationReason = reason;
+
+    const itemSubtotal = item.price * item.quantity;
+    const gstRate = order.subtotal > 0 ? order.gstAmount / order.subtotal : 0;
+    const itemGst = itemSubtotal * gstRate;
+    const itemRefund = Math.round(itemSubtotal + itemGst);
+
+    order.subtotal -= itemSubtotal;
+    order.gstAmount -= itemGst;
+    order.totalAmount -= itemRefund;
+
+    await order.save();
+
+    const refundEligible =
+      order.paymentMethod === 'wallet' || order.paymentMethod === 'razorpay';
+
+    if (refundEligible && itemRefund > 0) {
+      const wallet = await Wallet.findOneAndUpdate(
+        { user: userId },
+        { $inc: { balance: itemRefund } },
+        { new: true, upsert: true }
+      );
+
+      wallet.transactions.push({
+        type: 'credit',
+        amount: itemRefund,
+        description: `Refund for cancelled item in order #${order.orderId}`,
+        orderId: order._id,
+        balanceAfter: wallet.balance
+      });
+
+      await wallet.save();
+    }
+
+    return res.json({
+      success: true,
+      message: refundEligible
+        ? `Item cancelled. ₹${itemRefund.toLocaleString('en-IN')} refunded to your wallet.`
+        : 'Item cancelled successfully'
+    });
+
+  } catch (error) {
+    console.error("cancelOrderItem error:", error);
+    return res.status(500).json({ success: false, message: 'Something went wrong' });
+  }
+};
  
  
 const cancelOrder = async (req, res) => {
@@ -2624,12 +2846,12 @@ const cancelOrder = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
 
-    // ✅ Added 'Paid' here
+    
     if (!["Pending", "Processing", "Paid"].includes(order.status)) {
       return res.status(400).json({ success: false, message: 'Order cannot be cancelled at this stage' });
     }
 
-    // ✅ Check refund eligibility BEFORE changing status
+    
     const refundEligible =
       order.paymentMethod === 'wallet' ||
       order.paymentMethod === 'razorpay';
@@ -2649,8 +2871,7 @@ const cancelOrder = async (req, res) => {
     order.status = "Cancelled";
     order.cancellationReason = reason;
     await order.save();
-
-    // ✅ Refund to wallet
+   
     if (refundEligible && order.totalAmount > 0) {
       const wallet = await Wallet.findOneAndUpdate(
         { user: userId },
@@ -3061,7 +3282,32 @@ export const ContactPage = async (req,res)=>{
   }
 }
 
+export const submitContact = async (req,res)=>{
+  try{
 
+    const {name , email , phone , subject , message } = req.body;
+
+    await Contact.create({
+      name,
+      email,
+      phone,
+      subject,
+      message
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Message sent successfully"
+    });
+
+  }catch(error){
+    console.log(error);
+    res.status(500).json({
+      success: false,
+      message: "Something went Wrong"
+    });
+  }
+};
 
 export const generateReferralCode = async (userId, username) => {
     try {
@@ -3135,9 +3381,6 @@ export const getReferralStats = async (req, res) => {
         return res.status(500).json({ success: false, message: 'Server error' });
     }
 };
-
-
-
 
 
 export const getReviewsPage = async (req, res) => {
@@ -3291,6 +3534,7 @@ export {
   loadAddaddress,
   validatePincode,
   addAddress,
+  checkDuplicateAddress,
   loadEditAddress,
   editAddress,
   deleteAddress,

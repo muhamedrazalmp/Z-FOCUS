@@ -7,9 +7,16 @@ const wishlistSchema = new mongoose.Schema({
     required: true,
     unique: true
   },
-  products: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "products"
+  items: [{
+    product: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "products",
+      required: true
+    },
+    variant: {
+      type: mongoose.Schema.Types.ObjectId,
+      required: true
+    }
   }]
 }, { timestamps: true });
 

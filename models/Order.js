@@ -1,10 +1,17 @@
 import mongoose from 'mongoose';
-
 const orderItemSchema = new mongoose.Schema({
   product: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'products',
     required: true
+  },
+  variantId: {
+    type: mongoose.Schema.Types.ObjectId,
+    required: true
+  },
+  variantName: {
+    type: String,
+    default: ''
   },
   quantity: {
     type: Number,
@@ -20,14 +27,25 @@ const orderItemSchema = new mongoose.Schema({
   offerPercentage: { type: Number, default: 0 },
   status: {
     type: String,
-    enum: ['Active', 'Cancelled'],
+    enum: ['Active', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned'],
     default: 'Active'
   },
   cancellationReason: {
     type: String,
     default: ''
-  }
-}, { _id: false });
+  },
+   statusHistory: [{
+    status: {
+      type: String,
+      enum: ['Active', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned']
+    },
+    updatedAt: {
+      type: Date,
+      default: Date.now
+    },
+    note: String
+  }]
+});
 
 const orderSchema = new mongoose.Schema({
   user: {
@@ -58,7 +76,7 @@ const orderSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned','Paid'],
+    enum: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned', 'Paid', 'Partially Cancelled'],
     default: 'Pending'
   },
   cancellationReason: {
@@ -102,18 +120,35 @@ gstAmount: {
 shippingCost: {
   type: Number,
   default: 0
+},
+paymentDetails: {
+  status: {
+    type: String,
+    enum: ['Pending', 'Success', 'Failed'],
+    default: 'Pending'
+  },
+  razorpayOrderId: { type: String, default: '' },
+  razorpayPaymentId: { type: String, default: '' },
+  failureReason: { type: String, default: '' },
+  failureCode: { type: String, default: '' },
+  failedAt: { type: Date },
+  attempts: [{
+    transactionId: { type: String, default: '' },
+    code: { type: String, default: '' },
+    reason: { type: String, default: '' },
+    amount: { type: Number, default: 0 },
+    attemptedAt: { type: Date, default: Date.now }
+  }]
 }
 }, { timestamps: true });
 
-// Generate unique order ID before saving
-orderSchema.pre('save', async function(next) {
-  if (!this.orderId) {
-    const count = await this.constructor.countDocuments();
-    this.orderId = `ZF-${String(count + 1).padStart(6, '0')}`;
-  }
-});
+orderSchema.pre('validate', async function(next) {
+    if (!this.orderId) {
+      const count = await this.constructor.countDocuments();
+      this.orderId = `ZF-${String(count + 1).padStart(6, '0')}`;
+    }
+  });
 
-// Create indexes for better performance
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ orderId: 1 });
 orderSchema.index({ status: 1 });

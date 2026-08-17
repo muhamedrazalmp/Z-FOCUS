@@ -271,6 +271,23 @@
       font-size: 0.875em;
       color: #28a745;
     }
+
+    /* Duplicate address error styling */
+    .duplicate-error {
+      background: rgba(220, 53, 69, 0.15);
+      border: 1px solid #dc3545;
+      border-radius: 12px;
+      padding: 12px 16px;
+      color: #f8d7da;
+      display: none;
+      margin-bottom: 16px;
+    }
+    .duplicate-error.show {
+      display: block;
+    }
+    .duplicate-error i {
+      margin-right: 8px;
+    }
   </style>
 </head>
 <body>
@@ -287,6 +304,26 @@
   </div>
 
   <div class="glass-card p-4 p-md-5 mx-auto fade-in" style="max-width: 760px;">
+
+    <!-- Display server-side flash messages -->
+    <% if (messages && messages.error && messages.error.length > 0) { %>
+      <div class="alert alert-danger">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <%= messages.error[0] %>
+      </div>
+    <% } %>
+    <% if (messages && messages.success && messages.success.length > 0) { %>
+      <div class="alert alert-success">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        <%= messages.success[0] %>
+      </div>
+    <% } %>
+
+    <!-- Duplicate address warning (client-side) -->
+    <div class="duplicate-error" id="duplicateError">
+      <i class="bi bi-exclamation-circle-fill"></i>
+      <span id="duplicateErrorText">This address already exists in your address book.</span>
+    </div>
 
     <form action="/add-address" method="POST" id="addressForm" novalidate>
 
@@ -419,32 +456,30 @@
 <script src="/js/userHeader.js"></script>
 
 <script>
-  // ── Flash Messages via SweetAlert ──────────────────────────────
-  <% if (locals.messages) { %>
-    <% if (messages.error && messages.error.length > 0) { %>
-      Swal.fire({
-        icon: 'error',
-        title: 'Validation Error',
-        text: '<%= messages.error[0] %>',
-        background: '#0f0f1a',
-        color: '#f1f1f1',
-        confirmButtonColor: '#d4af37',
-        confirmButtonText: 'OK'
-      });
-    <% } %>
-    <% if (messages.success && messages.success.length > 0) { %>
-      Swal.fire({
-        icon: 'success',
-        title: 'Address Saved!',
-        text: '<%= messages.success[0] %>',
-        background: '#0f0f1a',
-        color: '#f1f1f1',
-        confirmButtonColor: '#d4af37',
-        timer: 2000,
-        timerProgressBar: true,
-        showConfirmButton: false
-      });
-    <% } %>
+  // ── Flash Messages via SweetAlert (if not using alert divs) ──
+  <% if (messages && messages.error && messages.error.length > 0) { %>
+    Swal.fire({
+      icon: 'error',
+      title: 'Error',
+      text: '<%= messages.error[0] %>',
+      background: '#0f0f1a',
+      color: '#f1f1f1',
+      confirmButtonColor: '#d4af37',
+      confirmButtonText: 'OK'
+    });
+  <% } %>
+  <% if (messages && messages.success && messages.success.length > 0) { %>
+    Swal.fire({
+      icon: 'success',
+      title: 'Success',
+      text: '<%= messages.success[0] %>',
+      background: '#0f0f1a',
+      color: '#f1f1f1',
+      confirmButtonColor: '#d4af37',
+      timer: 2000,
+      timerProgressBar: true,
+      showConfirmButton: false
+    });
   <% } %>
 
   // ── Pincode Auto-fill ──────────────────────────────────────────
@@ -505,12 +540,14 @@
   });
 
   // ============================================
-  // CLIENT-SIDE VALIDATION (Added without changing other functionality)
+  // CLIENT-SIDE VALIDATION + DUPLICATE CHECK
   // ============================================
   
   const form = document.getElementById('addressForm');
   const submitBtn = document.getElementById('submitBtn');
-  
+  const duplicateError = document.getElementById('duplicateError');
+  const duplicateErrorText = document.getElementById('duplicateErrorText');
+
   // Helper function to show error for a field
   function showError(inputId, errorDivId, message) {
     const input = document.getElementById(inputId);
@@ -533,17 +570,7 @@
     }
   }
   
-  // Helper function to clear validation for a field
-  function clearValidation(inputId, errorDivId) {
-    const input = document.getElementById(inputId);
-    const errorDiv = document.getElementById(errorDivId);
-    if (input && errorDiv) {
-      input.classList.remove('is-invalid', 'is-valid');
-      errorDiv.textContent = '';
-    }
-  }
-  
-  // Validate Full Name (at least 2 characters, only letters and spaces)
+  // Validate Full Name
   function validateFullName() {
     const fullName = document.getElementById('fullName');
     if (!fullName) return true;
@@ -568,7 +595,7 @@
     return true;
   }
   
-  // Validate Phone Number (Indian format: +91 XXXXXXXXXX, 10 digits starting with 6-9)
+  // Validate Phone Number
   function validatePhone() {
     const phone = document.getElementById('phone');
     if (!phone) return true;
@@ -577,14 +604,12 @@
       showError('phone', 'phoneError', 'Phone number is required');
       return false;
     }
-    // Remove spaces, +91 prefix, leading zeros
     let cleanNumber = value.replace(/\s+/g, '');
     if (cleanNumber.startsWith('+91')) {
       cleanNumber = cleanNumber.substring(3);
     } else if (cleanNumber.startsWith('0')) {
       cleanNumber = cleanNumber.replace(/^0+/, '');
     }
-    // Check if it's a valid Indian mobile number (10 digits, starts with 6-9)
     const phoneRegex = /^[6-9]\d{9}$/;
     if (!phoneRegex.test(cleanNumber)) {
       showError('phone', 'phoneError', 'Please enter a valid 10-digit Indian mobile number (starts with 6-9)');
@@ -708,7 +733,7 @@
     return true;
   }
   
-  // Validate Label (Address Type)
+  // Validate Label
   function validateLabel() {
     const label = document.getElementById('label');
     if (!label) return true;
@@ -720,40 +745,92 @@
     showSuccess('label', 'labelError');
     return true;
   }
-  
+
+  // ============================================
+  // DUPLICATE ADDRESS CHECK (Client-side)
+  // ============================================
+  async function checkDuplicateAddress() {
+    const fullName = document.getElementById('fullName').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const street = document.getElementById('street').value.trim();
+    const city = document.getElementById('city').value.trim();
+    const state = document.getElementById('state').value.trim();
+    const pincode = document.getElementById('pincode').value.trim();
+    const country = document.getElementById('country').value.trim();
+
+    // Only check if all fields have values
+    if (!fullName || !phone || !street || !city || !state || !pincode || !country) {
+      return true;
+    }
+
+    try {
+      const response = await fetch('/check-duplicate-address', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          fullName,
+          phone,
+          street,
+          city,
+          state,
+          pincode,
+          country
+        })
+      });
+
+      const data = await response.json();
+
+      if (data.exists) {
+        duplicateErrorText.textContent = data.message || 'This address already exists in your address book.';
+        duplicateError.classList.add('show');
+        return false;
+      } else {
+        duplicateError.classList.remove('show');
+        return true;
+      }
+    } catch (error) {
+      console.error('Duplicate check error:', error);
+      return true; // Allow submission if check fails
+    }
+  }
+
+  // Real-time duplicate check on blur
+  document.getElementById('fullName')?.addEventListener('blur', checkDuplicateAddress);
+  document.getElementById('phone')?.addEventListener('blur', checkDuplicateAddress);
+  document.getElementById('street')?.addEventListener('blur', checkDuplicateAddress);
+  document.getElementById('city')?.addEventListener('blur', checkDuplicateAddress);
+  document.getElementById('state')?.addEventListener('blur', checkDuplicateAddress);
+  document.getElementById('pincode')?.addEventListener('blur', function() {
+    validatePincode();
+    if (/^\d{6}$/.test(this.value.trim())) {
+      pinError.textContent = "";
+      checkDuplicateAddress();
+    }
+  });
+  document.getElementById('country')?.addEventListener('blur', checkDuplicateAddress);
+
   // Real-time validation event listeners
   document.getElementById('fullName')?.addEventListener('input', validateFullName);
-  document.getElementById('fullName')?.addEventListener('blur', validateFullName);
-  
   document.getElementById('phone')?.addEventListener('input', validatePhone);
-  document.getElementById('phone')?.addEventListener('blur', validatePhone);
-  
   document.getElementById('street')?.addEventListener('input', validateStreet);
-  document.getElementById('street')?.addEventListener('blur', validateStreet);
-  
   document.getElementById('city')?.addEventListener('input', validateCity);
-  document.getElementById('city')?.addEventListener('blur', validateCity);
-  
   document.getElementById('state')?.addEventListener('input', validateState);
-  document.getElementById('state')?.addEventListener('blur', validateState);
-  
   document.getElementById('pincode')?.addEventListener('input', function() {
     validatePincode();
-    // Also clear pinError if pincode is valid
     if (/^\d{6}$/.test(this.value.trim())) {
       pinError.textContent = "";
     }
   });
-  document.getElementById('pincode')?.addEventListener('blur', validatePincode);
-  
   document.getElementById('country')?.addEventListener('input', validateCountry);
-  document.getElementById('country')?.addEventListener('blur', validateCountry);
-  
   document.getElementById('label')?.addEventListener('change', validateLabel);
   document.getElementById('label')?.addEventListener('blur', validateLabel);
-  
+
   // Form submission validation
-  form.addEventListener('submit', function(e) {
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault(); // ALWAYS prevent first — synchronous, guaranteed to work
+
     // Validate all fields
     const isLabelValid = validateLabel();
     const isFullNameValid = validateFullName();
@@ -763,13 +840,14 @@
     const isStateValid = validateState();
     const isPincodeValid = validatePincode();
     const isCountryValid = validateCountry();
-    
-    // Additional check for pincode API validation (if pincode was validated by API)
+
+    // Check for duplicate address
+    const isDuplicateValid = await checkDuplicateAddress();
+
+    // Additional check for pincode API validation
     const pincodeVal = document.getElementById('pincode').value.trim();
     if (isPincodeValid && /^\d{6}$/.test(pincodeVal)) {
-      // If pincode is valid format but API hasn't verified yet, show warning
       if (pinError.textContent && pinError.textContent !== "") {
-        e.preventDefault();
         Swal.fire({
           icon: 'warning',
           title: 'Invalid Pincode',
@@ -778,14 +856,12 @@
           color: '#f1f1f1',
           confirmButtonColor: '#d4af37'
         });
-        return false;
+        return;
       }
     }
-    
-    if (!isLabelValid || !isFullNameValid || !isPhoneValid || !isStreetValid || 
+
+    if (!isLabelValid || !isFullNameValid || !isPhoneValid || !isStreetValid ||
         !isCityValid || !isStateValid || !isPincodeValid || !isCountryValid) {
-      e.preventDefault();
-      // Scroll to first error
       const firstError = document.querySelector('.is-invalid');
       if (firstError) {
         firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -798,11 +874,24 @@
         color: '#f1f1f1',
         confirmButtonColor: '#d4af37'
       });
-      return false;
+      return;
     }
-    
-    // If all validations pass, allow form submission
-    return true;
+
+    if (!isDuplicateValid) {
+      duplicateError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      Swal.fire({
+        icon: 'warning',
+        title: 'Duplicate Address',
+        text: duplicateErrorText.textContent || 'This address already exists in your address book. Please use a different address or edit the existing one.',
+        background: '#0f0f1a',
+        color: '#f1f1f1',
+        confirmButtonColor: '#d4af37'
+      });
+      return;
+    }
+
+    // Everything passed — actually submit now
+    form.submit();
   });
 </script>
 

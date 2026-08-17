@@ -107,8 +107,9 @@
             border-radius: 8px;
             padding: 10px 24px;
             transition: 0.3s;
+            border: none;
         }
-        .btn-gold:hover { background: #b8962d; transform: scale(1.05); }
+        .btn-gold:hover { background: #b8962d; transform: scale(1.05); color: #000; }
 
         .coupon-code {
             background: rgba(212, 175, 55, 0.1);
@@ -121,8 +122,86 @@
             letter-spacing: 1px;
         }
 
+        /* Pagination Styles */
+        .pagination-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 20px 40px 40px;
+            padding: 10px 0;
+        }
+
+        .page-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 40px;
+            height: 40px;
+            padding: 0 12px;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            color: #c8d0e0;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .page-btn:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+            transform: translateY(-2px);
+            background: rgba(212, 175, 55, 0.05);
+        }
+
+        .page-btn.active {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: #000;
+            font-weight: 700;
+            box-shadow: 0 0 20px var(--gold-glow);
+        }
+
+        .page-btn.disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .pagination-info {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin: -10px 40px 20px;
+            font-weight: 300;
+        }
+
         .swal2-popup { background: #0f1218 !important; color: #fff !important; border: 1px solid var(--glass-border) !important; }
         input, select, textarea { background-color: #1a1a1a !important; color: white !important; border: 1px solid var(--glass-border) !important; }
+        .form-control:focus, .form-select:focus { border-color: var(--gold) !important; box-shadow: 0 0 0 2px var(--gold-glow) !important; }
+        .text-gold { color: var(--gold); }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .main-content { margin-left: 0; }
+            .page-header { padding: 20px; flex-wrap: wrap; gap: 15px; }
+            .stats-summary { margin: 0 20px 20px; }
+            .coupon-container { padding: 0 20px 20px; grid-template-columns: 1fr; }
+            .pagination-container { margin: 20px; }
+            .pagination-info { margin: -5px 20px 15px; }
+        }
+
+        @media (max-width: 576px) {
+            .page-header h4 { font-size: 1.3rem; }
+            .stat-number { font-size: 1.3rem; }
+            .coupon-card { padding: 16px; }
+            .coupon-container { grid-template-columns: 1fr; }
+            .pagination-container { gap: 4px; }
+            .page-btn { min-width: 35px; height: 35px; font-size: 0.8rem; padding: 0 8px; }
+        }
     </style>
 </head>
 <body>
@@ -146,11 +225,11 @@
 
         <section class="stats-summary">
             <div class="stat-card">
-                <div class="stat-number"><%= coupons.length %></div>
+                <div class="stat-number"><%= totalCoupons || coupons.length %></div>
                 <div class="stat-label">Total Coupons</div>
             </div>
             <div class="stat-card">
-                <div class="stat-number"><%= coupons.filter(c => new Date(c.expiryDate) > new Date()).length %></div>
+                <div class="stat-number"><%= activeCoupons || coupons.filter(c => new Date(c.expiryDate) > new Date()).length %></div>
                 <div class="stat-label">Active Now</div>
             </div>
             <div class="stat-card">
@@ -176,7 +255,7 @@
                         </div>
 
                         <div class="mb-3">
-                            <h6 class="mb-1 text-white fw-bold"><%= coupon.description %></h6>
+                            <h6 class="mb-1 text-white fw-bold"><%= coupon.description || coupon.code %></h6>
                             <div class="text-gold fw-bold">
                               <%= coupon.discountType === 'percentage' ? coupon.discountValue + '%' : '₹' + coupon.discountValue %>
                             </div>
@@ -200,6 +279,43 @@
                 </div>
             <% } %>
         </div>
+
+        <!-- Pagination Section -->
+        <% if (typeof currentPage !== 'undefined' && totalPages > 1) { %>
+            <div class="pagination-container">
+                <% if (currentPage > 1) { %>
+                    <a href="?page=<%= currentPage - 1 %>" class="page-btn">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                <% } else { %>
+                    <span class="page-btn disabled">
+                        <i class="bi bi-chevron-left"></i>
+                    </span>
+                <% } %>
+
+                <% for (let i = 1; i <= totalPages; i++) { %>
+                    <a href="?page=<%= i %>" 
+                    class="page-btn <%= currentPage === i ? 'active' : '' %>">
+                        <%= i %>
+                    </a>
+                <% } %>
+
+                <% if (currentPage < totalPages) { %>
+                    <a href="?page=<%= currentPage + 1 %>" class="page-btn">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                <% } else { %>
+                    <span class="page-btn disabled">
+                        <i class="bi bi-chevron-right"></i>
+                    </span>
+                <% } %>
+            </div>
+            
+            <div class="pagination-info">
+                Showing page <%= currentPage %> of <%= totalPages %> 
+                (<%= (currentPage - 1) * limit + 1 %> - <%= Math.min(currentPage * limit, totalCoupons) %> of <%= totalCoupons %> coupons)
+            </div>
+        <% } %>
 
         <%- include('../partials/adminFooter') %>
     </div>
@@ -228,18 +344,18 @@
                             <div class="col-6 mb-3">
                                 <label class="small text-gold fw-bold">Type</label>
                                 <select id="c-type" class="form-select">
-                                    <option value="percentage">Percentage</option>
-                                    <option value="fixed">Fixed Amount</option>
+                                    <option value="percentage">Percentage (%)</option>
+                                    <option value="fixed">Fixed Amount (₹)</option>
                                 </select>
                             </div>
                             <div class="col-6 mb-3">
                                 <label class="small text-gold fw-bold">Value</label>
-                                <input id="c-value" type="number" class="form-control">
+                                <input id="c-value" type="number" class="form-control" step="any">
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label class="small text-gold fw-bold">Min Purchase Amount</label>
-                            <input id="c-min" type="number" class="form-control">
+                            <label class="small text-gold fw-bold">Min Purchase Amount (₹)</label>
+                            <input id="c-min" type="number" class="form-control" step="any">
                         </div>
                         <div class="mb-3">
                             <label class="small text-gold fw-bold">Expiry Date</label>
@@ -251,23 +367,54 @@
                 confirmButtonColor: '#D4AF37',
                 confirmButtonText: 'Generate Coupon',
                 preConfirm: () => {
-                    const code = document.getElementById('c-code').value.trim();
+                    const code = document.getElementById('c-code').value.trim().toUpperCase();
                     const discountValue = document.getElementById('c-value').value;
                     const minPurchase = document.getElementById('c-min').value;
                     const expiryDate = document.getElementById('c-expiry').value;
                     const discountType = document.getElementById('c-type').value;
 
-                    if (!code || !discountValue || !minPurchase || !expiryDate) {
-                        Swal.showValidationMessage('All fields are required');
+                    if (!code) {
+                        Swal.showValidationMessage('Coupon code is required');
+                        return false;
+                    }
+                    if (!discountValue || discountValue <= 0) {
+                        Swal.showValidationMessage('Discount value must be greater than 0');
+                        return false;
+                    }
+                    if (!minPurchase || minPurchase < 0) {
+                        Swal.showValidationMessage('Minimum purchase amount is required');
+                        return false;
+                    }
+                    if (!expiryDate) {
+                        Swal.showValidationMessage('Expiry date is required');
+                        return false;
+                    }
+                    
+                    const selectedDate = new Date(expiryDate);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    
+                    if (selectedDate <= today) {
+                        Swal.showValidationMessage('Expiry date must be in the future');
+                        return false;
+                    }
+                    
+                    if (discountType === 'fixed' && Number(discountValue) >= Number(minPurchase)) {
+                        Swal.showValidationMessage('Minimum purchase must be greater than discount amount');
+                        return false;
+                    }
+
+                    if (discountType === 'percentage' && Number(discountValue) > 100) {
+                        Swal.showValidationMessage('Percentage discount cannot exceed 100%');
                         return false;
                     }
 
                     return {
-                        code,
-                        discountType,
+                        code: code,
+                        discountType: discountType,
                         discountValue: parseFloat(discountValue),
                         minPurchase: parseFloat(minPurchase),
-                        expiryDate
+                        expiryDate: expiryDate
                     };
                 }
             });
@@ -293,7 +440,7 @@
                     return Swal.fire({
                         icon: 'error',
                         title: 'Validation Error',
-                        text: result.message,
+                        text: result.message || 'Failed to create coupon',
                         background: '#0f1218',
                         color: '#fff'
                     });
@@ -302,8 +449,11 @@
                 Swal.fire({
                     icon: 'success',
                     title: 'Coupon Created',
+                    text: 'Coupon created successfully!',
                     background: '#0f1218',
-                    color: '#fff'
+                    color: '#fff',
+                    timer: 1500,
+                    showConfirmButton: false
                 }).then(() => location.reload());
 
             } catch (err) {
@@ -344,11 +494,10 @@
             }
         }
 
-        // FIXED EDIT UI - Now properly passes the coupon object
+        // Edit Coupon
         async function editCoupon(coupon) {
             console.log('Editing coupon:', coupon);
 
-            // Format expiry date for date input (YYYY-MM-DD)
             let expiryDateFormatted = '';
             if (coupon.expiryDate) {
                 const expiry = new Date(coupon.expiryDate);
@@ -394,7 +543,7 @@
                 confirmButtonColor: '#D4AF37',
                 confirmButtonText: 'Update Coupon',
                 preConfirm: () => {
-                    const code = document.getElementById('edit-code').value.trim();
+                    const code = document.getElementById('edit-code').value.trim().toUpperCase();
                     const discountType = document.getElementById('edit-type').value;
                     const discountValue = document.getElementById('edit-value').value;
                     const minPurchase = document.getElementById('edit-min').value;
@@ -413,7 +562,6 @@
                         return false;
                     }
                     
-                    // Fix date comparison - compare dates only, not times
                     const selectedDate = new Date(expiryDate);
                     const today = new Date();
                     today.setHours(0, 0, 0, 0);

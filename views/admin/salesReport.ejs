@@ -17,12 +17,16 @@
             --gold-glow: rgba(212, 175, 55, 0.3);
             --glass: rgba(255, 255, 255, 0.03);
             --glass-border: rgba(255, 255, 255, 0.08);
-            --text-muted: #a0a0a0;
+            --text-muted: #c0c0c0;  /* lighter for better visibility */
+        }
+
+        * {
+            color-scheme: dark;
         }
 
         body { 
             background-color: var(--deep-black); 
-            color: #fff; 
+            color: #ffffff; 
             font-family: 'Outfit', sans-serif; 
             overflow-x: hidden;
         }
@@ -57,6 +61,9 @@
             padding: 8px 16px;
             border-radius: 10px;
             transition: 0.3s;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
         }
         .report-btn:hover, .report-btn.active {
             border-color: var(--gold);
@@ -94,7 +101,7 @@
             overflow-x: auto;
         }
 
-          @media print {
+        @media print {
             #bg-moving-layer,
             .filter-container,
             .page-header .d-flex,
@@ -103,9 +110,9 @@
             .main-content { margin-left: 0 !important; }
             body { background: white !important; color: black !important; }
             .stat-card, .report-table-container { 
-            background: white !important; 
-            border: 1px solid #ccc !important;
-            color: black !important;
+                background: white !important; 
+                border: 1px solid #ccc !important;
+                color: black !important;
             }
             .stat-number, .text-gold { color: #000 !important; }
             .custom-table thead th { color: #000 !important; }
@@ -120,8 +127,183 @@
         .custom-table td { padding: 15px; border: none; font-size: 0.9rem; }
         .custom-table td:first-child { border-radius: 10px 0 0 10px; }
         .custom-table td:last-child { border-radius: 0 10px 10px 0; }
+        .customer-cell {
+            display: flex;
+            flex-direction: column;
+        }
+        .customer-username {
+            font-weight: 500;
+            color: #fff;
+        }
+        .customer-email {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+        .deleted-user {
+            color: var(--text-muted);
+            font-style: italic;
+        }
 
         input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); }
+
+
+        .premium-pagination{
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            gap:12px;
+            margin-top:35px;
+            margin-bottom:10px;
+        }
+
+        .page-btn{
+            width:44px;
+            height:44px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            text-decoration:none;
+            color:#fff;
+
+            background:rgba(255,255,255,0.04);
+            border:1px solid rgba(255,255,255,0.08);
+
+            backdrop-filter:blur(15px);
+            border-radius:12px;
+
+            transition:all .3s ease;
+        }
+
+        .page-btn:hover{
+            transform:translateY(-3px);
+            color:#D4AF37;
+            border-color:#D4AF37;
+            box-shadow:0 0 20px rgba(212,175,55,.25);
+        }
+
+        .page-btn.active{
+            background:#D4AF37;
+            color:#000;
+            font-weight:700;
+            border-color:#D4AF37;
+            box-shadow:
+                0 0 15px rgba(212,175,55,.4),
+                0 0 30px rgba(212,175,55,.15);
+        }
+
+        .nav-btn{
+            width:50px;
+        }
+        /* validation error message */
+        .validation-error {
+            background: rgba(220, 53, 69, 0.15);
+            border: 1px solid #dc3545;
+            color: #f8d7da;
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-size: 0.9rem;
+            margin-top: 12px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+        }
+        .validation-error.show {
+            display: flex;
+        }
+        .validation-error i {
+            font-size: 1.2rem;
+        }
+
+        /* ensure all text in main content is white */
+        .main-content,
+        .main-content * {
+            color: #ffffff;
+        }
+        .main-content .text-muted,
+        .main-content .text-muted * {
+            color: var(--text-muted) !important;
+        }
+        .main-content .text-gold {
+            color: var(--gold) !important;
+        }
+        .main-content .text-danger {
+            color: #f87171 !important;
+        }
+        .main-content .stat-number {
+            color: var(--gold) !important;
+        }
+        .main-content .alert {
+            color: #141414;
+        }
+        .main-content .alert * {
+            color: #141414;
+        }
+        /* override for pagination links */
+        .main-content .page-btn {
+            color: #fff;
+        }
+        .main-content .page-btn.active {
+            color: #000;
+        }
+        /* footer links */
+        .main-content footer a {
+            color: var(--text-muted);
+        }
+        .main-content footer a:hover {
+            color: var(--gold);
+        }
+        /* form labels */
+        .main-content label {
+            color: var(--text-muted);
+        }
+        /* table text */
+        .custom-table td, .custom-table th {
+            color: #fff;
+        }
+        .custom-table thead th {
+            color: var(--gold);
+        }
+        .customer-email {
+            color: var(--text-muted) !important;
+        }
+        .deleted-user {
+            color: var(--text-muted) !important;
+        }
+        /* date input */
+        input[type="date"] {
+            color: #fff !important;
+        }
+        input[type="date"]::placeholder {
+            color: #aaa;
+        }
+        /* stats */
+        .stat-label {
+            color: var(--text-muted) !important;
+        }
+        .stat-number {
+            color: var(--gold) !important;
+        }
+        /* quick select */
+        .report-btn {
+            color: #fff !important;
+        }
+        .report-btn.active {
+            color: var(--gold) !important;
+        }
+        .report-btn:hover {
+            color: var(--gold) !important;
+        }
+        /* error box inside main */
+        .validation-error span {
+            color: #f8d7da !important;
+        }
+        .validation-error i {
+            color: #f8d7da !important;
+        }
+        /* ensure the "no data" message is visible */
+        .text-center.text-muted {
+            color: var(--text-muted) !important;
+        }
     </style>
 </head>
 <body>
@@ -146,7 +328,7 @@
         </div>
 
         <div class="filter-container">
-            <form action="/admin/sales-report" method="GET" class="row g-3 align-items-end">
+            <form action="/admin/sales-report" method="GET" class="row g-3 align-items-end" id="reportForm">
                 <div class="col-md-5">
                     <label class="small text-muted mb-2 d-block">Quick Select</label>
                     <div class="d-flex gap-2">
@@ -157,19 +339,26 @@
                 </div>
                 <div class="col-md-3">
                     <label class="small text-muted mb-2 d-block">From</label>
-                    <input type="date" name="startDate" value="<%= startDate %>" class="form-control bg-dark border-secondary text-white">
+                    <input type="date" name="startDate" id="startDate" value="<%= startDate %>" class="form-control bg-dark border-secondary text-white">
                 </div>
                 <div class="col-md-3">
                     <label class="small text-muted mb-2 d-block">To</label>
-                    <input type="date" name="endDate" value="<%= endDate %>" class="form-control bg-dark border-secondary text-white">
+                    <input type="date" name="endDate" id="endDate" value="<%= endDate %>" class="form-control bg-dark border-secondary text-white">
                 </div>
                 <div class="col-md-1">
                     <button type="submit" class="report-btn w-100" style="padding: 10px;"><i class="bi bi-filter"></i></button>
                 </div>
+                <!-- validation error message -->
+                <div class="col-12">
+                    <div id="dateError" class="validation-error">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <span id="errorMessage">Please fix the date selection.</span>
+                    </div>
+                </div>
             </form>
         </div>
 
-        <% if (typeof error !== 'undefined' && error) { %>
+        <% if (typeof error === 'string' && error.trim() !== '') { %>
             <div class="mx-4 mb-3 alert alert-danger alert-dismissible fade show" role="alert">
                 <i class="bi bi-exclamation-triangle-fill me-2"></i><%= error %>
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
@@ -213,14 +402,22 @@
                             <tr>
                                 <td><%= new Date(order.createdAt).toLocaleDateString() %></td>
                                 <td class="text-gold">#<%= order.orderId %></td>
-                                <td><%= order.user.name %></td>
+                                <td>
+                                    <% if (order.user) { %>
+                                        <div class="customer-cell">
+                                            <span class="customer-username"><%= order.user.username || 'No username' %></span>
+                                            <span class="customer-email"><%= order.user.email || '' %></span>
+                                        </div>
+                                    <% } else { %>
+                                        <span class="deleted-user">Deleted User</span>
+                                    <% } %>
+                                </td>
                                 <td>₹<%= (order.totalAmount || 0).toFixed(2) %></td>
                                 <td class="text-danger">
-                                ₹<%= (order.couponDiscount || 0).toFixed(2) %>
+                                    ₹<%= (order.couponDiscount || 0).toFixed(2) %>
                                 </td>
-
                                 <td class="fw-bold">
-                                ₹<%= ((order.totalAmount || 0) - (order.couponDiscount || 0)).toFixed(2) %>
+                                    ₹<%= ((order.totalAmount || 0) - (order.couponDiscount || 0)).toFixed(2) %>
                                 </td>
                             </tr>
                         <% }) %>
@@ -231,14 +428,38 @@
                     <% } %>
                 </tbody>
             </table>
+            <% if(totalPages > 1){ %>
+                <div class="premium-pagination">
+
+                    <% if(currentPage > 1){ %>
+                        <a class="page-btn nav-btn"
+                        href="?page=<%= currentPage - 1 %>&range=<%= range %>&startDate=<%= startDate %>&endDate=<%= endDate %>">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    <% } %>
+
+                    <% for(let i = 1; i <= totalPages; i++){ %>
+                        <a href="?page=<%= i %>&range=<%= range %>&startDate=<%= startDate %>&endDate=<%= endDate %>"
+                        class="page-btn <%= currentPage === i ? 'active' : '' %>">
+                            <%= i %>
+                        </a>
+                    <% } %>
+
+                    <% if(currentPage < totalPages){ %>
+                        <a class="page-btn nav-btn"
+                        href="?page=<%= currentPage + 1 %>&range=<%= range %>&startDate=<%= startDate %>&endDate=<%= endDate %>">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    <% } %>
+
+                </div>
+                <% } %>
         </div>
 
         <%- include('../partials/adminFooter') %>
     </div>
 
     <script>
-
-        
         // Parallax Effect
         document.addEventListener('mousemove', (e) => {
             const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
@@ -247,37 +468,141 @@
             if(bg) bg.style.transform = `translate(${moveX}px, ${moveY}px)`;
         });
 
-
-         function downloadExcel() {
-    const params = new URLSearchParams(window.location.search);
-    window.location.href = '/admin/sales-report/excel?' + params.toString();
-  }
-        document.querySelector('form').addEventListener('submit', function(e) {
-            const startDate = document.querySelector('input[name="startDate"]').value;
-            const endDate = document.querySelector('input[name="endDate"]').value;
-
-            if (startDate && endDate) {
-            const s = new Date(startDate);
-            const e = new Date(endDate);
-            const now = new Date();
-
-            if (s > e) {
-                e.preventDefault();
-                alert('Start date cannot be after end date');
-                return;
-            }
-            if (e > now) {
-                e.preventDefault();
-                alert('End date cannot be in the future');
-                return;
-            }
-            }
-        });
+        // Excel & PDF download
+        function downloadExcel() {
+            const params = new URLSearchParams(window.location.search);
+            window.location.href = '/admin/sales-report/excel?' + params.toString();
+        }
 
         function downloadPDF() {
             const params = new URLSearchParams(window.location.search);
-                window.location.href = '/admin/sales-report/pdf?' + params.toString();
+            window.location.href = '/admin/sales-report/pdf?' + params.toString();
         }
+
+        // ----- CALENDAR / DATE VALIDATION (enhanced) -----
+        (function() {
+            const form = document.getElementById('reportForm');
+            const startInput = document.getElementById('startDate');
+            const endInput = document.getElementById('endDate');
+            const errorContainer = document.getElementById('dateError');
+            const errorMessage = document.getElementById('errorMessage');
+
+            // helper to show error
+            function showError(msg) {
+                errorMessage.textContent = msg;
+                errorContainer.classList.add('show');
+            }
+
+            function hideError() {
+                errorContainer.classList.remove('show');
+            }
+
+            // real-time validation on change (optional UX)
+            function validateDates() {
+                const startVal = startInput.value;
+                const endVal = endInput.value;
+                const today = new Date();
+                today.setHours(0,0,0,0);
+
+                // if both empty -> no error (but maybe required? we let server handle)
+                if (!startVal && !endVal) {
+                    hideError();
+                    return true;
+                }
+
+                // if only one is filled, we don't block but show hint? we'll handle on submit.
+                // but we can check future dates
+                if (startVal) {
+                    const s = new Date(startVal);
+                    if (s > today) {
+                        showError('Start date cannot be in the future.');
+                        return false;
+                    }
+                }
+                if (endVal) {
+                    const e = new Date(endVal);
+                    if (e > today) {
+                        showError('End date cannot be in the future.');
+                        return false;
+                    }
+                }
+
+                if (startVal && endVal) {
+                    const s = new Date(startVal);
+                    const e = new Date(endVal);
+                    if (s > e) {
+                        showError('Start date must be before or equal to end date.');
+                        return false;
+                    }
+                }
+
+                hideError();
+                return true;
+            }
+
+            // attach real-time validation (blur or change)
+            startInput.addEventListener('change', validateDates);
+            endInput.addEventListener('change', validateDates);
+            startInput.addEventListener('blur', validateDates);
+            endInput.addEventListener('blur', validateDates);
+
+            // form submit validation (final gate)
+            form.addEventListener('submit', function(e) {
+                const startVal = startInput.value;
+                const endVal = endInput.value;
+                const today = new Date();
+                today.setHours(0,0,0,0);
+
+                // 1. both empty? that's allowed (server will handle default range)
+                if (!startVal && !endVal) {
+                    hideError();
+                    return true; // allow
+                }
+
+                // 2. future dates check
+                if (startVal) {
+                    const s = new Date(startVal);
+                    if (s > today) {
+                        e.preventDefault();
+                        showError('Start date cannot be in the future.');
+                        return false;
+                    }
+                }
+                if (endVal) {
+                    const e = new Date(endVal);
+                    if (e > today) {
+                        e.preventDefault();
+                        showError('End date cannot be in the future.');
+                        return false;
+                    }
+                }
+
+                // 3. start > end
+                if (startVal && endVal) {
+                    const s = new Date(startVal);
+                    const e = new Date(endVal);
+                    if (s > e) {
+                        e.preventDefault();
+                        showError('Start date must be before or equal to end date.');
+                        return false;
+                    }
+                }
+
+                // 4. optional: if only start is provided, end is missing -> maybe warn? but we allow
+                hideError();
+                return true;
+            });
+
+            // initial validation if values pre-filled
+            window.addEventListener('DOMContentLoaded', function() {
+                validateDates();
+            });
+
+        })();
+
+        // Also handle the quick-select links (they don't submit form, but we keep validation for inline)
+        // The quick links are simple href, no validation needed but we keep them as is.
+        console.log('Sales report with enhanced calendar validation loaded.');
     </script>
 </body>
 </html>

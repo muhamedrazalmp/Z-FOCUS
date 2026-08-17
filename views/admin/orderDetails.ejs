@@ -10,7 +10,6 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <style>
-        /* --- PREMIUM REFINEMENTS --- */
         :root {
             --bg-dark: #0a0c12;
             --bg-elevated: #11141c;
@@ -34,7 +33,6 @@
             letter-spacing: -0.01em;
         }
 
-        /* Smooth scrolling & subtle texture */
         body::before {
             content: '';
             position: fixed;
@@ -48,7 +46,6 @@
             z-index: 0;
         }
 
-        /* Fixed Header Logic */
         header, .admin-header { 
             position: fixed;
             top: 0;
@@ -61,7 +58,6 @@
             border-bottom: 1px solid rgba(212, 175, 55, 0.2);
         }
 
-        /* Fixed Sidebar Logic */
         aside, .admin-sidebar {
             position: fixed;
             top: var(--header-height);
@@ -75,7 +71,6 @@
             border-right: 1px solid rgba(212, 175, 55, 0.1);
         }
 
-        /* Main Content Layout */
         .main-wrapper {
             display: flex;
             margin-top: var(--header-height);
@@ -97,7 +92,6 @@
             }
         }
 
-        /* Premium Typography & Glow */
         .page-header {
             margin-bottom: 42px;
             position: relative;
@@ -122,7 +116,6 @@
             letter-spacing: 0.3px;
         }
 
-        /* Luxury Cards */
         .detail-card {
             background: var(--card-bg);
             backdrop-filter: blur(12px);
@@ -156,7 +149,78 @@
             font-size: 1.2rem;
         }
 
-        /* Status badges — refined */
+        /* ============================================================
+           ENHANCED ORDER ITEMS BOX - MORE VISIBLE
+           ============================================================ */
+        .order-items-card {
+            background: rgba(17, 20, 28, 0.95);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            border-radius: 28px;
+            padding: 28px;
+            margin-bottom: 28px;
+            transition: var(--transition-smooth);
+            box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.6), 
+                        0 0 0 1px rgba(212, 175, 55, 0.15),
+                        inset 0 1px 0 rgba(212, 175, 55, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .order-items-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--gold-primary), transparent);
+            opacity: 0.6;
+        }
+
+        .order-items-card:hover {
+            border-color: rgba(212, 175, 55, 0.4);
+            box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.7), 
+                        0 0 0 2px rgba(212, 175, 55, 0.2);
+            transform: translateY(-3px);
+        }
+
+        .order-items-card .card-header-custom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.15);
+        }
+
+        .order-items-card .card-header-custom h5 {
+            border-left: none;
+            padding-left: 0;
+            margin-bottom: 0;
+            font-size: 1.3rem;
+            color: #f5f0e6;
+        }
+
+        .order-items-card .card-header-custom h5 i {
+            color: var(--gold-primary);
+            margin-right: 12px;
+            font-size: 1.3rem;
+        }
+
+        .order-items-card .item-count-badge {
+            background: rgba(212, 175, 55, 0.15);
+            color: var(--gold-primary);
+            padding: 4px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+        }
+
+        /* ============================================================
+           STATUS BADGES
+           ============================================================ */
         .status-badge {
             padding: 6px 18px;
             border-radius: 100px;
@@ -167,82 +231,123 @@
             backdrop-filter: blur(4px);
             display: inline-block;
             box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            color: #edeff5;
         }
-        .status-pending { background: rgba(212, 175, 55, 0.18); color: #e4b641; border: 0.5px solid rgba(212, 175, 55, 0.4); }
-        .status-processing { background: rgba(0, 162, 255, 0.12); color: #5db0e2; border: 0.5px solid rgba(0, 162, 255, 0.3); }
-        .status-shipped { background: rgba(0, 162, 255, 0.12); color: #5db0e2; border: 0.5px solid rgba(0, 162, 255, 0.3); }
-        .status-delivered { background: rgba(46, 204, 113, 0.12); color: #2ecc71; border: 0.5px solid rgba(46, 204, 113, 0.4); }
-        .status-cancelled { background: rgba(231, 76, 60, 0.12); color: #e65c4f; border: 0.5px solid rgba(231, 76, 60, 0.3); }
+        .status-pending { background: rgba(212, 175, 55, 0.25); color: #f0d060; border: 0.5px solid rgba(212, 175, 55, 0.4); }
+        .status-processing { background: rgba(0, 162, 255, 0.2); color: #7dc4f0; border: 0.5px solid rgba(0, 162, 255, 0.3); }
+        .status-shipped { background: rgba(0, 162, 255, 0.2); color: #7dc4f0; border: 0.5px solid rgba(0, 162, 255, 0.3); }
+        .status-delivered { background: rgba(46, 204, 113, 0.2); color: #5de08a; border: 0.5px solid rgba(46, 204, 113, 0.4); }
+        .status-cancelled { background: rgba(231, 76, 60, 0.2); color: #f08070; border: 0.5px solid rgba(231, 76, 60, 0.3); }
+        .status-partially-cancelled { background: rgba(255, 165, 0, 0.2); color: #ffb84d; border: 0.5px solid rgba(255, 165, 0, 0.3); }
+        .status-active { background: rgba(46, 204, 113, 0.2); color: #5de08a; border: 0.5px solid rgba(46, 204, 113, 0.4); }
+        .status-approved { background: rgba(46, 204, 113, 0.2); color: #5de08a; border: 0.5px solid rgba(46, 204, 113, 0.4); }
+        .status-rejected { background: rgba(231, 76, 60, 0.2); color: #f08070; border: 0.5px solid rgba(231, 76, 60, 0.3); }
 
-        /* Premium Table with Product Image Column */
+        /* ============================================================
+           ENHANCED ORDER TABLE
+           ============================================================ */
         .order-table {
-            background: rgba(0, 0, 0, 0.2);
+            background: rgba(0, 0, 0, 0.3);
             border-radius: 20px;
             overflow: hidden;
             backdrop-filter: blur(2px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
         }
 
         .order-table th {
             background: rgba(212, 175, 55, 0.08);
             color: var(--gold-primary);
-            font-weight: 600;
+            font-weight: 700;
             text-transform: uppercase;
-            font-size: 0.75rem;
+            font-size: 0.7rem;
             letter-spacing: 0.5px;
-            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
-            padding: 16px 12px;
+            border-bottom: 2px solid rgba(212, 175, 55, 0.2);
+            padding: 16px 14px;
+            white-space: nowrap;
         }
 
         .order-table td {
             border-color: rgba(255, 255, 255, 0.04);
             vertical-align: middle;
-            padding: 14px 12px;
+            padding: 16px 14px;
             font-weight: 450;
+            background: transparent;
+            color: #edeff5;
+        }
+
+        .order-table tbody tr {
+            transition: var(--transition-smooth);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .order-table tbody tr:hover {
+            background: rgba(212, 175, 55, 0.04);
+            transform: scale(1.002);
         }
 
         .order-table tfoot tr td {
             font-weight: 600;
-            border-top: 1px solid rgba(212, 175, 55, 0.2);
+            border-top: 2px solid rgba(212, 175, 55, 0.2);
+            padding: 16px 14px;
+            color: #edeff5;
         }
+
         .table-warning td {
             background: rgba(212, 175, 55, 0.08);
             font-weight: 700;
             color: #f0e0aa;
         }
 
-        /* Product Image Thumbnail */
+        .order-table tfoot .table-warning td strong {
+            background: var(--gold-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 800;
+        }
+
+        /* ============================================================
+           PRODUCT IMAGE & INFO
+           ============================================================ */
         .product-thumb {
-            width: 55px;
-            height: 55px;
+            width: 60px;
+            height: 60px;
             object-fit: cover;
-            border-radius: 12px;
-            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 14px;
+            border: 2px solid rgba(212, 175, 55, 0.25);
             background: rgba(0,0,0,0.3);
-            transition: transform 0.2s ease;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
         }
         .product-thumb:hover {
-            transform: scale(1.05);
+            transform: scale(1.08);
             border-color: var(--gold-primary);
+            box-shadow: 0 6px 20px rgba(212, 175, 55, 0.2);
         }
         .product-info-cell {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 16px;
         }
         .product-text-details {
             flex: 1;
         }
         .product-name {
             font-weight: 600;
+            font-size: 1rem;
             display: inline-block;
             margin-bottom: 4px;
+            color: #f5f0e6;
         }
         .sku-text {
             font-size: 0.7rem;
-            opacity: 0.7;
+            color: #8e94a3;
+            display: block;
         }
 
-        /* Auto-search input styles */
+        /* ============================================================
+           SEARCH
+           ============================================================ */
         .admin-search-wrapper {
             margin-bottom: 20px;
             position: relative;
@@ -250,20 +355,23 @@
         }
         .admin-search-input {
             width: 100%;
-            background: rgba(0, 0, 0, 0.4);
+            background: rgba(0, 0, 0, 0.5);
             border: 1px solid rgba(212, 175, 55, 0.3);
             border-radius: 40px;
             padding: 10px 20px 10px 44px;
             color: #edeff5;
             font-size: 0.85rem;
-            transition: all 0.2s ease;
+            transition: all 0.3s ease;
             backdrop-filter: blur(4px);
+        }
+        .admin-search-input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
         }
         .admin-search-input:focus {
             outline: none;
             border-color: var(--gold-primary);
-            box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2);
-            background: rgba(0, 0, 0, 0.6);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+            background: rgba(0, 0, 0, 0.7);
         }
         .admin-search-input::placeholder {
             color: rgba(255, 255, 255, 0.35);
@@ -312,7 +420,9 @@
             display: inline-block;
         }
 
-        /* Buttons & Actions */
+        /* ============================================================
+           BUTTONS
+           ============================================================ */
         .btn-action {
             padding: 8px 20px;
             border-radius: 40px;
@@ -324,6 +434,7 @@
             transition: var(--transition-smooth);
             font-weight: 500;
             font-size: 0.85rem;
+            cursor: pointer;
         }
 
         .btn-action:hover {
@@ -344,6 +455,7 @@
             letter-spacing: -0.2px;
             transition: var(--transition-smooth);
             box-shadow: 0 6px 12px -6px rgba(0,0,0,0.3);
+            cursor: pointer;
         }
 
         .btn-gold:hover {
@@ -352,7 +464,101 @@
             box-shadow: 0 12px 20px -10px rgba(212, 175, 55, 0.4);
         }
 
-        /* Timeline Refinement */
+        .btn-sm-action {
+            padding: 6px 14px;
+            font-size: 0.7rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(20, 24, 32, 0.6);
+            backdrop-filter: blur(4px);
+            color: #edeff5;
+            transition: var(--transition-smooth);
+            cursor: pointer;
+            margin: 2px;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+
+        .btn-sm-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .btn-sm-action.success {
+            border-color: rgba(46, 204, 113, 0.4);
+            color: #5de08a;
+        }
+        .btn-sm-action.success:hover {
+            background: #28a745;
+            border-color: #28a745;
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(46, 204, 113, 0.3);
+        }
+
+        .btn-sm-action.warning {
+            border-color: rgba(255, 193, 7, 0.4);
+            color: #ffd44d;
+        }
+        .btn-sm-action.warning:hover {
+            background: #ffc107;
+            border-color: #ffc107;
+            color: #000;
+            box-shadow: 0 4px 16px rgba(255, 193, 7, 0.3);
+        }
+
+        .btn-sm-action.danger {
+            border-color: rgba(220, 53, 69, 0.4);
+            color: #f08070;
+        }
+        .btn-sm-action.danger:hover {
+            background: #dc3545;
+            border-color: #dc3545;
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(220, 53, 69, 0.3);
+        }
+
+        .btn-sm-action.info {
+            border-color: rgba(23, 162, 184, 0.4);
+            color: #4dd4e0;
+        }
+        .btn-sm-action.info:hover {
+            background: #17a2b8;
+            border-color: #17a2b8;
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(23, 162, 184, 0.3);
+        }
+
+        /* ============================================================
+           STATUS INDICATORS
+           ============================================================ */
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.3);
+        }
+
+        .status-indicator.active { background: #2ecc71; box-shadow: 0 0 12px rgba(46, 204, 113, 0.4); }
+        .status-indicator.cancelled { background: #e74c3c; box-shadow: 0 0 12px rgba(231, 76, 60, 0.4); }
+        .status-indicator.processing { background: #3498db; box-shadow: 0 0 12px rgba(52, 152, 219, 0.4); }
+        .status-indicator.shipped { background: #f39c12; box-shadow: 0 0 12px rgba(243, 156, 18, 0.4); }
+        .status-indicator.delivered { background: #27ae60; box-shadow: 0 0 12px rgba(39, 174, 96, 0.4); }
+        .status-indicator.pending { background: #f1c40f; box-shadow: 0 0 12px rgba(241, 196, 15, 0.4); }
+
+        .item-status-text {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            color: #edeff5;
+        }
+
+        /* ============================================================
+           TIMELINE
+           ============================================================ */
         .tracking-timeline {
             position: relative;
             padding-left: 28px;
@@ -399,7 +605,6 @@
             color: #e9e2cf;
         }
 
-        /* Additional micro-details */
         .text-muted, small.text-muted {
             color: var(--text-muted) !important;
             font-size: 0.7rem;
@@ -409,17 +614,16 @@
             color: #dadff0;
             font-weight: 600;
         }
-        .col-md-6 p, .col-md-4 p {
-            margin-bottom: 10px;
-        }
 
+        /* ============================================================
+           MISC
+           ============================================================ */
         hr {
             background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.3), transparent);
             height: 1px;
             border: 0;
         }
 
-        /* Custom scroll */
         ::-webkit-scrollbar {
             width: 5px;
         }
@@ -431,13 +635,177 @@
             border-radius: 10px;
         }
 
-        /* Gradient text for totals */
-        .order-table tfoot .table-warning td strong {
-            background: var(--gold-gradient);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            font-weight: 800;
+        .item-actions-dropdown {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            justify-content: flex-start;
+            align-items: center;
+        }
+
+        .action-badge {
+            font-size: 0.65rem;
+            padding: 4px 12px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.08);
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .refund-card {
+            border-left: 3px solid var(--gold-primary);
+        }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 768px) {
+            .item-actions-dropdown {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .btn-sm-action {
+                width: 100%;
+                text-align: center;
+                padding: 8px 12px;
+            }
+            .product-info-cell {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .order-items-card {
+                padding: 16px;
+            }
+            .order-table th,
+            .order-table td {
+                padding: 10px 8px;
+                font-size: 0.8rem;
+            }
+            .product-thumb {
+                width: 45px;
+                height: 45px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .main-content {
+                padding: 12px;
+            }
+            .page-title {
+                font-size: 1.5rem;
+            }
+            .detail-card {
+                padding: 16px;
+            }
+            .order-items-card {
+                padding: 12px;
+            }
+        }
+
+        /* ============================================================
+           QUANTITY BADGE
+           ============================================================ */
+        .qty-badge {
+            background: rgba(212, 175, 55, 0.12);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            color: var(--gold-primary);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        /* ============================================================
+           TEXT VISIBILITY FIXES
+           ============================================================ */
+        .table td, .table th {
+            color: #edeff5;
+        }
+
+        .table .text-muted {
+            color: #8e94a3 !important;
+        }
+
+        .table .fw-bold {
+            color: #edeff5;
+        }
+
+        .order-table tfoot .table-active td {
+            background: rgba(255, 255, 255, 0.03);
+            color: #edeff5;
+        }
+
+        .order-table tfoot tr:not(.table-warning) td {
+            color: #edeff5;
+        }
+
+        /* Fix for subtotal and total rows */
+        .order-table tfoot .table-active td strong {
+            color: #edeff5;
+        }
+
+        /* Price and total columns */
+        .text-end.fw-bold {
+            color: #f5f0e6;
+        }
+
+        /* Order ID and status text */
+        .page-header .text-muted {
+            color: #8e94a3 !important;
+        }
+
+        .page-header .text-muted span {
+            color: #edeff5;
+        }
+
+        /* Customer profile text */
+        .detail-card p, .detail-card .text-muted {
+            color: #edeff5;
+        }
+
+        .detail-card .text-muted {
+            color: #8e94a3 !important;
+        }
+
+        /* Refund card text */
+        .refund-card p, .refund-card strong {
+            color: #edeff5;
+        }
+
+        .refund-card .text-muted {
+            color: #8e94a3 !important;
+        }
+
+        /* Timeline text */
+        .tracking-timeline .text-muted {
+            color: #8e94a3 !important;
+        }
+
+        .tracking-timeline strong {
+            color: #e9e2cf;
+        }
+
+        /* Action buttons text */
+        .btn-action, .btn-gold, .btn-sm-action {
+            color: #edeff5;
+        }
+
+        .btn-gold {
+            color: #0a0c12;
+        }
+
+        .btn-sm-action.success {
+            color: #5de08a;
+        }
+        .btn-sm-action.warning {
+            color: #ffd44d;
+        }
+        .btn-sm-action.danger {
+            color: #f08070;
+        }
+        .btn-sm-action.info {
+            color: #4dd4e0;
         }
     </style>
 </head>
@@ -448,62 +816,65 @@
         <%- include('../partials/adminSidebar') %>
         
         <div class="main-content">
-            <div class="page-header d-flex justify-content-between align-items-center">
+            <!-- Page Header -->
+            <div class="page-header d-flex justify-content-between align-items-center flex-wrap">
                 <div>
-                    <h1 class="page-title">Order Overview</h1>
-                    <p class="text-muted">Reference • #<%= order.orderId %> <span style="margin: 0 8px;">✦</span> <span class="status-badge status-<%= order.status.toLowerCase() %>"><%= order.status %></span></p>
+                    <h1 class="page-title">Order Details</h1>
+                    <p class="text-muted">
+                        #<%= order.orderId %> 
+                        <span style="margin: 0 8px;">✦</span> 
+                        <span class="status-badge status-<%= order.status.toLowerCase().replace(' ', '-') %>">
+                            <span class="status-indicator <%= order.status.toLowerCase().replace(' ', '-') %>"></span>
+                            <%= order.status %>
+                        </span>
+                        <span style="margin: 0 8px;">✦</span>
+                        <span><i class="bi bi-calendar3"></i> <%= new Date(order.createdAt).toLocaleDateString() %></span>
+                    </p>
                 </div>
                 <div>
                     <button class="btn-action me-2" onclick="window.print()">
                         <i class="bi bi-printer me-1"></i> Print
                     </button>
                     <button class="btn-action" onclick="window.location.href='/admin/orders'">
-                        <i class="bi bi-arrow-left me-1"></i> Back to Orders
+                        <i class="bi bi-arrow-left me-1"></i> Back
                     </button>
                 </div>
             </div>
 
             <div class="row">
-                <div class="col-md-8">
-                    <div class="detail-card">
-                        <h5 class="mb-3"><i class="bi bi-box-seam me-2"></i>Order Information</h5>
-                        <div class="row mb-4">
-                            <div class="col-md-6">
-                                <p><strong>Order ID:</strong> <span style="font-family: monospace; letter-spacing: 0.5px;">#<%= order.orderId %></span></p>
-                                <p><strong>Order Date:</strong> <%= new Date(order.createdAt).toLocaleString() %></p>
-                                <p><strong>Status:</strong> <span class="status-badge status-<%= order.status.toLowerCase() %>"><%= order.status %></span></p>
-                            </div>
-                            <div class="col-md-6">
-                                <p><strong>Payment Method:</strong> <%= order.paymentMethod || 'Not specified' %></p>
-                                <p><strong>Payment Status:</strong> <%= order.paymentStatus || 'Pending' %></p>
-                                <% if (order.deliveredAt) { %>
-                                    <p><strong>Delivered At:</strong> <%= new Date(order.deliveredAt).toLocaleString() %></p>
-                                <% } %>
-                            </div>
+                <!-- MAIN CONTENT - ENHANCED ORDER ITEMS -->
+                <div class="col-lg-8">
+                    <div class="order-items-card">
+                        <div class="card-header-custom">
+                            <h5>
+                                <i class="bi bi-cart-check"></i> Order Items
+                            </h5>
+                            <span class="item-count-badge">
+                                <i class="bi bi-box"></i> <%= order.items.length %> items
+                            </span>
                         </div>
-
-                        <h5 class="mb-3"><i class="bi bi-cart me-2"></i>Order Items</h5>
                         
-                        <!-- AUTO-SEARCH FEATURE (real-time filtering on product name, SKU, price) -->
+                        <!-- Search -->
                         <div class="admin-search-wrapper">
                             <i class="bi bi-search admin-search-icon"></i>
-                            <input type="text" id="adminItemSearch" class="admin-search-input" placeholder="Search by product name, SKU, or price..." autocomplete="off">
-                            <button id="adminClearSearch" class="admin-clear-search" aria-label="Clear"><i class="bi bi-x-lg"></i></button>
+                            <input type="text" id="adminItemSearch" class="admin-search-input" placeholder="Search by product or SKU..." autocomplete="off">
+                            <button id="adminClearSearch" class="admin-clear-search"><i class="bi bi-x-lg"></i></button>
                         </div>
                         
-                        <div class="table-responsive order-table" id="orderItemsTableWrapper">
-                            <table class="table" id="orderItemsTable">
+                        <div class="table-responsive order-table">
+                            <table class="table mb-0" id="orderItemsTable">
                                 <thead>
                                     <tr>
-                                        <th>Product</th>
-                                        <th>Quantity</th>
-                                        <th>Unit Price</th>
-                                        <th>Line Total</th>
+                                        <th style="min-width: 200px;">Product</th>
+                                        <th class="text-center">Qty</th>
+                                        <th class="text-end">Price</th>
+                                        <th class="text-end">Total</th>
+                                        <th class="text-center">Status</th>
+                                        <th class="text-center" style="min-width: 200px;">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="orderItemsBody">
-                                    <% order.items.forEach(item => { 
-                                        // Construct image path: fallback to placeholder if none
+                                    <% order.items.forEach((item) => { 
                                         let productImage = '';
                                         if (item.product && item.product.images && item.product.images.length > 0) {
                                             productImage = '/uploads/' + item.product.images[0];
@@ -514,10 +885,23 @@
                                         }
                                         const productNameRaw = (item.product?.name || 'Unknown Product');
                                         const skuRaw = (item.product?.sku || 'N/A');
+                                        const itemStatus = item.status || 'Active';
+                                        
+                                        const isActive = itemStatus === 'Active';
+                                        const isProcessing = itemStatus === 'Processing';
+                                        const isShipped = itemStatus === 'Shipped';
+                                        const isDelivered = itemStatus === 'Delivered';
+                                        const isCancelled = itemStatus === 'Cancelled';
+                                        
+                                        const showProcess = isActive;
+                                        const showShip = isProcessing;
+                                        const showDeliver = isShipped;
+                                        const showCancel = isActive || isProcessing;
                                     %>
                                         <tr class="order-item-row" 
                                             data-product-name="<%= productNameRaw.toLowerCase().replace(/"/g, '&quot;') %>" 
                                             data-sku="<%= skuRaw.toLowerCase().replace(/"/g, '&quot;') %>" 
+                                            data-variant="<%= (item.variantName || '').toLowerCase().replace(/"/g, '&quot;') %>"
                                             data-price="<%= item.price %>"
                                             data-line-total="<%= (item.price * item.quantity) %>">
                                             <td>
@@ -525,32 +909,98 @@
                                                     <img src="<%= productImage %>" class="product-thumb" alt="<%= productNameRaw %>" onerror="this.onerror=null;this.src='https://placehold.co/400x400/1e1e2e/d4af37?text=Product';">
                                                     <div class="product-text-details">
                                                         <div class="product-name"><%= productNameRaw %></div>
-                                                        <div class="sku-text">SKU: <%= skuRaw %></div>
+                                                        <span class="sku-text">SKU: <%= skuRaw %></span>
+                                                        <% if (item.variantName) { %>
+                                                            <span class="sku-text">Variant: <%= item.variantName %></span>
+                                                        <% } %>
+                                                        <% if (item.variantId) { %>
+                                                            <span class="sku-text" style="font-size: 0.6rem; color: #6a7080;">Variant ID: <%= item.variantId %></span>
+                                                        <% } %>
+                                                        <% if (item.offerPercentage > 0) { %>
+                                                            <span class="sku-text" style="color: #5de08a;">Offer: <%= item.offerPercentage %>% off</span>
+                                                        <% } %>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td><%= item.quantity %> </td>
-                                            <td><span class="price-unit">₹<%= item.price.toLocaleString() %></span></td>
-                                            <td><span class="line-total-val">₹<%= (item.price * item.quantity).toLocaleString() %></span></td>
+                                            <td class="text-center">
+                                                <span class="qty-badge"><%= item.quantity %></span>
+                                            </td>
+                                            <td class="text-end">
+                                                ₹<%= item.price.toLocaleString() %>
+                                                <% if (item.originalPrice && item.originalPrice > item.price) { %>
+                                                    <br><small class="text-muted" style="text-decoration: line-through;">₹<%= item.originalPrice.toLocaleString() %></small>
+                                                <% } %>
+                                            </td>
+                                            <td class="text-end fw-bold">₹<%= (item.price * item.quantity).toLocaleString() %></td>
+                                            <td class="text-center">
+                                                <span class="item-status-text">
+                                                    <span class="status-indicator <%= itemStatus.toLowerCase() %>"></span>
+                                                    <%= itemStatus %>
+                                                </span>
+                                                <% if (item.cancellationReason) { %>
+                                                    <br><small class="text-muted"><i class="bi bi-info-circle"></i> <%= item.cancellationReason %></small>
+                                                <% } %>
+                                            </td>
+                                            <td>
+                                                <div class="item-actions-dropdown">
+                                                    <% if (showProcess) { %>
+                                                        <button class="btn-sm-action success" onclick="updateItemStatus('<%= order._id %>', '<%= item._id %>', 'Processing')" title="Process this item">
+                                                            <i class="bi bi-arrow-repeat"></i> Process
+                                                        </button>
+                                                    <% } %>
+                                                    
+                                                    <% if (showShip) { %>
+                                                        <button class="btn-sm-action warning" onclick="updateItemStatus('<%= order._id %>', '<%= item._id %>', 'Shipped')" title="Mark as shipped">
+                                                            <i class="bi bi-truck"></i> Ship
+                                                        </button>
+                                                    <% } %>
+                                                    
+                                                    <% if (showDeliver) { %>
+                                                        <button class="btn-sm-action success" onclick="updateItemStatus('<%= order._id %>', '<%= item._id %>', 'Delivered')" title="Mark as delivered">
+                                                            <i class="bi bi-check2-circle"></i> Deliver
+                                                        </button>
+                                                    <% } %>
+                                                    
+                                                    <% if (showCancel) { %>
+                                                        <button class="btn-sm-action danger" onclick="cancelItem('<%= order._id %>', '<%= item._id %>')" title="Cancel this item">
+                                                            <i class="bi bi-x-circle"></i> Cancel
+                                                        </button>
+                                                    <% } %>
+                                                    
+                                                    <% if (isDelivered) { %>
+                                                        <span class="action-badge"><i class="bi bi-check-circle-fill text-success"></i> Completed</span>
+                                                    <% } %>
+                                                    
+                                                    <% if (isCancelled) { %>
+                                                        <span class="action-badge"><i class="bi bi-x-circle-fill text-danger"></i> Cancelled</span>
+                                                    <% } %>
+                                                </div>
+                                            </td>
                                         </tr>
                                     <% }) %>
                                 </tbody>
                                 <tfoot>
                                     <tr class="table-active">
-                                        <td colspan="3" class="text-end"><strong>Subtotal</strong></td>
-                                        <td>₹<%= (orderSummary?.subtotal || 0).toLocaleString() %> </td>
+                                        <td colspan="4" class="text-end"><strong>Subtotal</strong></td>
+                                        <td colspan="2">₹<%= (order.subtotal || 0).toLocaleString() %></td>
                                     </tr>
                                     <tr>
-                                        <td colspan="3" class="text-end">Tax (GST)</td>
-                                        <td>₹<%= (orderSummary?.tax || 0).toLocaleString() %> </td>
+                                        <td colspan="4" class="text-end">GST (18%)</td>
+                                        <td colspan="2">₹<%= (order.gstAmount || 0).toLocaleString() %></td>
                                     </tr>
+                                    <% if (order.couponDiscount > 0) { %>
                                     <tr>
-                                        <td colspan="3" class="text-end">Shipping & Handling</td>
-                                        <td>₹<%= (orderSummary?.shipping || 0).toLocaleString() %> </td>
+                                        <td colspan="4" class="text-end">Coupon Discount</td>
+                                        <td colspan="2" class="text-success">-₹<%= order.couponDiscount.toLocaleString() %></td>
+                                    </tr>
+                                    <% } %>
+                                    <tr>
+                                        <td colspan="4" class="text-end">Shipping</td>
+                                        <td colspan="2">₹<%= (order.shippingCost || 0).toLocaleString() %></td>
                                     </tr>
                                     <tr class="table-warning">
-                                        <td colspan="3" class="text-end"><strong>Grand Total</strong></td>
-                                        <td><strong>₹<%= (orderSummary?.total || 0).toLocaleString() %></strong></td>
+                                        <td colspan="4" class="text-end"><strong>Grand Total</strong></td>
+                                        <td colspan="2"><strong>₹<%= (order.totalAmount || 0).toLocaleString() %></strong></td>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -564,96 +1014,116 @@
                     </div>
                 </div>
 
-                <div class="col-md-4">
+                <!-- SIDEBAR -->
+                <div class="col-lg-4">
+                    <!-- Customer Info -->
                     <div class="detail-card">
-                        <h5 class="mb-3"><i class="bi bi-person-circle me-2"></i>Customer Profile</h5>
-                        <p><strong>Full name</strong><br><span style="font-size: 1rem;"><%= order.user?.username || 'Guest' %></span></p>
-                        <p><strong>Email Address</strong><br><%= order.user?.email || 'N/A' %></p>
-                        <p><strong>Phone Number</strong><br><%= order.user?.phone || 'N/A' %></p>
+                        <h5 class="mb-3"><i class="bi bi-person-circle me-2"></i>Customer</h5>
+                        <p><strong><%= order.user?.username || 'Guest' %></strong></p>
+                        <p class="text-muted" style="font-size: 0.85rem;">
+                            <i class="bi bi-envelope"></i> <%= order.user?.email || 'N/A' %><br>
+                            <i class="bi bi-phone"></i> <%= order.user?.phone || 'N/A' %>
+                        </p>
                     </div>
 
+                    <!-- Delivery Address -->
                     <div class="detail-card">
-                        <h5 class="mb-3"><i class="bi bi-geo-alt-fill me-2"></i>Delivery Address</h5>
-                        <% 
-                        let hasAddress = false;
-                        if (order.address && order.address.street) {
-                            hasAddress = true;
-                        %>
-                            <p style="line-height: 1.5;"><%= order.address.street %></p>
-                            <% if (order.address.city || order.address.state || order.address.pincode) { %>
-                                <p>
+                        <h5 class="mb-3"><i class="bi bi-geo-alt-fill me-2"></i>Delivery</h5>
+                        <% if (order.address) { %>
+                            <p style="font-size: 0.9rem; line-height: 1.6; color: #edeff5;">
+                                <%= order.address.fullName || '' %><br>
+                                <%= order.address.street || '' %><br>
+                                <% if (order.address.city || order.address.state || order.address.pincode) { %>
                                     <%= order.address.city ? order.address.city : '' %>
                                     <%= order.address.city && order.address.state ? ', ' : '' %>
                                     <%= order.address.state ? order.address.state : '' %>
                                     <%= (order.address.city || order.address.state) && order.address.pincode ? ' - ' : '' %>
                                     <%= order.address.pincode ? order.address.pincode : '' %>
-                                </p>
-                            <% } %>
-                            <% if (order.address.country) { %>
-                                <p><%= order.address.country %></p>
-                            <% } %>
-                        <% 
-                        } 
-                        if (!hasAddress && order.address && (order.address.city || order.address.state || order.address.pincode || order.address.country)) {
-                            hasAddress = true;
-                        %>
-                            <p>
-                                <%= order.address.city ? order.address.city : '' %>
-                                <%= order.address.city && order.address.state ? ', ' : '' %>
-                                <%= order.address.state ? order.address.state : '' %>
-                                <%= (order.address.city || order.address.state) && order.address.pincode ? ' - ' : '' %>
-                                <%= order.address.pincode ? order.address.pincode : '' %>
+                                <% } %>
+                                <% if (order.address.country) { %><br><%= order.address.country %><% } %>
+                                <% if (order.address.phone) { %><br><i class="bi bi-telephone"></i> <%= order.address.phone %><% } %>
                             </p>
-                            <p><%= order.address.country ? order.address.country : '' %></p>
-                        <% 
-                        }
-                        if (!hasAddress && order.user && order.user.address) {
-                            hasAddress = true;
-                        %>
-                            <p><%= order.user.address %></p>
-                        <% 
-                        }
-                        if (!hasAddress) { 
-                        %>
-                            <p class="text-muted">No shipping address available</p>
+                        <% } else { %>
+                            <p class="text-muted">No address available</p>
                         <% } %>
                     </div>
 
+                    <!-- Payment Info -->
+                    <div class="detail-card">
+                        <h5 class="mb-3"><i class="bi bi-credit-card me-2"></i>Payment</h5>
+                        <p><strong>Method:</strong> <%= order.paymentMethod?.toUpperCase() || 'N/A' %></p>
+                        <p><strong>Status:</strong> 
+                            <span class="status-badge <%= order.paymentStatus === 'Paid' ? 'status-delivered' : 'status-pending' %>">
+                                <%= order.paymentStatus || 'Pending' %>
+                            </span>
+                        </p>
+                    </div>
+
+                    <!-- Refund Information -->
+                    <% if (typeof refund !== 'undefined' && refund) { %>
+                    <div class="detail-card refund-card">
+                        <h5 class="mb-3"><i class="bi bi-arrow-return-left me-2"></i>Refund</h5>
+                        <p><strong>Amount:</strong> ₹<%= (refund.amount || 0).toLocaleString() %></p>
+                        <p><strong>Status:</strong> 
+                            <span class="status-badge status-<%= (refund.status || 'pending').toLowerCase() %>">
+                                <%= refund.status || 'Pending' %>
+                            </span>
+                        </p>
+                        <% if (refund.reason) { %>
+                            <p><strong>Reason:</strong> <span class="text-muted"><%= refund.reason %></span></p>
+                        <% } %>
+                        <% if (refund.adminNotes) { %>
+                            <p><strong>Admin Note:</strong> <span class="text-muted"><%= refund.adminNotes %></span></p>
+                        <% } %>
+                    </div>
+                    <% } %>
+
+                    <!-- Order Actions -->
                     <div class="detail-card">
                         <h5 class="mb-3"><i class="bi bi-sliders2 me-2"></i>Order Actions</h5>
-                        <div class="d-grid gap-3">
-                            <% if (order.status === 'Pending') { %>
-                                <button class="btn-gold" onclick="updateStatus('<%= order._id %>', 'Processing')">
+                        <div class="d-grid gap-2">
+                            <% if (order.status === 'Pending' || order.status === 'Paid') { %>
+                                <button class="btn-gold" onclick="updateOrderStatus('<%= order._id %>', 'Processing')">
                                     <i class="bi bi-arrow-repeat me-2"></i>Process Order
-                                </button>
-                                <button class="btn-action" onclick="cancelOrder('<%= order._id %>')" style="background: rgba(220, 53, 69, 0.18); color: #ff8a7a; border-color: rgba(220, 53, 69, 0.3);">
-                                    <i class="bi bi-x-lg me-2"></i>Cancel Order
                                 </button>
                             <% } %>
                             <% if (order.status === 'Processing') { %>
-                                <button class="btn-gold" onclick="updateStatus('<%= order._id %>', 'Shipped')">
-                                    <i class="bi bi-truck me-2"></i>Mark as Shipped
+                                <button class="btn-gold" onclick="updateOrderStatus('<%= order._id %>', 'Shipped')">
+                                    <i class="bi bi-truck me-2"></i>Ship Order
                                 </button>
                             <% } %>
                             <% if (order.status === 'Shipped') { %>
-                                <button class="btn-gold" onclick="updateStatus('<%= order._id %>', 'Delivered')">
-                                    <i class="bi bi-check2-circle me-2"></i>Confirm Delivery
+                                <button class="btn-gold" onclick="updateOrderStatus('<%= order._id %>', 'Delivered')">
+                                    <i class="bi bi-check2-circle me-2"></i>Deliver Order
+                                </button>
+                            <% } %>
+                            <% if (!['Cancelled', 'Delivered'].includes(order.status)) { %>
+                                <button class="btn-action" onclick="cancelEntireOrder('<%= order._id %>')" 
+                                        style="background: rgba(220, 53, 69, 0.18); color: #f08070; border-color: rgba(220, 53, 69, 0.3);">
+                                    <i class="bi bi-x-lg me-2"></i>Cancel Entire Order
                                 </button>
                             <% } %>
                         </div>
                     </div>
 
+                    <!-- Timeline -->
                     <div class="detail-card">
-                        <h5 class="mb-3"><i class="bi bi-clock-history me-2"></i>Order Timeline</h5>
+                        <h5 class="mb-3"><i class="bi bi-clock-history me-2"></i>Timeline</h5>
                         <div class="tracking-timeline">
                             <div class="timeline-item">
-                                <strong>Order Placed</strong><br>
-                                <small class="text-muted"><%= new Date(order.createdAt).toLocaleString() %></small>
+                                <strong>Order Placed</strong>
+                                <div class="text-muted"><%= new Date(order.createdAt).toLocaleString() %></div>
                             </div>
                             <% if (order.status !== 'Pending') { %>
                                 <div class="timeline-item">
-                                    <strong>Order <%= order.status %></strong><br>
-                                    <small class="text-muted"><%= new Date(order.updatedAt).toLocaleString() %></small>
+                                    <strong>Order <%= order.status %></strong>
+                                    <div class="text-muted"><%= new Date(order.updatedAt).toLocaleString() %></div>
+                                </div>
+                            <% } %>
+                            <% if (order.deliveredAt) { %>
+                                <div class="timeline-item">
+                                    <strong>Delivered</strong>
+                                    <div class="text-muted"><%= new Date(order.deliveredAt).toLocaleString() %></div>
                                 </div>
                             <% } %>
                         </div>
@@ -664,103 +1134,226 @@
     </div>
 
 <script>
-function updateStatus(orderId, status) {
+// ============================================================
+// INDIVIDUAL ITEM FUNCTIONS
+// ============================================================
+
+function updateItemStatus(orderId, itemId, status) {
+    const actionMap = {
+        'Processing': 'process this item',
+        'Shipped': 'mark this item as shipped',
+        'Delivered': 'mark this item as delivered'
+    };
+    
     Swal.fire({
-        title: 'Confirm Status Update',
+        title: `Update Item Status`,
+        text: `Are you sure you want to ${actionMap[status] || status}?`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#d4af37',
+        cancelButtonColor: '#3a3f4b',
+        confirmButtonText: `Yes, ${status} it`,
+        background: '#11141c',
+        color: '#edeff5'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(`/admin/orders/${orderId}/items/${itemId}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: status })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Updated!',
+                        text: `Item status changed to ${status}.`,
+                        timer: 1500,
+                        showConfirmButton: false,
+                        background: '#11141c',
+                        color: '#edeff5'
+                    }).then(() => window.location.reload());
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to update', 'error');
+                }
+            })
+            .catch(() => Swal.fire('Error', 'Something went wrong', 'error'));
+        }
+    });
+}
+
+function cancelItem(orderId, itemId) {
+    Swal.fire({
+        title: 'Cancel Item',
+        html: `
+            <div class="text-start">
+                <p class="text-muted">This will cancel this specific item and restore stock.</p>
+                <div class="mb-3">
+                    <label class="form-label" style="color: #edeff5;">Reason</label>
+                    <select id="cancelReason" class="form-select" style="background: #1a1e2a; color: #edeff5; border-color: rgba(212,175,55,0.3);">
+                        <option value="Out of stock">Out of stock</option>
+                        <option value="Customer requested">Customer requested</option>
+                        <option value="Price issue">Price issue</option>
+                        <option value="Quality issue">Quality issue</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label" style="color: #edeff5;">Comments</label>
+                    <textarea id="cancelComments" class="form-control" rows="2" 
+                              style="background: #1a1e2a; color: #edeff5; border-color: rgba(212,175,55,0.3);"
+                              placeholder="Optional notes..."></textarea>
+                </div>
+            </div>
+        `,
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#3a3f4b',
+        confirmButtonText: 'Yes, cancel item',
+        background: '#11141c',
+        color: '#edeff5',
+        preConfirm: () => {
+            const reason = document.getElementById('cancelReason').value;
+            const comments = document.getElementById('cancelComments').value;
+            return reason + (comments ? ': ' + comments : '');
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(`/admin/orders/${orderId}/items/${itemId}/cancel`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reason: result.value || 'Cancelled by admin' })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Cancelled!',
+                        text: data.message || 'Item cancelled successfully.',
+                        timer: 1500,
+                        showConfirmButton: false,
+                        background: '#11141c',
+                        color: '#edeff5'
+                    }).then(() => window.location.reload());
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to cancel', 'error');
+                }
+            })
+            .catch(() => Swal.fire('Error', 'Something went wrong', 'error'));
+        }
+    });
+}
+
+// ============================================================
+// ORDER LEVEL FUNCTIONS
+// ============================================================
+
+function updateOrderStatus(orderId, status) {
+    Swal.fire({
+        title: `Update Entire Order`,
         text: `Are you sure you want to mark this order as ${status}?`,
         icon: 'question',
         showCancelButton: true,
         confirmButtonColor: '#d4af37',
         cancelButtonColor: '#3a3f4b',
-        confirmButtonText: 'Yes, update it!',
+        confirmButtonText: `Yes, ${status}`,
         background: '#11141c',
         color: '#edeff5'
     }).then((result) => {
         if (result.isConfirmed) {
             fetch(`/admin/orders/${orderId}/status`, {
                 method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ status: status })
             })
-            .then(response => response.json())
+            .then(res => res.json())
             .then(data => {
                 if (data.success) {
                     Swal.fire({
                         icon: 'success',
-                        title: 'Order Updated',
-                        text: `Status changed to ${status}.`,
+                        title: 'Updated!',
+                        text: `Order status changed to ${status}.`,
+                        timer: 1500,
+                        showConfirmButton: false,
                         background: '#11141c',
-                        color: '#edeff5',
-                        confirmButtonColor: '#d4af37'
-                    }).then(() => {
-                        window.location.reload();
-                    });
+                        color: '#edeff5'
+                    }).then(() => window.location.reload());
                 } else {
-                    Swal.fire('Error!', 'Failed to update order status.', 'error');
+                    Swal.fire('Error', data.message || 'Failed to update', 'error');
                 }
             })
-            .catch(error => {
-                console.error('Error:', error);
-                Swal.fire('Error!', 'An error occurred while updating the order.', 'error');
-            });
+            .catch(() => Swal.fire('Error', 'Something went wrong', 'error'));
         }
     });
 }
 
-function cancelOrder(orderId) {
+function cancelEntireOrder(orderId) {
     Swal.fire({
-        title: 'Cancel Order',
-        text: 'Are you sure you want to cancel this order? This action cannot be undone.',
+        title: 'Cancel Entire Order',
+        html: `
+            <div class="text-start">
+                <p class="text-danger">⚠️ This will cancel all items and process refunds.</p>
+                <div class="mb-3">
+                    <label class="form-label" style="color: #edeff5;">Reason</label>
+                    <select id="orderCancelReason" class="form-select" style="background: #1a1e2a; color: #edeff5; border-color: rgba(212,175,55,0.3);">
+                        <option value="Customer requested">Customer requested</option>
+                        <option value="Out of stock">Out of stock</option>
+                        <option value="Payment issue">Payment issue</option>
+                        <option value="Fraud detected">Fraud detected</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+        `,
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#b33',
+        confirmButtonColor: '#dc3545',
         cancelButtonColor: '#3a3f4b',
-        confirmButtonText: 'Yes, cancel it!',
+        confirmButtonText: 'Yes, cancel entire order',
         background: '#11141c',
-        color: '#edeff5'
+        color: '#edeff5',
+        preConfirm: () => {
+            return document.getElementById('orderCancelReason').value || 'Cancelled by admin';
+        }
     }).then((result) => {
         if (result.isConfirmed) {
             fetch(`/admin/orders/${orderId}/cancel`, {
                 method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ status: 'Cancelled' })
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reason: result.value || 'Cancelled by admin' })
             })
-            .then(response => response.json())
+            .then(res => res.json())
             .then(data => {
                 if (data.success) {
                     Swal.fire({
                         icon: 'success',
-                        title: 'Order Cancelled',
-                        text: 'The order has been successfully cancelled.',
+                        title: 'Cancelled!',
+                        text: data.message || 'Order cancelled successfully.',
+                        timer: 1500,
+                        showConfirmButton: false,
                         background: '#11141c',
-                        color: '#edeff5',
-                        confirmButtonColor: '#d4af37'
-                    }).then(() => {
-                        window.location.reload();
-                    });
+                        color: '#edeff5'
+                    }).then(() => window.location.reload());
                 } else {
-                    Swal.fire('Error!', 'Failed to cancel order.', 'error');
+                    Swal.fire('Error', data.message || 'Failed to cancel', 'error');
                 }
             })
-            .catch(error => {
-                console.error('Error:', error);
-                Swal.fire('Error!', 'An error occurred while cancelling the order.', 'error');
-            });
+            .catch(() => Swal.fire('Error', 'Something went wrong', 'error'));
         }
     });
 }
 
-// ========== FULLY WORKING AUTO-SEARCH (matches product name, SKU, price, line total) ==========
+// ============================================================
+// SEARCH FUNCTIONALITY
+// ============================================================
+
 document.addEventListener('DOMContentLoaded', function() {
     const searchInput = document.getElementById('adminItemSearch');
     const clearBtn = document.getElementById('adminClearSearch');
     const tableRows = document.querySelectorAll('#orderItemsBody .order-item-row');
     const noResultsDiv = document.getElementById('adminNoResultsMsg');
-    const tableElement = document.getElementById('orderItemsTable');
     const searchTermSpan = document.getElementById('searchTermDisplay');
 
     if (tableRows.length === 0) {
@@ -773,16 +1366,14 @@ document.addEventListener('DOMContentLoaded', function() {
         const term = searchInput.value.trim().toLowerCase();
         let hasVisible = false;
         
-        // Update clear button visibility
         if (clearBtn) {
             clearBtn.style.display = term !== '' ? 'flex' : 'none';
         }
         
-        // Reset highlighting before new search
+        // Reset highlighting
         tableRows.forEach(row => {
             const prodNameDiv = row.querySelector('.product-name');
             if (prodNameDiv) {
-                // restore original text without inner spans
                 const originalText = prodNameDiv.getAttribute('data-original') || prodNameDiv.innerText;
                 prodNameDiv.setAttribute('data-original', originalText);
                 prodNameDiv.innerHTML = originalText;
@@ -790,39 +1381,22 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         if (term === "") {
-            // Show all rows
-            tableRows.forEach(row => { row.style.display = ''; });
-            hasVisible = tableRows.length > 0;
+            tableRows.forEach(row => row.style.display = '');
             noResultsDiv.style.display = 'none';
-            if (tableElement) tableElement.style.opacity = '1';
             return;
         }
         
-        // Filter and highlight
         tableRows.forEach(row => {
-            // Get product name safely
             const prodNameElem = row.querySelector('.product-name');
             let productName = prodNameElem ? prodNameElem.innerText.toLowerCase() : '';
-            // Get SKU
             const skuElem = row.querySelector('.sku-text');
             let skuText = skuElem ? skuElem.innerText.toLowerCase().replace('sku:', '').trim() : '';
-            // Get unit price text and numeric
-            const priceCell = row.cells[2];
-            let unitPriceText = priceCell ? priceCell.innerText.toLowerCase().replace('₹', '').replace(/,/g, '').trim() : '';
-            // Get line total
-            const totalCell = row.cells[3];
-            let lineTotalText = totalCell ? totalCell.innerText.toLowerCase().replace('₹', '').replace(/,/g, '').trim() : '';
             
-            let match = false;
-            if (productName.includes(term)) match = true;
-            else if (skuText.includes(term)) match = true;
-            else if (unitPriceText.includes(term)) match = true;
-            else if (lineTotalText.includes(term)) match = true;
+            let match = productName.includes(term) || skuText.includes(term);
             
             if (match) {
                 row.style.display = '';
                 hasVisible = true;
-                // Highlight within product name
                 if (prodNameElem && term !== "") {
                     const originalRaw = prodNameElem.getAttribute('data-original') || prodNameElem.innerText;
                     const regex = new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
@@ -835,14 +1409,11 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
         
-        // Show no results message if needed
         if (!hasVisible) {
             noResultsDiv.style.display = 'block';
             if (searchTermSpan) searchTermSpan.innerText = term;
-            if (tableElement) tableElement.style.opacity = '0.7';
         } else {
             noResultsDiv.style.display = 'none';
-            if (tableElement) tableElement.style.opacity = '1';
         }
     }
     
@@ -857,7 +1428,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
-    // Set data-original attribute for all product names initially
     tableRows.forEach(row => {
         const prodNameDiv = row.querySelector('.product-name');
         if (prodNameDiv && !prodNameDiv.getAttribute('data-original')) {
@@ -865,7 +1435,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
-    performSearch(); // initial reset
+    performSearch();
 });
 </script>
 </body>

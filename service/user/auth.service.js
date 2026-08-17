@@ -51,7 +51,7 @@ export const verifyOtp = async (userId, otp) => {
   return false;
 };
 
-export const verifyEmailChanged = async (userId, otp) => {
+export const verifyUserOtp = async (userId, otp) => {
   if (!userId || !otp) {
     return { success: false, message: 'Invalid request' };
   }
@@ -71,7 +71,7 @@ export const verifyEmailChanged = async (userId, otp) => {
   record.used = true;
   await record.save();
 
-  return { success: true, email: record.pendingEmail };
+  return { success: true, record };
 };
 
 

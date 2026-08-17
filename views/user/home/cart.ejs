@@ -253,6 +253,17 @@
             <span class="text-muted"><%= cart.items.length %> items selected</span>
         </div>
 
+        <% if (inactiveMessages && inactiveMessages.length > 0) { %>
+            <div class="alert alert-warning mb-3">
+                <strong>Cart Updated</strong>
+                    <ul class="mb-0 mt-2">
+                        <% inactiveMessages.forEach(msg => { %>
+                            <li><%= msg %></li>
+                        <% }) %>
+                    </ul>
+            </div>
+        <% } %>
+
         <div class="row gx-4 gy-4">
             <div class="col-lg-8">
                 <% if (cart.items.length > 0) { %>
